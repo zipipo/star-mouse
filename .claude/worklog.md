@@ -1,6 +1,6 @@
 # STAR Mouse 작업 기록
 
-## 2026-12-01 (2) · Mating 이력 'from' 표시 (claude/festive-faraday-0jxvdw)
+## 2026-12-01 (2) · Mating 이력 'from' 표시 (main 반영)
 
 - 유진이 FAH 2-C Mating 글 '♂1 FAH 5-A × ♀1 FAH 2-B' 확인 요청. 코드상 메이팅 기록 text는 `♀n from (암컷 데려온 cage)`, cage 칸은 Mating cage (2-B 암컷 1마리를 새 cage 2-C로 나눠 Mating하면 2-C 기록에 'from FAH 2-B'). 기록은 정상, `slim()`이 'from '을 지워서 2-C 암컷이 2-B로 읽혔던 것 → 'FAH 2-B에서'로 표시.
 - 같이 보인 것: 화면의 Mating 시작 10.28 → 출산 11/11은 14일로 임신 기간(19~21일)보다 짧음. 11/17 기록에 FAH 실제 시작 10/19, 기록 날짜 10/28 건이 있고, 11/16 이전 출산이라 fromWait가 없어 기록 날짜로 나오는 것. 2-B·2-C 실제 시작일은 확인 필요, 맞으면 그 메이팅 기록 [수정]에서 날짜를 10/19로.
