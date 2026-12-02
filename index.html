@@ -525,9 +525,12 @@ const nextLetters=(k,n,st=S,skip=[])=>{const used=[...st.cages.filter(c=>c.litte
 function status(c){
   if(c.pups){const p=days(c.pups.born),[a,b]=WEANL(c.line);return{t:p>b?`D${p} 분리 지남 · 크기 작으면 더 두기`:p>=a?`D${p} 분리할 때`:p<NO_TOUCH?`D${p} · 케이지 교체 금지 ~${md(addD(c.pups.born,NO_TOUCH))}`:`D${p}`,late:p>=a}}
   if(c.mate){const n=days(c.mate.start);return{t:`Mating D${n}`,late:n>=MATE_DAYS}}
-  if(c.wait){const n=days(c.wait),a=addD(c.wait,GEST[0]),b=addD(c.wait,GEST[1]);return{t:n>GEST[1]?'예정일 지남':`출산 예정 ${md(a)}~${md(b)}`,late:n>=GEST[0]}}
+  if(c.wait){const n=days(c.wait),a=addD(c.wait,GEST[0]),b=addD(c.wait,GEST[1]),o=mateOff(c);if(o&&days(o)>OFF3)return{t:`수컷 뺀 지 ${days(o)}일 · 합치기`,late:true};return{t:n>GEST[1]?'예정일 지남':`출산 예정 ${md(a)}~${md(b)}`,late:n>=GEST[0]}}
   return null;
 }
+/* 출산 대기: 수컷 뺀 날(그 cage '수컷 빼기' 기록, 없으면 Mating 시작 + 14일). 3주(OFF3) 지나도 출산 없으면 출산 없음 → 합치기 (도윤 12/02) */
+const OFF3=21;
+const mateOff=c=>{if(!c.wait)return null;const e=EVENTS.filter(x=>x.cage===c.id&&x.type==='수컷 빼기'&&x.date>=c.wait&&!undoneOf(x)).map(x=>x.date).sort().pop();return e||addD(c.wait,MATE_DAYS)};
 const NTBC_GAP=7;
 const ntbcNext=()=>{const L=(S.ntbcLog||[]).filter(x=>x.scope==='전체').map(x=>x.date).sort().pop();return L?{last:L,next:addD(L,NTBC_GAP)}:null};
 function todos(){
@@ -625,7 +628,8 @@ function taskList(){
   S.cages.forEach(c=>{
     if(c.mate){const due=addD(c.mate.start,MATE_DAYS);add({k:'mateEnd',key:'me:'+c.id+':'+c.mate.start,c,due,redAfter:due,t:'수컷 빼기',sub:`Mating ${md(c.mate.start)} 시작 · D${days(c.mate.start)} · ♂${c.mate.n} → ${c.mate.from}`})}
     if(c.wait&&!c.pups){const [wa,wb]=WEANL(c.line),e0=addD(c.wait,GEST[0]+wa),e1=addD(c.wait,GEST[1]+wb);add({k:'weanEst',key:'we:'+c.id+':'+c.wait,c,due:e0,redAfter:e1,t:'암수분리 (출산하면)',sub:`출산 예정 ${md(addD(c.wait,GEST[0]))}~${md(addD(c.wait,GEST[1]))} → 분리 ${md(e0)}~${md(e1)}쯤`})}
-    if(c.wait&&!c.pups){const due=addD(c.wait,GEST[0]),end=addD(c.wait,GEST[1]);add({k:'birth',key:'bi:'+c.id+':'+c.wait,c,due,redAfter:'9999-12-31',t:'출산 확인',sub:`출산 예정 ${md(due)}~${md(end)} · Mating ${md(c.wait)} D${days(c.wait)}`})}
+    if(c.wait&&!c.pups){const due=addD(c.wait,GEST[0]),end=addD(c.wait,GEST[1]),off=mateOff(c),o3=addD(off,OFF3),over=o3<T;
+      add({k:'birth',key:'bi:'+c.id+':'+c.wait,c,due,redAfter:o3,over,t:over?'출산 없음 · 합치기':'출산 확인',sub:over?`수컷 뺀 지 ${days(off)}일 (${md(off)}) · 출산 예정 ${md(due)}~${md(end)}`:`출산 예정 ${md(due)}~${md(end)} · 수컷 뺌 ${md(off)} · 3주 ${md(o3)}`})}
     if(c.pups){const p=days(c.pups.born),[a,b]=WEANL(c.line);
       if((!c.pups.cnt||c.pups.unk)&&p<a){const due=c.pups.unk?c.pups.born:addD(c.pups.born,NO_TOUCH);add({k:'recount',key:'rc:'+c.id+':'+c.pups.born+(c.pups.unk?':u':''),c,due,redAfter:addD(c.pups.born,NO_TOUCH),t:c.pups.unk?'출산 · 새끼 마릿수 확인':'새끼 다시 세기',sub:`출산 ${md(c.pups.born)} · D${p} · 지금 ${pupS(c.pups)}마리${c.pups.unk?' (미확인)':''}`})}
       /* 규칙: 출산 후 2주 케이지 교체 금지 → 2주 뒤 교체 (3주 지나면 빨강) */
@@ -658,7 +662,7 @@ function renderToday(){
     if(x.k==='mateEnd')return `<div class="row">${dateI(x)}<button class="big pri" data-do="mateEnd" data-tk="${K}">뺐음</button></div>`;
     if(x.k==='birth'){const n=+tdv(x.key,'n',0),u=!!tdv(x.key,'unk',false);
       return `<div class="row"><button class="big sq" data-do="minus" data-tk="${K}" aria-label="한 마리 빼기">−</button><input class="n" type="number" min="0" inputmode="numeric" data-tk="${K}" data-f="n" value="${n}" aria-label="새끼 수"><button class="big sq" data-do="plus" data-tk="${K}" aria-label="한 마리 더">+</button><label class="ck"><input type="checkbox" data-tk="${K}" data-f="unk" ${u?'checked':''}> 작아서 못 셈</label>${dateI(x)}</div>
-        <div class="row"><button class="big pri" data-do="birth" data-tk="${K}" ${n>0||u?'':'disabled'}>출산 ${u?(n?'약 '+n:'?'):n}마리</button><button class="big" data-do="snooze" data-tk="${K}">다음에 (${'일월화수목금토'[d(nextVisit()).getDay()]})</button>${tdv(x.key,'nbq',false)?`<button class="big no" data-do="noBirth" data-tk="${K}">출산 대기 끝내기</button>`:`<button class="big" data-do="noBirthQ" data-tk="${K}">출산 없음</button>`}</div>`}
+        <div class="row"><button class="big pri" data-do="birth" data-tk="${K}" ${n>0||u?'':'disabled'}>출산 ${u?(n?'약 '+n:'?'):n}마리</button><button class="big" data-do="snooze" data-tk="${K}">다음에 (${'일월화수목금토'[d(nextVisit()).getDay()]})</button>${tdv(x.key,'nbq',false)?`<button class="big no" data-do="noBirth" data-tk="${K}">출산 대기 끝내기${x.over?' · 합치기':''}</button>`:`<button class="big${x.over?' pri':''}" data-do="noBirthQ" data-tk="${K}">출산 없음${x.over?' · 합치기':''}</button>`}</div>`}
     if(x.k==='recount'){const n=tdv(x.key,'n',x.c.pups.n);return `<div class="row"><button class="big sq" data-do="minus" data-tk="${K}" aria-label="한 마리 빼기">−</button><input class="n" type="number" min="0" inputmode="numeric" data-tk="${K}" data-f="n" value="${n}" aria-label="새끼 수"><button class="big sq" data-do="plus" data-tk="${K}" aria-label="한 마리 더">+</button></div><div class="row">${dateI(x)}<button class="big pri" data-do="recount" data-tk="${K}" ${x.c.pups.unk&&!(+n>0)?'disabled':''}>${n}마리</button>${x.c.pups.unk?`<button class="big" data-do="snooze" data-tk="${K}">아직 못 셈 · 다음에 (${'일월화수목금토'[d(nextVisit()).getDay()]})</button>`:''}</div>`}
     if(x.k==='wean')return `<div class="row"><button class="big pri" data-do="wean" data-tk="${K}">암수분리</button><button class="big" data-do="snooze" data-tk="${K}">작음 · 다음에 (${'일월화수목금토'[d(nextVisit()).getDay()]})</button></div>`;
     if(x.k==='ntbc')return `${(ids=>ids.length?`<div class="ntl">4마리↑ · 출산 cage ${ids.length}: ${ids.map(id=>{const c=S.cages.find(y=>y.id===id);return c&&c.pups?`<b>${esc(id)}</b><i> 🍼</i>`:`<b>${esc(id)}</b>`}).join(', ')}</div>`:'')(ntbc().bigIds)}<div class="row">${dateI(x)}<select data-tk="${K}" data-f="scope" aria-label="범위">${['전체','4마리↑'].map(v=>`<option ${tdv(x.key,'scope',x.scope||'전체')===v?'selected':''}>${v}</option>`).join('')}</select></div>
@@ -692,7 +696,7 @@ async function taskDo(x,a){if(!x)return;const T=todayS(),V=TD[x.key]||{},D=V.dat
   if(a==='mateEnd')return done(await doOp({op:'mateEnd',cage:id,date:D},x.c.mate.start,'Mating 시작일'));
   if(a==='birth'){const n=+(V.n||0),u=!!V.unk;if(!n&&!u){toast('새끼 수를 넣거나 작아서 못 셈 체크');return}return done(await doOp({op:'birth',cage:id,date:D,n,...(u?{unk:true}:{})},x.c.wait,'Mating 시작일'))}
   if(a==='noBirthQ'){TD[x.key]={...V,nbq:true};renderToday();return}
-  if(a==='noBirth')return done(await doOp({op:'noBirth',cage:id,date:D},x.c.wait,'Mating 시작일'));
+  if(a==='noBirth'){const r=await doOp({op:'noBirth',cage:id,date:D,...(x.over?{text:`수컷 뺀 지 ${days(mateOff(x.c))}일 · 합치기`}:{})},x.c.wait,'Mating 시작일');done(r);if(r&&x.over)openCage(id,'move');return}
   if(a==='recount')return done(await doOp({op:'census',cage:id,pups:+tdv(x.key,'n',x.c.pups.n),date:D,text:`D${days(x.c.pups.born)} 다시 세기`},x.c.pups.born,'출산일'));
   if(a==='cageChg')return done(await doOp({op:'cageChg',cage:id,date:D},x.c.pups.born,'출산일'));
   if(a==='hoW')return hoForm();
@@ -2006,7 +2010,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261201080215';
+let NEWV=0;const VER='20261202040820';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
