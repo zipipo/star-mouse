@@ -153,6 +153,8 @@ input[type=number]{width:62px}
 .wr b{font-size:13.5px}
 .tl{font-size:13px;margin:0;padding-left:16px}
 .tl li{margin-bottom:3px}
+/* 이력 · 기록 줄은 굵게 안 함 (눈 피곤) */
+.tl li b{font-weight:400}
 .dim{color:var(--sub);font-size:12.5px}
 .log .lc span{white-space:nowrap}.tk{display:inline-block;white-space:nowrap;padding:2px 9px;border-radius:999px;font-size:12.5px;font-weight:700;background:#fff;color:#5b6270;box-shadow:0 1px 2px rgba(40,40,80,.08)}
 .tk.t-d{background:#ffe1e6;color:#e5334f}.tk.t-x{background:#ffecd6;color:#e0700a}.tk.t-b{background:#ffe1f1;color:#e03d96}.tk.t-w{background:#d8f7e9;color:#0f9a68}.tk.t-c{background:#e1eaff;color:#3366ee}
@@ -2073,7 +2075,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261207153036';
+let NEWV=0;const VER='20261207154112';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
