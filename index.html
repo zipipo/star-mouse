@@ -1984,7 +1984,9 @@ function legRows(L){
 function legCountNow(){
   const v={};LINES().forEach(L=>{const cs=S.cages.filter(c=>c.line===L&&total(c)>0);v[L]=[cs.reduce((a,c)=>a+total(c),0),cs.length]});
   const G=(S.general||[]).filter(g=>(+g.m||0)+(+g.f||0)>0);v['일반']=[G.reduce((a,g)=>a+(+g.m||0)+(+g.f||0),0),G.length];
-  const from=addD(todayS(),-13),nl=(S.ntbcLog||[]).filter(x=>x.date>=from).sort((a,b)=>a.date.localeCompare(b.date));
+  /* NTBC 교체일: 지난 엑셀 줄 날짜 다음날부터 오늘까지 간 날 (지난 줄이 없으면 최근 2주) */
+  const T=dotD(todayS()),prev=[...LEG_COUNTS,...(S.countLog||[])].map(r=>r.date).filter(x=>x<T).sort().pop();
+  const nl=(S.ntbcLog||[]).filter(x=>prev?dotD(x.date)>prev:x.date>=addD(todayS(),-13)).filter(x=>x.date<=todayS()).sort((a,b)=>a.date.localeCompare(b.date));
   const ntbc=nl.map(x=>`${md(x.date)}(${WK[d(x.date).getDay()]}${x.scope==='전체'?'':', '+x.scope+' cage만'})`).join(', ');
   return {date:dotD(todayS()),v,ntbc};
 }
@@ -2081,7 +2083,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261207154350';
+let NEWV=0;const VER='20261207154413';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
