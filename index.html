@@ -2045,7 +2045,8 @@ async function exportLegacy(name,now){
         r.getCell(3).numFmt='yyyy.mm.dd';if(x.mate==='mating')r.getCell(9).fill=FILL(MATE)});
       if(x.rows.length>1)[1,3,7,8,9,10].forEach(col=>ws.mergeCells(r0,col,r0+x.rows.length-1,col))})});
   // 일반
-  const G=S.general||[];if(G.length){const ws=wb.addWorksheet('일반 mice',{views:[{state:'frozen',ySplit:1}]});ws.columns=GF.map(([k,l])=>({header:l==='♂'?'Male':l==='♀'?'Female':l,width:k==='memo'?60:k==='m'||k==='f'?8:13}));head(ws,[1],'E6F0E0');
+  /* 일반 mice 시트는 안 넣음 (유진 12/8). 마리수 시트의 일반 칸은 그대로 */
+  const G=[];if(G.length){const ws=wb.addWorksheet('일반 mice',{views:[{state:'frozen',ySplit:1}]});ws.columns=GF.map(([k,l])=>({header:l==='♂'?'Male':l==='♀'?'Female':l,width:k==='memo'?60:k==='m'||k==='f'?8:13}));head(ws,[1],'E6F0E0');
     [...G].sort((a,b)=>(a.owner||'').localeCompare(b.owner||'','ko')).forEach(g=>{const r=ws.addRow(GF.map(([k])=>k==='memo'?[...gNotes(g).reverse().map(n=>n.text),...(g.gone||[]).map(goneS)].join('\n'):g[k]??''));
       r.eachCell({includeEmpty:true},(c,i)=>{c.border=BOX;c.font={...FN};c.alignment=GF[i-1][0]==='memo'?TOP:CEN})})}
   const buf=await wb.xlsx.writeBuffer(),u=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),a=document.createElement('a');
@@ -2083,7 +2084,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261207154413';
+let NEWV=0;const VER='20261207154531';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
