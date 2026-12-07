@@ -150,6 +150,8 @@ input[type=number]{width:62px}
 .tl{font-size:13px;margin:0;padding-left:16px}
 .tl li{margin-bottom:3px}
 .dim{color:var(--sub);font-size:12.5px}
+.log .lc span{white-space:nowrap}.tk{display:inline-block;white-space:nowrap;padding:2px 8px;border-radius:999px;font-size:12.5px;font-weight:600;background:rgba(120,130,150,.14)}
+.tk.t-d{background:rgba(225,60,70,.14);color:#c0303b}.tk.t-x{background:rgba(240,140,40,.16);color:#b8620e}.tk.t-b{background:rgba(230,90,160,.14);color:#c03a83}.tk.t-w{background:rgba(30,170,120,.15);color:#13805a}.tk.t-c{background:rgba(70,120,230,.13);color:#2f5fc4}.tk.t-m{color:var(--sub)}
 .screen{min-height:100vh;display:grid;place-items:center}
 .lg{display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center}.lg h2{margin:0;font-size:20px}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:99px;font-size:13px;z-index:30}
@@ -903,11 +905,13 @@ const cageV=e=>isNoteT(e.type)&&e.cage==='당번'?'':e.cage;
 const typeV=e=>!isNoteT(e.type)?e.type:e.type==='당번 메모'?'할 일 메모':e.type.replace('당번 메모 ','').replace('지움','메모 지움').replace('수정','메모 수정');
 /* 기록 탭 보기 거르기: 전체 / 일반 cage / 입력한 사람 */
 let LF='';
+/* 기록 종류 색: 사망·안락사 빨강 · 실험 주황 · 번식 분홍 · 체중 초록 · 메모류 회색 · 나머지(마릿수 등) 파랑 */
+const tkC=t=>{t=String(t||'');return /사망|안락사|폐사/.test(t)?'t-d':/실험/.test(t)?'t-x':/메이팅|수컷|출산|분리|이유|교배/.test(t)?'t-b':/체중/.test(t)?'t-w':/메모|인수인계|당번|NTBC/.test(t)?'t-m':'t-c'};
 function renderLog(){
   const who=[...new Set(EVENTS.filter(e=>!isMeta(e)).map(e=>e.by).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
   const L=EVENTS.filter(e=>!isMeta(e)&&!isHid(e)&&e.type!=='NTBC'&&(!LF||(LF==='일반'?String(e.cage||'').startsWith('일반'):e.by===LF)));
   $('#view').innerHTML=`<div class="qa g2" style="margin-bottom:6px"><span class="qg">파일</span><button class="btn pri" id="xlsL">인수인계 엑셀</button><button class="btn pri" id="rpt">동물센터 월간 보고</button>${isAdmin()?'<button class="btn" id="bkB">백업 · 되돌리기</button>':''}</div>
-  ${isAdmin()?'<div class="qa g3" style="margin-bottom:8px"><span class="qg">Claude</span><button class="btn" id="snB">현황 보내기</button><button class="btn" id="opB">작업 붙여넣기</button></div>':''}<div class="row" style="gap:6px;margin-bottom:8px;align-items:center"><select id="lgF" aria-label="기록 거르기" style="min-height:36px"><option value="">전체 기록</option><option value="일반" ${LF==='일반'?'selected':''}>일반 cage</option>${who.map(n=>`<option ${LF===n?'selected':''}>${esc(n)}</option>`).join('')}</select></div><div id="bkP"></div><div class="ox"><table class="log"><tr><th>날짜</th><th>cage</th><th></th><th>내용</th><th>입력</th>${canEdit()?'<th></th>':''}</tr>${L.map(e=>{const ud=undoneOf(e);return `<tr${ud?' class="undone"':''}><td>${md(e.date)}</td><td>${esc(cageV(e))}</td><td>${esc(typeV(e))}</td><td>${esc(e.text)}${e.ed?` <span class="dim">(수정 ${esc(e.edBy||'')})</span>`:''}${ud?` <span class="dim">(되돌림 ${esc(ud.by||'')})</span>`:''}</td><td>${esc(e.by)}</td>${canEdit()&&e.id?`<td><button class="evx" data-ev="${esc(e.id)}">수정</button></td>`:canEdit()?'<td></td>':''}</tr>`}).join('')}</table></div>`;
+  ${isAdmin()?'<div class="qa g3" style="margin-bottom:8px"><span class="qg">Claude</span><button class="btn" id="snB">현황 보내기</button><button class="btn" id="opB">작업 붙여넣기</button></div>':''}<div class="row" style="gap:6px;margin-bottom:8px;align-items:center"><select id="lgF" aria-label="기록 거르기" style="min-height:36px"><option value="">전체 기록</option><option value="일반" ${LF==='일반'?'selected':''}>일반 cage</option>${who.map(n=>`<option ${LF===n?'selected':''}>${esc(n)}</option>`).join('')}</select></div><div id="bkP"></div><div class="ox"><table class="log"><tr><th>날짜</th><th>cage</th><th></th><th>내용</th><th>입력</th>${canEdit()?'<th></th>':''}</tr>${L.map(e=>{const ud=undoneOf(e);return `<tr${ud?' class="undone"':''}><td>${md(e.date)}</td><td class="lc">${String(cageV(e)).split(' ').map(w=>`<span>${esc(w)}</span>`).join(' ')}</td><td><span class="tk ${tkC(e.type)}">${esc(typeV(e))}</span></td><td>${esc(noRs(e.text))}${e.ed?` <span class="dim">(수정 ${esc(e.edBy||'')})</span>`:''}${ud?` <span class="dim">(되돌림 ${esc(ud.by||'')})</span>`:''}</td><td>${esc(e.by)}</td>${canEdit()&&e.id?`<td><button class="evx" data-ev="${esc(e.id)}">수정</button></td>`:canEdit()?'<td></td>':''}</tr>`}).join('')}</table></div>`;
   $('#lgF').onchange=e=>{LF=e.target.value;renderLog()};
   $('#xlsL').onclick=legacyForm;$('#rpt').onclick=reportForm;if($('#snB'))$('#snB').onclick=snapForm;if($('#opB'))$('#opB').onclick=opsForm;
   $$('[data-ev]').forEach(b=>b.onclick=()=>evForm(b.dataset.ev));
@@ -1126,7 +1130,8 @@ function flipSex(c,pk){
 const ACTS=[['edit','날짜 · 정보 수정'],['death','사망'],['exp','실험'],['mate','메이팅'],['mateEnd','수컷 빼기'],['birth','출산'],['noBirth','출산 없음'],['wean','새끼 암수 분리'],['birthUndo','출산 취소'],['move','이동 · 새 cage'],['census','실사'],['sex','성별 수정'],['memo','메모'],['ind','개체 표시'],['rename','이름']];
 const MATE_T=['메이팅','출산','수컷 빼기','출산 없음','출산 취소'];
 /* 'from X'는 데려온 cage → 'X에서' (지우면 Mating cage가 아니라 데려온 cage가 암컷 cage처럼 읽힘) */
-const slim=t=>String(t||'').replace(/ \(DOB [^)]+\)/g,'').replace(/from ([A-Za-z가-힣]+ [\w-]+)/g,'$1에서').replace(/from /g,'');
+const noRs=t=>String(t||'').replace(/· 사유 /g,'· ');
+const slim=t=>noRs(t).replace(/ \(DOB [^)]+\)/g,'').replace(/from ([A-Za-z가-힣]+ [\w-]+)/g,'$1에서').replace(/from /g,'');
 const listH=(items,line)=>{if(!items.length)return '<ul class="tl"><li class="dim">없음</li></ul>';
   const li=items.map(line),a=li.slice(0,5).join(''),b=li.slice(5).join('');
   return `<ul class="tl" style="display:flex;flex-direction:column;gap:6px">${a}</ul>${b?`<details><summary class="dim more" style="cursor:pointer;margin:4px 0"><span class="o">▼ 이전 ${li.length-5}개 더 보기</span><span class="c">▲ 접기</span></summary><ul class="tl" style="display:flex;flex-direction:column;gap:6px">${b}</ul></details>`:''}`};
@@ -1188,7 +1193,7 @@ function actForm(c,a){
     const N='①②③④⑤⑥⑦⑧⑨⑩⑪⑫',lab=o=>[o&&o.ear,o&&o.memo].filter(Boolean).join(' ');
     const IM=inds(c,'m'),IF=inds(c,'f'),picks=[...IM.map((o,i)=>['m',i,lab(o),o.no]),...IF.map((o,i)=>['f',i,lab(o),o.no])];
     h=`${c.m+c.f?`<div class="row" style="gap:6px">${picks.map(([sx,i,t,no])=>`<label class="chip" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" class="pick" data-s="${sx}" data-i="${i}"><b class="${sx==='m'?'ma':'fe'}">${sx==='m'?'♂':'♀'}${N[no-1]||no}</b>${t?` ${esc(t)}`:''}</label>`).join('')}</div>`:''}
-      <div class="row">${c.m?num('fM','♂'):''}${c.f?num('fF','♀'):''}${c.pups?num('fP','새끼'):''}</div>${c.pups&&a==='death'?`<div class="row"><label class="chip"><input type="checkbox" id="fPu"${c.pups.unk?' checked':''}> 새끼 몇 마리인지 모름</label><label class="chip"><input type="checkbox" id="fPa"> 새끼 전부</label></div>`:''}<input id="fMemo" placeholder="${a==='exp'?'실험명':'사유'}">
+      <div class="row">${c.m?num('fM','♂'):''}${c.f?num('fF','♀'):''}${c.pups?num('fP','새끼'):''}</div>${c.pups&&a==='death'?`<div class="row"><label class="chip"><input type="checkbox" id="fPu"${c.pups.unk?' checked':''}> 새끼 몇 마리인지 모름</label><label class="chip"><input type="checkbox" id="fPa"> 새끼 전부</label></div>`:''}<input id="fMemo" placeholder="${a==='exp'?'실험명':'메모'}">
       ${a==='exp'&&(c.dad||EVENTS.some(e=>e.type==='메이팅'&&e.cage===c.id))?warnH(['Mating에 쓴 mice는 실험에 쓰지 않는 걸 권장 (변수 많음)']):''}`;
     setTimeout(()=>$$('.pick').forEach(e=>e.onchange=()=>{const n=sx=>[...$$('.pick')].filter(x=>x.checked&&x.dataset.s===sx).length;if($('#fM'))$('#fM').value=n('m');if($('#fF'))$('#fF').value=n('f')}));
     ok=async()=>{const m=v('fM'),f=v('fF'),p=v('fP'),memo=$('#fMemo').value,pu=!!$('#fPu')?.checked,pa=!!$('#fPa')?.checked;if(!m&&!f&&!p&&!pa&&!(pu&&a==='death')){toast('마리수를 넣거나 새끼 칸을 골라주세요');return}const D=pickD();if(!D)return;
@@ -1196,7 +1201,7 @@ function actForm(c,a){
       const who=[...pm.map(i=>'♂'+(N[IM[i].no-1]||IM[i].no)+(lab(IM[i])?' '+lab(IM[i]):'')),...pf.map(i=>'♀'+(N[IF[i].no-1]||IF[i].no)+(lab(IF[i])?' '+lab(IF[i]):''))].join(', ');
       const drop=(cc,sx,picked,n)=>{let a=inds(cc,sx);a=a.filter((_,i)=>!picked.includes(i));for(let k=picked.length;k<n&&a.length;k++)a.pop();return a};
       after(await commit(st=>{const c=C(st,id),mm=Math.min(m,c.m),ff=Math.min(f,c.f);c.indM=drop(c,'m',pm,mm);c.indF=drop(c,'f',pf,ff);c.m-=mm;c.f-=ff;if(c.pups&&pa)c.pups=null;else if(c.pups&&p){c.pups.n=Math.max(0,c.pups.n-p);if(!c.pups.n&&!c.pups.unk)c.pups=null}fixMate(c)},
-        [{cage:id,date:D,type:a==='exp'?'실험':'사망',n:m+f+p,text:[m&&'♂'+m,f&&'♀'+f,pa?'새끼 전부'+(p?' '+p:''):p?'새끼 '+p+(pu?'?':''):pu&&'새끼 (마릿수 모름)',who&&`(${who})`,memo&&(a==='exp'?'· '+memo:'· 사유 '+memo)].filter(Boolean).join(' ')}]))};
+        [{cage:id,date:D,type:a==='exp'?'실험':'사망',n:m+f+p,text:[m&&'♂'+m,f&&'♀'+f,pa?'새끼 전부'+(p?' '+p:''):p?'새끼 '+p+(pu?'?':''):pu&&'새끼 (마릿수 모름)',who&&`(${who})`,memo&&'· '+memo].filter(Boolean).join(' ')}]))};
   }
   if(a==='mate'){
     const fromMale=c.f===0;
@@ -1457,7 +1462,7 @@ function genAct(i,a){
   const G=st=>{const x=st.general[i];if(!x||(x.no||'')!==no)throw new Error('cage 목록이 바뀜, 다시 열어주세요');return x};
   let h='',ok;
   if(a==='exp'||a==='death'){
-    h=`<div class="row" style="gap:6px">${gChips(g,i)}</div><input id="fMemo" placeholder="${a==='exp'?'실험 내용 (예: 간 적출)':'사유'}">`;
+    h=`<div class="row" style="gap:6px">${gChips(g,i)}</div><input id="fMemo" placeholder="${a==='exp'?'실험 내용 (예: 간 적출)':'메모'}">`;
     ok=async()=>{const D=pickD();if(!D)return;after(await gOut(gPicks(),a==='exp'?'실험':'사망',$('#fMemo').value.trim(),D))};
   }
   if(a==='sex'){
@@ -1797,7 +1802,7 @@ const OPS={
   death:(st,o)=>OPS._out(st,o,'사망'),exp:(st,o)=>OPS._out(st,o,'실험'),
   _out:(st,o,type)=>{const c=C(st,o.cage),m=Math.min(o.m||0,c.m),f=Math.min(o.f||0,c.f),p=c.pups?Math.min(o.pups||0,c.pups.n):0;if(!m&&!f&&!p)throw new Error('마리수 0');
     c.m-=m;c.f-=f;c.indM=inds(c,'m');c.indF=inds(c,'f');if(p){c.pups.n-=p;if(!c.pups.n)c.pups=null}fixMate(c);
-    return {type,n:m+f+p,text:[m&&'♂'+m,f&&'♀'+f,p&&'새끼 '+p,o.text&&(type==='실험'?'· ':'· 사유 ')+o.text].filter(Boolean).join(' ')}},
+    return {type,n:m+f+p,text:[m&&'♂'+m,f&&'♀'+f,p&&'새끼 '+p,o.text&&'· '+o.text].filter(Boolean).join(' ')}},
   memo:(st,o)=>{const c=C(st,o.cage);c.notes=[...(c.notes||[]),{t:nowS(),by:ME.nick,text:o.text}];return {type:'메모',text:o.text}},
   /* match 글자가 들어간 메모(예전 메모 c.note 포함)를 모두 지움. 없으면 ✗ */
   memoDel:(st,o)=>{const c=C(st,o.cage),m=String(o.match||'').trim();if(!m)throw new Error('match 필요');const gone=[];
@@ -2025,7 +2030,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261207084205';
+let NEWV=0;const VER='20261207084411';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
