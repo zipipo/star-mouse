@@ -494,7 +494,9 @@ async function undoSave(id){
 function sortEv(a){return a.sort((x,y)=>String(y.date||'').localeCompare(String(x.date||'')))}
 /* 화면 밖 작업(인수인계·멤버·내보내기)도 기록에 남김. 실패해도 본 작업은 그대로 */
 /* 쥐 관리와 무관한 기록(멤버·기록 삭제/수정/정리·작업 붙여넣기)은 기록 탭·당번 기록·엑셀에서 숨김 */
-const HIDE_T=['기록 수정','이력 수정','정보 수정','메모 수정','메모 지움','당번 메모 수정','당번 메모 지움','인수인계 수정'],isHid=e=>HIDE_T.includes(e.type),META_T=['기록 삭제','기록 수정','기록 정리','작업 붙여넣기','권한','당번표 이름','내 정보'],isMeta=e=>e.cage==='멤버'||META_T.includes(e.type);
+/* 다운로드 기록은 이제 안 남기고, 예전에 남은 줄도 안 보이게 */
+const DL_T=['인수인계 엑셀','월간 현황조사표','cage별 표 엑셀'];
+const HIDE_T=['기록 수정','이력 수정','정보 수정','메모 수정','메모 지움','당번 메모 수정','당번 메모 지움','인수인계 수정'],isHid=e=>HIDE_T.includes(e.type)||DL_T.includes(e.type)||(e.type==='상태 변경'&&e.chg&&!e.chg.big&&!Object.keys(e.chg.cages||{}).length&&!Object.keys(e.chg.litters||{}).length&&Object.keys(e.chg.keys||{}).length&&Object.keys(e.chg.keys).every(k=>['xls','countLog','reportDone'].includes(k))),META_T=['기록 삭제','기록 수정','기록 정리','작업 붙여넣기','권한','당번표 이름','내 정보'],isMeta=e=>e.cage==='멤버'||META_T.includes(e.type);
 const logEv=e=>ME&&canEdit()?Store.log({date:todayS(),by:ME.nick,...e}).catch(err=>console.warn('log',err)):null;
 const evS=e=>`${fd(e.date)} ${e.cage} ${e.type}${e.text?' '+e.text:''}`;
 async function editEv(id,patch,mut,log){
@@ -2090,7 +2092,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261207154829';
+let NEWV=0;const VER='20261208133131';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
