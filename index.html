@@ -943,10 +943,10 @@ const cageV=e=>isNoteT(e.type)&&e.cage==='당번'?'':e.cage;
 const TN=t=>t==='수컷 빼기'?'Mating 종료':t;
 /* cage와 상관없는 기록(인수인계 · 엑셀 · 보고 · 당번 메모 · 멤버)은 기록 탭 · cage 창에서 뺌 */
 const isNonCage=e=>['인수인계','엑셀','보고','멤버','당번','백업'].includes(e.cage)||isNoteT(e.type)||/^인수인계/.test(e.type||'');
-/* 새끼 마릿수 확인 기록은 '새끼 9마리 확인' 한 줄로만 보임 (예전 '…새끼0 → …새끼9 D11 다시 세기'도) */
+/* 새끼 마릿수 확인 기록: 태그 '새끼 마릿수 확인' + 글 '새끼 9마리' (예전 '…새끼0 → …새끼9 D11 다시 세기'도) */
 const pupN=e=>{if(e.type!=='실사')return null;const t=String(e.text||'');let m=t.match(/^새끼 (?:\d+ → )?(\d+)마리/);if(m)return +m[1];if(/다시 세기|새끼 마릿수 확인/.test(t)&&(m=t.match(/→ ♂\d+♀\d+ 새끼(\d+)/)))return +m[1];return null};
-const evT=e=>pupN(e)!=null?'':noRs(e.text);
-const typeV=e=>pupN(e)!=null?`새끼 ${pupN(e)}마리 확인`:!isNoteT(e.type)?TN(e.type):e.type==='당번 메모'?'할 일 메모':e.type.replace('당번 메모 ','').replace('지움','메모 지움').replace('수정','메모 수정');
+const evT=e=>pupN(e)!=null?`새끼 ${pupN(e)}마리`:noRs(e.text);
+const typeV=e=>pupN(e)!=null?'새끼 마릿수 확인':!isNoteT(e.type)?TN(e.type):e.type==='당번 메모'?'할 일 메모':e.type.replace('당번 메모 ','').replace('지움','메모 지움').replace('수정','메모 수정');
 /* 기록 탭 보기 거르기: 전체 / 일반 cage / 입력한 사람 */
 /* 기록 탭: LK = 번식 cage('') / 일반 cage('일반') 나눠 보기, LF = 입력한 사람 */
 let LF='',LK='';
@@ -1860,8 +1860,8 @@ const OPS={
     st.ntbcLog=[...(st.ntbcLog||[]),{date:o.date,scope:sc,by}].slice(-40);return {cage:'전체',type:'NTBC',text:`${sc} · ${by}${o.text?' · '+o.text:''}`}},
   census:(st,o)=>{const c=C(st,o.cage),a=`♂${c.m}♀${c.f}${c.pups?' 새끼'+c.pups.n:''}`;if(o.m!=null)c.m=o.m;if(o.f!=null)c.f=o.f;
     if(c.pups&&o.pups!=null){c.pups.n=o.pups;delete c.pups.unk;c.pups.cnt=o.date;if(!o.pups)c.pups=null}fixMate(c);
-    /* 새끼 마릿수 확인(할 일 버튼): '새끼 9마리 확인' 한 줄 */
-    if(o.pupOnly){const b=o.pb||0,n=o.pups,dd=o.text?' · '+o.text:'';return {type:'실사',text:`새끼 ${n}마리 확인`}}
+    /* 새끼 마릿수 확인(할 일 버튼): 글은 '새끼 9마리'만 */
+    if(o.pupOnly){const b=o.pb||0,n=o.pups,dd=o.text?' · '+o.text:'';return {type:'실사',text:`새끼 ${n}마리`}}
     return {type:'실사',text:`${a} → ♂${c.m}♀${c.f}${c.pups?' 새끼'+c.pups.n:''}${o.text?' '+o.text:''}`}},
   death:(st,o)=>OPS._out(st,o,'사망'),exp:(st,o)=>OPS._out(st,o,'실험'),
   _out:(st,o,type)=>{const c=C(st,o.cage),m=Math.min(o.m||0,c.m),f=Math.min(o.f||0,c.f),p=c.pups?Math.min(o.pups||0,c.pups.n):0;if(!m&&!f&&!p)throw new Error('마리수 0');
@@ -2108,7 +2108,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261208135120';
+let NEWV=0;const VER='20261208135841';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
