@@ -530,6 +530,8 @@ const XCOL=['#e3f4dc','#efe6ff','#dff4f7','#fbe8d6','#f0f0e0'];
 const lcol=l=>['FRG','FAH'].includes(l)?'':XCOL[Math.max(0,LINES().indexOf(l)-2)%XCOL.length];
 const cst=c=>!(c.pups||c.mate||c.wait)&&lcol(c.line)?` style="background:${lcol(c.line)}"`:'';
 const inds=(c,sx)=>{const n=sx==='m'?c.m:c.f,a=(c[sx==='m'?'indM':'indF']||[]).slice(0,Math.max(0,n)).map((o,i)=>({...(o||{}),no:(o&&o.no)||i+1}));let k=Math.max(0,...a.map(o=>o.no));while(a.length<n)a.push({no:++k});return a};
+/* 당번 일은 FRG · FAH만. 일반 cage는 각자 실험이라 당번 기록 · 카톡 요약에서 뺌 */
+const isGenE=e=>String(e.cage||'').startsWith('일반');
 const weekLog=evs=>{if(!evs.length)return '<div class="dim">기록 없음</div>';const g={};evs.forEach(e=>(g[e.date]=g[e.date]||[]).push(e));const W='일월화수목금토';
   return Object.keys(g).sort().reverse().map(dt=>`<div class="wl-d">${md(dt)} (${W[d(dt).getDay()]}) <span class="dim">${g[dt].length}건</span></div>${g[dt].map(e=>`<div class="wl"><div><b>${esc(e.cage)}</b> <span class="wl-t">${esc(e.type)}</span></div><div class="wl-x">${esc(String(e.text||'').replace(/\s*\(DOB [^)]*\)/g,''))}</div></div>`).join('')}`).join('')};
 const indS=c=>{const N='①②③④⑤⑥⑦⑧⑨⑩⑪⑫',f=(arr,n,sx)=>arr.map(o=>o.ear||o.memo?`${sx}${N[o.no-1]||o.no} ${[o.ear,o.memo].filter(Boolean).join(' ')}`:'').filter(Boolean);return [...f(inds(c,'m'),0,'♂'),...f(inds(c,'f'),0,'♀')].join(' · ')};
@@ -801,7 +803,7 @@ function renderTop(){
 /* 단톡방 업데이트 요약: 기간 안의 중요한 기록(출산 · 사망 · Mating · 분리/이동)만 골라 복사용 글로 */
 const KK=[['🍼 출산',t=>/^출산/.test(t)],['💔 사망',t=>/사망|안락사|폐사/.test(t)],['💞 Mating',t=>/메이팅|수컷 빼기/.test(t)],['🐭 분리 · 이동',t=>/분리|이동|새 cage|합사|반입/.test(t)]];
 function kakaoText(from,to,head){
-  const E=EVENTS.filter(e=>e.date>=from&&e.date<=to&&!isMeta(e)&&!isHid(e)&&!undoneOf(e)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  const E=EVENTS.filter(e=>e.date>=from&&e.date<=to&&!isMeta(e)&&!isHid(e)&&!isGenE(e)&&!undoneOf(e)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   const parts=KK.map(([h,f])=>{const L=E.filter(e=>f(String(e.type||'')));if(!L.length)return '';
     return h+'\n'+L.map(e=>{const t=String(e.type),x=slim(e.text);return `- ${md(e.date)} ${e.type==='NTBC'?(([sc,...r])=>`${sc} 교체${r.length?` (${r.join(' · ')})`:''}`)(x.split(' · ')):`${e.cage} ${/^(출산|사망|실험)$/.test(t)?'':TN(t).replace('메이팅','Mating')+' '}${x}`}`.replace(/\s+$/,'')}).join('\n')}).filter(Boolean);
   return `[STAR Mouse] ${head}\n\n${parts.length?parts.join('\n\n'):'중요한 변동 없음'}\n\n자세한 건 사이트에서 👉 ${location.origin}${location.pathname}`}
@@ -983,7 +985,7 @@ function renderNtbc(){
   $$('#view [data-ev]').forEach(b=>b.onclick=()=>evForm(b.dataset.ev,()=>{$('#dlg').close();render()}));
 }
 function renderHandover(){
-  const w=curW(),n=nextW(),evs=EVENTS.filter(e=>e.date>=w.week&&!isMeta(e)&&!isHid(e)),N=ntbc(),ed=canEdit();
+  const w=curW(),n=nextW(),evs=EVENTS.filter(e=>e.date>=w.week&&!isMeta(e)&&!isHid(e)&&!isGenE(e)),N=ntbc(),ed=canEdit();
   const mine=NOTES().filter(x=>x.week===w.week).sort((a,b)=>(a.done-b.done)||String(a.due||'9').localeCompare(String(b.due||'9'))),
     old=NOTES().filter(x=>x.week<w.week&&!x.done);
   const nRow=x=>`<div class="wl" data-nrow="${x.id}" style="display:flex;gap:8px;align-items:center${x.done?';opacity:.6':''}">
@@ -2092,7 +2094,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261208133131';
+let NEWV=0;const VER='20261208133240';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
