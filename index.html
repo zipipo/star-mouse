@@ -558,7 +558,7 @@ const nextNo=(line,st=S)=>Math.max(0,...st.litters.filter(l=>l.line===line).map(
 const nextLetters=(k,n,st=S,skip=[])=>{const used=[...st.cages.filter(c=>c.litter===k).map(c=>c.id),...skip].filter(x=>x.startsWith(k+'-')).map(x=>x.slice(k.length+1));const out=[];let ch=65;while(out.length<n){const L=String.fromCharCode(ch++);if(!used.includes(L))out.push(L)}return out};
 
 function status(c){
-  if(c.pups){const p=days(c.pups.born),[a,b]=WEANL(c.line);const sm=smallAt(c);return{t:p>=b?`D${p} 5주령 · 크기 확인 후 분리${sm?` (작음 ${md(sm)})`:''}`:p>=a?`D${p} · 크기 확인 (5주령 ${md(addD(c.pups.born,b))})`:p<NO_TOUCH?`D${p} · 케이지 교체 금지 ~${md(addD(c.pups.born,NO_TOUCH))}`:`D${p}`,late:p>=a}}
+  if(c.pups){const p=days(c.pups.born),[a,b]=WEANL(c.line);const sm=smallAt(c);return{t:p>=b?`D${p} 케이지 분리 확인 · 크기 보고 분리, 작으면 더 두기${sm?` (작음 ${md(sm)})`:''}`:p>=a?`D${p} 케이지 분리 확인 · 크기 보고 분리 (5주령 ${md(addD(c.pups.born,b))})`:p<NO_TOUCH?`D${p} · 케이지 교체 금지 ~${md(addD(c.pups.born,NO_TOUCH))}`:`D${p}`,late:p>=a}}
   if(c.mate){const n=days(c.mate.start);return{t:`Mating D${n}`,late:n>=MATE_DAYS}}
   if(c.wait){const n=days(c.wait),a=addD(c.wait,GEST[0]),b=addD(c.wait,GEST[1]),o=mateOff(c);if(o&&days(o)>OFF3)return{t:`수컷 뺀 지 ${days(o)}일 · 합치기`,late:true};return{t:n>GEST[1]?'예정일 지남':`출산 예정 ${md(a)}~${md(b)}`,late:n>=GEST[0]}}
   return null;
@@ -675,7 +675,7 @@ function taskList(){
       if((!c.pups.cnt||c.pups.unk)&&p<a){const due=c.pups.unk?c.pups.born:addD(c.pups.born,NO_TOUCH);add({k:'recount',key:'rc:'+c.id+':'+c.pups.born+(c.pups.unk?':u':''),c,due,redAfter:addD(c.pups.born,NO_TOUCH),t:'새끼 마릿수 확인',sub:`출산 ${md(c.pups.born)} · D${p} · 지금 ${pupS(c.pups)}마리${c.pups.unk?' (미확인)':''}`})}
       /* 규칙: 출산 후 2주 케이지 교체 금지 → 2주 뒤 교체 (3주 지나면 빨강) */
       if(!c.pups.chg&&p<b){const cd=addD(c.pups.born,NO_TOUCH);add({k:'cageChg',key:'cc:'+c.id+':'+c.pups.born,c,due:cd,redAfter:addD(cd,7),t:'케이지 교체',sub:`출산 ${md(c.pups.born)} · D${p}`})}
-      const due=addD(c.pups.born,a),end=addD(c.pups.born,b);add({k:'wean',key:'wn:'+c.id+':'+c.pups.born,c,due,redAfter:end,t:'크기 확인 · 암수분리',sub:`${c.pups.litter} 새끼 ${pupS(c.pups)} · D${p} · 5주령 ${md(end)} · 크기 보고 분리 (작으면 더 두기)${smallAt(c)?` · ${md(smallAt(c))} 작음`:''} · LMO 관리대장`});
+      const due=addD(c.pups.born,a),end=addD(c.pups.born,b);add({k:'wean',key:'wn:'+c.id+':'+c.pups.born,c,due,redAfter:end,t:'케이지 분리 확인',sub:`${c.pups.litter} 새끼 ${pupS(c.pups)} · D${p} · 크기 확인하고 분리, 작으면 더 두기 (5주령 ${md(end)})${smallAt(c)?` · ${md(smallAt(c))} 작음`:''} · LMO 관리대장`});
       if(!hasBirthRec(c))add({k:'norec',key:'nr:'+c.id+':'+c.pups.litter,c,due:T,redAfter:addD(T,-1),t:'출산 기록 없음',sub:`${c.pups.litter} 새끼 ${pupS(c.pups)}`})}
   });
   NOTES().filter(n=>!n.done&&n.due).forEach(n=>{const c=n.cage&&S.cages.find(x=>x.id===n.cage);add({k:'note',key:'nt:'+n.id,cage:n.cage||'당번',c:c||null,due:n.due,redAfter:n.due,t:'당번 메모',sub:`${n.text} · ${n.by||''}`,note:n})});
@@ -694,7 +694,7 @@ let TUP=false;
 function upH(up,T){const W='일월화수목금토',mon=x=>addD(x,-((d(x).getDay()+6)%7)),m0=mon(T),g={};
   up.forEach(x=>{const k=mon(x.due);(g[k]=g[k]||[]).push(x)});
   return Object.keys(g).sort().map(k=>{const n=Math.round((d(k)-d(m0))/864e5/7),lab=n===0?'이번 주':n===1?'다음 주':`${md(k)} 주`;
-    return `<div class="wl-d">${lab} <span class="dim">${g[k].length}</span></div>`+g[k].map(x=>`<button data-c="${esc(x.c?x.c.id:'')}" data-k="${x.k}">${md(x.due)} (${W[d(x.due).getDay()]}) · <b>${esc(x.t)}</b> · ${x.c?esc(labS(x.c))+' <span class="dim">'+esc(x.c.id)+'</span>':esc(x.u||x.sub)}${x.c&&/암수분리|출산/.test(x.t)?`<br><span class="dim">${esc(x.sub)}</span>`:''}</button>`).join('')}).join('')}
+    return `<div class="wl-d">${lab} <span class="dim">${g[k].length}</span></div>`+g[k].map(x=>`<button data-c="${esc(x.c?x.c.id:'')}" data-k="${x.k}">${md(x.due)} (${W[d(x.due).getDay()]}) · <b>${esc(x.t)}</b> · ${x.c?esc(labS(x.c))+' <span class="dim">'+esc(x.c.id)+'</span>':esc(x.u||x.sub)}${x.c&&/분리|출산/.test(x.t)?`<br><span class="dim">${esc(x.sub)}</span>`:''}</button>`).join('')}).join('')}
 function renderToday(){
   const {o,up}=taskList(),T=todayS(),ed=canEdit();
   const late=o.filter(x=>x.late),now=o.filter(x=>!x.late);
@@ -2186,7 +2186,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261209052101';
+let NEWV=0;const VER='20261209055535';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
