@@ -1248,7 +1248,6 @@ function qaBar(main,rest,act,attr,grp=[]){const gk=grp.map(x=>x[0]),inG=gk.inclu
   return `<div class="qa">${main.map(([k,t,g])=>qaBtn(k,t,g,act,attr)).join('')}${rest.length?`<button data-more class="b0">${open?'▴ 접기':'더보기'}</button>`:''}</div>${open&&rest.length?`<div class="qa">${rest.map(([k,t,g])=>qaBtn(k,t,g,inG&&k===gk[0]?k:act,attr)).join('')}</div>`:''}${inG&&grp.length>1?`<div class="qa qs">${grp.map(([k,t])=>`<button ${attr}="${k}" class="${act===k?'on':''}">${t}</button>`).join('')}</div>`:''}`}
 const noteCard=n=>`<div style="background:var(--soft);border-radius:8px;padding:6px 10px;font-size:13.5px"><div class="dim">${n.t?`<span class="dt">${fd(n.t.slice(0,10))}</span> `+n.t.slice(11):'이전 기록'}${byS(n.by)}${n.ed?` · 수정 ${fd(n.ed.slice(0,10))} ${n.ed.slice(11)}${n.edBy&&n.edBy!==n.by?' '+esc(n.edBy):''}`:''}</div><div style="white-space:pre-wrap">${esc(n.text)}</div></div>`;
 /* 메모 내역: 지금 메모 + 지난 메모를 한 칸에 (최신이 위) */
-const memoH=ns=>ns.length?`<h4 style="margin:12px 0 4px;font-size:13.5px">📝 기록</h4><div class="memos">${ns.map(n=>`<div><div class="dim">${n.t?fd(n.t.slice(0,10))+' '+n.t.slice(11):'이전 메모'}${n.by?' · '+esc(n.by):''}</div><div style="white-space:pre-wrap">${esc(n.text)}</div></div>`).join('')}</div>`:'';
 const notesH=ns=>`<div style="display:flex;flex-direction:column;gap:6px">${ns.map(noteCard).join('')}</div>`;
 const hxH=(n,body)=>n?`<details class="hx"${HOPEN?' open':''}><summary class="more"><span class="o">▸ Birth · Mating 이력 ${n}</span><span class="c">▾ 이력 접기</span></summary>${body}</details>`:'';
 const bindHx=re=>{$$('#dB [data-more]').forEach(b=>b.onclick=()=>{MORE=!MORE;re()});const h=$('#dB details.hx');if(h)h.ontoggle=()=>{HOPEN=h.open}};
@@ -1552,10 +1551,11 @@ function openGen(i,act){
    ${canEdit()?qaBar(GM,GR,act,'data-ga',GG)+'<div id="form"></div>':''}
    ${wtTable(g)}
    ${alive&&marked?`<h4 style="margin:10px 0 4px;font-size:13.5px">🏷 남은 개체</h4><div style="background:var(--soft);border-radius:8px;padding:8px 10px;font-size:13.5px">${['m','f'].flatMap(sx=>inds(c,sx).map(o=>`<b class="${sx==='m'?'ma':'fe'}">${nmI(sx,o.no)}</b> ${esc(labI(o))||'<span class="dim">표시 없음</span>'}`)).join('<br>')}</div>`:''}
-   ${memoH(ns)}
-   ${(lab=>hxH((lab?1:0)+gone.length+evs.filter(e=>e.type!=='메모').length,`${lab?`<div class="dim" style="margin-top:8px">${esc(lab)}</div>`:''}`+`
-   ${gone.length?`<h4 style="margin:10px 0 4px;font-size:13.5px">✂ 나간 개체</h4>${listH(gone,x=>`<li><span class="dt">${fd(x.date)}</span> ${chipT(x.type)} <span class="${x.sx==='m'?'ma':'fe'}">${nmI(x.sx,x.no)}</span>${x.mark?' '+esc(x.mark):''}${x.text?' · '+esc(x.text):''}${byS(x.by)}${canEdit()?` <button class="evx" data-gback="${x.k}">되돌리기</button>`:''}</li>`)}`:''}
-   ${g.no&&evs.some(e=>e.type!=='메모')?`<h4 style="margin:10px 0 4px;font-size:13.5px">이 cage 기록</h4>${listH(evs.filter(e=>e.type!=='메모'),e=>`<li><span class="dt">${fd(e.date)}</span> ${chipT(e.type)} ${esc(e.text||'')}${byS(e.by)}</li>`)}`:''}`))([g.iacuc&&'IACUC '+g.iacuc,g.inDate&&'반입 '+fd(g.inDate),g.parents&&'Parents '+g.parents].filter(Boolean).join(' · '))}`;
+   ${(lab=>{/* 일반 cage: 기록 · 체중 · 개체 표시 · 나간 개체를 한 목록으로 (날짜 · 칩 · 내용 · (이름)), 최근 것 위 */
+     const L=[...ns.map(n=>({d:n.t?n.t.slice(0,10):'',h:`${chipT('메모')} <span style="white-space:pre-wrap">${esc(n.text)}</span>${n.by?byS(n.by):''}`})),
+       ...gone.map(x=>({d:x.date,h:`${chipT(x.type)} <span class="${x.sx==='m'?'ma':'fe'}">${nmI(x.sx,x.no)}</span>${x.mark?' '+esc(x.mark):''}${x.text?' · '+esc(x.text):''}${byS(x.by)}${canEdit()?` <button class="evx" data-gback="${x.k}">되돌리기</button>`:''}`})),
+       ...evs.filter(e=>e.type!=='메모').map(e=>({d:e.date,h:`${chipT(e.type)} ${esc(e.text||'')}${byS(e.by)}`}))].sort((a,b)=>(b.d||'').localeCompare(a.d||''));
+     return `${lab?`<div class="dim" style="margin-top:10px">${esc(lab)}</div>`:''}${L.length?`<h4 style="margin:12px 0 4px;font-size:13.5px">📝 기록</h4>${listH(L,x=>`<li>${x.d?`<span class="dt">${fd(x.d)}</span>`:'<span class="dim">이전</span>'} ${x.h}</li>`)}`:''}`})([g.iacuc&&'IACUC '+g.iacuc,g.inDate&&'반입 '+fd(g.inDate),g.parents&&'Parents '+g.parents].filter(Boolean).join(' · '))}`;
   $$('[data-ga]').forEach(b=>b.onclick=()=>openGen(i,b.dataset.ga));bindHx(()=>openGen(i,act));
   $$('[data-gback]').forEach(b=>b.onclick=async()=>{const k=+b.dataset.gback,x=g.gone[k],no=g.no||'';
     if(await commit(st=>{const G=st.general[i];if(!G||(G.no||'')!==no)throw new Error('cage 목록이 바뀜, 다시 열어주세요');
@@ -2204,7 +2204,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261209070246';
+let NEWV=0;const VER='20261209070354';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
