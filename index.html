@@ -127,7 +127,7 @@ nav.tabs button[aria-selected="true"]::before{content:"🐾 "}
 .log th{color:var(--sub);font-weight:500}
 .ox{overflow-x:auto}
 /* 기록 표 · 엑셀 미리보기: 엑셀처럼 칸 줄 */
-/* 폰: 구분 칸을 내용 칸 앞 칩으로 합쳐 내용이 넓게 */.lbar{display:flex;gap:8px;align-items:center;margin-bottom:10px}.lbar select{min-height:36px;margin-left:auto;max-width:34%}.seg{display:inline-flex;background:var(--soft);border-radius:99px;padding:3px;box-shadow:inset 0 0 0 1px var(--line)}.seg button{border:0;background:none;font:inherit;font-size:13.5px;padding:6px 11px;border-radius:99px;color:var(--sub);cursor:pointer;white-space:nowrap}.seg button[aria-pressed=true]{background:var(--acc-2);color:var(--acc-ink);font-weight:700}
+/* 폰: 구분 칸을 내용 칸 앞 칩으로 합쳐 내용이 넓게 */.lbar{display:flex;gap:8px;align-items:center;margin-bottom:10px}.lbar select{min-height:36px;margin-left:auto;max-width:34%}.seg{display:inline-flex;min-width:0;max-width:calc(100% - 44px);overflow-x:auto;background:var(--soft);border-radius:99px;padding:3px;box-shadow:inset 0 0 0 1px var(--line)}.seg button{border:0;background:none;font:inherit;font-size:13.5px;padding:6px 11px;border-radius:99px;color:var(--sub);cursor:pointer;white-space:nowrap}.seg button[aria-pressed=true]{background:var(--acc-2);color:var(--acc-ink);font-weight:700}
 .mnu{position:relative;margin-left:auto}.lbar select+.mnu{margin-left:0}.mnu summary{list-style:none;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);font-size:18px;font-weight:700}.mnu summary::-webkit-details-marker{display:none}.mnu>div{position:absolute;right:0;top:42px;z-index:20;min-width:210px;background:var(--bg);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:6px;display:flex;flex-direction:column}.mnu>div button{border:0;background:none;font:inherit;text-align:left;padding:10px 12px;border-radius:8px;cursor:pointer;color:var(--fg)}.mnu>div button:hover{background:rgba(127,127,160,.12)}.mnu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 .hoc{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--soft)}.xlog .tyi{display:none}@media (max-width:600px){.xlog .tyc{display:none}.xlog .tyi{display:inline}.xlog td:nth-child(4){min-width:0}.xlog td:nth-child(2){font-size:12px}}.xlog{border:1px solid #c9ccd3;background:#fff}.xlog td.lc{white-space:nowrap}.xlog td:nth-child(4){min-width:150px}.xlog th,.xlog td{border:1px solid #d5d8de;padding:5px 7px}.xlog th{background:#eef0f3;color:#333;font-weight:600}.xlog td:first-child{white-space:nowrap;font-weight:700}
 .xlog td.ty{white-space:nowrap;font-weight:600}.xlog td.t-d{color:#d22f4b}.xlog td.t-x{color:#d66a00}.xlog td.t-b{color:#c8307f}.xlog td.t-w{color:#0f8a5d}.xlog td.t-c{color:#2f5fd8}.xlog td.t-m{color:#666}
@@ -853,7 +853,7 @@ function mice(c){
 }
 /* 케이지 탭 = 케이지 · 기록 합침 (유진 12/9): 위 막대 [케이지 | 날짜순 | 엑셀] + ⋯ 메뉴(파일 · Claude) */
 function vBar(){const v=tab==='board'?'c':LV==='xl'?'x':'d',CL=isAdmin()&&ME&&ME.name==='유진';
-  return `<div class="lbar"><div class="seg">${[['c','케이지'],['d','날짜순'],['x','엑셀']].map(([k,t])=>`<button data-vs="${k}" aria-pressed="${v===k}">${t}</button>`).join('')}</div><details class="mnu"><summary aria-label="파일 메뉴">⋯</summary><div><button id="xlsL">인수인계 엑셀 다운로드</button><button id="rpt">동물센터 월간 보고</button>${isAdmin()?'<button id="bkB">백업 · 되돌리기</button>':''}${CL?'<hr><button id="snB">Claude 현황 보내기</button><button id="opB">Claude 작업 붙여넣기</button>':''}</div></details></div>`}
+  return `<div class="lbar"><div class="seg">${[['c','케이지'],['d','날짜별 기록'],['x','Mouse Info Excel']].map(([k,t])=>`<button data-vs="${k}" aria-pressed="${v===k}">${t}</button>`).join('')}</div><details class="mnu"><summary aria-label="파일 메뉴">⋯</summary><div><button id="xlsL">인수인계 엑셀 다운로드</button><button id="rpt">동물센터 월간 보고</button>${isAdmin()?'<button id="bkB">백업 · 되돌리기</button>':''}${CL?'<hr><button id="snB">Claude 현황 보내기</button><button id="opB">Claude 작업 붙여넣기</button>':''}</div></details></div>`}
 function vBind(){$$('[data-vs]').forEach(b=>b.onclick=()=>{const k=b.dataset.vs;if(k==='c'){go('board');return}LV=k==='x'?'xl':'';go('log')});
   $$('.mnu button').forEach(b=>b.addEventListener('click',()=>{const m=$('.mnu');if(m)m.open=false}));
   $('#xlsL').onclick=legacyForm;$('#rpt').onclick=reportForm;if($('#snB'))$('#snB').onclick=snapForm;if($('#opB'))$('#opB').onclick=opsForm;
@@ -1215,20 +1215,20 @@ const listH=(items,line)=>{if(!items.length)return '<ul class="tl"><li class="di
    Mating · 출산 줄은 Birth · Mating 이력(litter hist)에 있어 뺌. 같은 날 같은 종류 사이트 기록이 있으면 사이트 것만 보임. h = 날짜 없는 litter 정보 */
 const OLD32={
  'FRG 1':{h:['from 한양대'],r:[['2026-07-09','사망','♀1'],['2026-08-07','사망','♂1'],['2026-10-06','안락사','전부']]},
- 'FRG 2':{h:['케이지당 ♀2씩 분리 (공간 X)','6/15 출산은 ♀2마리 전부'],r:[['2026-04-28','실험','♂1 · spleen injection']]},
- 'FRG 3':{h:['케이지당 ♀2씩 분리 (공간 X)','6/16 출산은 ♀2마리 전부','9/24 출산 3마리 중 1마리는 새끼 전부 식살'],r:[['2026-03-03','사망','1마리'],['2026-04-28','실험','spleen injection'],['2026-10-26','합사','9/24 · 9/25 출산모 합사, 새끼는 케이지 분리']]},
+ 'FRG 2':{r:[['2026-05-26','메모','케이지당 ♀2씩 분리 (공간 X)'],['2026-06-15','메모','출산은 ♀2마리 전부'],['2026-04-28','실험','♂1 · spleen injection']]},
+ 'FRG 3':{r:[['2026-05-26','메모','케이지당 ♀2씩 분리 (공간 X)'],['2026-06-16','메모','출산은 ♀2마리 전부'],['2026-09-24','메모','출산 3마리 중 1마리는 새끼 전부 식살'],['2026-03-03','사망','1마리'],['2026-04-28','실험','spleen injection'],['2026-10-26','합사','9/24 · 9/25 출산모 합사, 새끼는 케이지 분리']]},
  'FRG 4':{r:[['2026-04-28','실험','♀2 · spleen injection']]},
  'FRG 5':{r:[['2026-04-28','실험','spleen injection (M0)']]},
- 'FRG 5-2':{h:['26.02.27 태어날 때 약 19마리'],r:[['2026-03-11','사망','2마리'],['2026-03-17','사망','1마리'],['2026-03-24','사망','2마리'],['2026-03-27','사망','6마리 · 4주령인데 크기가 매우 작음'],['2026-03-30','사망','6마리'],['2026-03-31','새끼 암수 분리','♀1만 분리 · 1마리는 크기가 매우 작아 다음 주 분리 예정']]},
- 'FRG 6':{h:['26.03.05 태어날 때 7마리'],r:[['2026-03-24','사망','4마리 · 3마리도 상태 안 좋음'],['2026-03-26','사망','3마리 · 전부 폐사']]},
+ 'FRG 5-2':{r:[['2026-02-27','메모','FRG 5-2 litter 태어날 때 약 19마리'],['2026-03-11','사망','2마리'],['2026-03-17','사망','1마리'],['2026-03-24','사망','2마리'],['2026-03-27','사망','6마리 · 4주령인데 크기가 매우 작음'],['2026-03-30','사망','6마리'],['2026-03-31','새끼 암수 분리','♀1만 분리 · 1마리는 크기가 매우 작아 다음 주 분리 예정']]},
+ 'FRG 6':{r:[['2026-03-05','메모','FRG 6 litter 태어날 때 7마리'],['2026-03-24','사망','4마리 · 3마리도 상태 안 좋음'],['2026-03-26','사망','3마리 · 전부 폐사']]},
  'FRG 7':{r:[['2026-05-19','새끼 암수 분리','♂3 / ♀2'],['2026-07-16','실험','♀2 · perfusion']]},
- 'FRG 8':{h:['Hydrodynamic injection 실험 연습 이슈 있는 Female cage로 추정, 실험 시 이슈 있을 수 있음'],r:[['2026-05-19','새끼 암수 분리','♂2 / ♀8'],['2026-09-10','사망','♀1']]},
+ 'FRG 8':{r:[['2026-05-19','메모','Hydrodynamic injection 실험 연습 이슈 있는 Female cage로 추정, 실험 시 이슈 있을 수 있음'],['2026-05-19','새끼 암수 분리','♂2 / ♀8'],['2026-09-10','사망','♀1']]},
  'FRG 9':{r:[['2026-05-29','새끼 암수 분리','♂2 / ♀2']]},
- 'FRG 10':{h:['26.06.15 태어날 때 18마리'],r:[['2026-07-10','메모','새끼가 작아 암수 구분 X, 추후 분리 필요'],['2026-07-16','사망','3마리'],['2026-07-20','새끼 암수 분리','총 14마리 · ♂4/2 ♀4/4'],['2026-08-24','사망','♂1'],['2026-08-24','실사','♀1 counting 안 됨, 실제 마리수와 1마리 차이 (7/28 ~ 8/21 사이 확인 필요)'],['2026-10-05','메모','♀1 종양 발생 확인'],['2026-10-09','실험','♀4 ♂4 · ♀2 ♂2 liver transplantation, ♀2 ♂2 omentum transplantation'],['2026-10-22','실험','♀5 ♂4 희생'],['2026-10-22','안락사','♀1 · tumor']]},
- 'FRG 11':{h:['26.06.16 태어날 때 20마리'],r:[['2026-07-10','메모','새끼가 작아 암수 구분 X, 추후 분리 필요'],['2026-07-16','사망','3마리'],['2026-07-20','사망','1마리'],['2026-07-27','새끼 암수 분리','♂5 / ♀3 / ♀3 · 4마리는 암수 구분 어려워 따로 분리']]},
- 'FRG 13':{h:['케이지 분리 때 마우스 크기 확인하면서 진행할 것'],r:[['2026-10-01','실사','마릿수 미확인 (새끼 1마리 사망, 스트레스 받을까 봐 안 꺼냄)'],['2026-10-06','사망','새끼 1마리 사체 처리 · 마릿수 약 7마리 (재확인 필요)'],['2026-10-26','새끼 암수 분리','♂3 / ♀4 · 크기가 작아 재확인 필요'],['2026-10-28','사망','5마리 · 크기가 매우 작아 스스로 이유 못 함, ♂1도 폐사 가능성 높음'],['2026-10-29','사망','♂1']]},
- 'FRG 14':{h:['26.09.25 태어날 때 8마리 (재확인 필요)','케이지 분리 때 마우스 크기 확인하면서 진행할 것'],r:[['2026-10-22','사망','새끼 2마리 사체 처리'],['2026-10-26','사망','새끼 4마리 사체 처리'],['2026-10-26','새끼 암수 분리','♂1']]},
- 'FAH 1':{h:['from 한양대','♀1 따로 분리 → 실험용 제외'],r:[['2026-03-24','이동','♂3 / ♀2 / ♀3'],['2026-03-27','이동','♀ 한 마리씩 5 cage'],['2026-04-27','이동','♂3 / ♀1 / ♀1'],['2026-08-24','이동','♂3 / ♀1'],['2026-09-07','새끼 암수 분리','8/7 출산 cage'],['2026-09-14','새끼 암수 분리','8/17 출산 cage']]},
+ 'FRG 10':{r:[['2026-06-15','메모','FRG 10 litter 태어날 때 18마리'],['2026-07-10','메모','새끼가 작아 암수 구분 X, 추후 분리 필요'],['2026-07-16','사망','3마리'],['2026-07-20','새끼 암수 분리','총 14마리 · ♂4/2 ♀4/4'],['2026-08-24','사망','♂1'],['2026-08-24','실사','♀1 counting 안 됨, 실제 마리수와 1마리 차이 (7/28 ~ 8/21 사이 확인 필요)'],['2026-10-05','메모','♀1 종양 발생 확인'],['2026-10-09','실험','♀4 ♂4 · ♀2 ♂2 liver transplantation, ♀2 ♂2 omentum transplantation'],['2026-10-22','실험','♀5 ♂4 희생'],['2026-10-22','안락사','♀1 · tumor']]},
+ 'FRG 11':{r:[['2026-06-16','메모','FRG 11 litter 태어날 때 20마리'],['2026-07-10','메모','새끼가 작아 암수 구분 X, 추후 분리 필요'],['2026-07-16','사망','3마리'],['2026-07-20','사망','1마리'],['2026-07-27','새끼 암수 분리','♂5 / ♀3 / ♀3 · 4마리는 암수 구분 어려워 따로 분리']]},
+ 'FRG 13':{r:[['2026-10-26','메모','케이지 분리 때 마우스 크기 확인하면서 진행할 것'],['2026-10-01','실사','마릿수 미확인 (새끼 1마리 사망, 스트레스 받을까 봐 안 꺼냄)'],['2026-10-06','사망','새끼 1마리 사체 처리 · 마릿수 약 7마리 (재확인 필요)'],['2026-10-26','새끼 암수 분리','♂3 / ♀4 · 크기가 작아 재확인 필요'],['2026-10-28','사망','5마리 · 크기가 매우 작아 스스로 이유 못 함, ♂1도 폐사 가능성 높음'],['2026-10-29','사망','♂1']]},
+ 'FRG 14':{r:[['2026-09-25','메모','FRG 14 litter 태어날 때 8마리 (재확인 필요)'],['2026-10-26','메모','케이지 분리 때 마우스 크기 확인하면서 진행할 것'],['2026-10-22','사망','새끼 2마리 사체 처리'],['2026-10-26','사망','새끼 4마리 사체 처리'],['2026-10-26','새끼 암수 분리','♂1']]},
+ 'FAH 1':{h:['from 한양대'],r:[['2026-05-07','메모','♀1 따로 분리 → 실험용 제외'],['2026-03-24','이동','♂3 / ♀2 / ♀3'],['2026-03-27','이동','♀ 한 마리씩 5 cage'],['2026-04-27','이동','♂3 / ♀1 / ♀1'],['2026-08-24','이동','♂3 / ♀1'],['2026-09-07','새끼 암수 분리','8/7 출산 cage'],['2026-09-14','새끼 암수 분리','8/17 출산 cage']]},
  'FAH 2':{r:[['2026-05-08','새끼 암수 분리','♂3 / ♀3'],['2026-06-08','이동','♂3 / ♀3'],['2026-06-26','사망','출산 cage 1개 새끼 전부 식살'],['2026-07-13','실험','♂2 · hydrodynamic injection 후 케이지 분리 → 7/20 간 적출'],['2026-08-11','실험','♂2 · hydrodynamic injection 후 케이지 분리 → 8/18 간 적출'],['2026-08-24','이동','♂1 / ♀1 / ♀1'],['2026-08-24','실사','♀1 확인 안 됨, 실제 마리수와 1마리 차이 → 11/03 ♀1이 ♂1로 잘못 표기된 것 확인'],['2026-10-01','합사','출산 실패 ♀1 + #9 출산모']]},
  'FAH 3':{r:[['2026-05-08','새끼 암수 분리','♂2 / ♀4'],['2026-07-08','실험','♂4 · hydrodynamic injection 후 간 적출'],['2026-08-11','실험','♀3 ♂1 · hydrodynamic injection 후 케이지 분리 → 8/18 간 적출']]},
  'FAH 4':{r:[['2026-06-05','새끼 암수 분리','♂2 / ♀1'],['2026-08-11','실험','♂1 · hydrodynamic injection 후 케이지 분리 → 8/18 간 적출'],['2026-08-24','실사','♂1 확인 안 됨, 실제 마리수와 1마리 차이 (7/28 ~ 8/21 사이 확인 필요)']]},
@@ -2061,7 +2061,12 @@ function legRows(L){
     /* 32번 칸 글을 날짜 줄 단위로 (날짜 없는 줄은 앞 줄에 붙임, *** 줄은 주의사항) */
     const ent=t=>{const o=[];String(t||'').split('\n').map(x=>x.trim()).filter(Boolean).forEach(x=>{if(DK(x)||!o.length||x.startsWith('*'))o.push(x);else o[o.length-1]+='\n'+x});return o};
     const oldE=O?[...ent(O.i),...ent(O.p)]:[],guide=oldE.filter(x=>x.startsWith('*')),todayK=dotD(todayS());
-    const top=[...(born&&!(O&&/총 새끼수/.test(O.i))?[`총 새끼수 ${parseInt(born.text)||'?'}마리`]:[]),...(p||host.some(c=>c.pups.unk)?[`새끼 ${host.map(c=>pupS(c.pups)).join('+')}마리 암수 분리 전 (${host.map(c=>c.id).join(', ')}에 어미와)${host.some(c=>c.pups.unk)?' (마릿수 미확인)':''}`]:[])];
+    /* 총 새끼수: 출산 때 센 수, 그 뒤 다시 센 수가 있으면 같이 (유진 12/9: 원래 기록 보존 + 업데이트 바로 반영) */
+    const bN=born?parseInt(born.text):NaN,rc=host.find(c=>c.pups.cnt),totS=()=>{const r=rc?`${pupS(rc.pups)}마리 (${md(rc.pups.cnt)} 확인)`:'';return isNaN(bN)?(r||'?마리 (마릿수 미확인)'):r&&rc.pups.n!==bN?`${bN}마리 → ${r}`:`${bN}마리`};
+    /* 출산 cage에서 그 출산 뒤(다음 출산 전까지) 새끼 관련 기록: 출산 · 마릿수 확인 · 케이지 교체 · 새끼 폐사 (새끼가 다 죽거나 분리돼도 남김) */
+    const bc=born&&born.cage,nb=born&&EVENTS.filter(e=>e.type==='출산'&&e.cage===bc&&e.date>born.date&&!undoneOf(e)).map(e=>e.date).sort()[0];
+    const bornL=born?EVENTS.filter(e=>e.cage===bc&&e.date>=born.date&&(!nb||e.date<nb)&&!undoneOf(e)&&!isHid(e)&&!isMeta(e)&&after(e)&&/출산|마릿수|교체|실사|식살|새끼/.test(e.type+' '+typeV(e)+' '+(e.text||''))&&!/출산 안 함|출산 없음/.test(e.text||'')):[];
+    const top=[...(born&&!(O&&/총 새끼수/.test(O.i))?[`총 새끼수 ${totS()}`]:[]),...(p||host.some(c=>c.pups.unk)?[`새끼 ${host.map(c=>pupS(c.pups)).join('+')}마리 암수 분리 전 (${host.map(c=>c.id).join(', ')}에 어미와)${host.some(c=>c.pups.unk)?' (마릿수 미확인)':''}`]:[])];
     const histD=new Set((l.hist||[]).map(h=>h.date));
     /* 사이트 메모: 같은 글을 여러 cage에 남겼으면 한 줄 (C, D, E). '예정' 들어간 메모는 Plan으로 */
     const noteL=(()=>{const g=new Map();cs.forEach(c=>notesOf(c).slice().reverse().filter(n=>!inO(n.text)).forEach(n=>{const k=`${n.t?dotD(n.t.slice(0,10))+' ':''}${n.text}`;if(!g.has(k))g.set(k,[]);if(cs.length>1)g.get(k).push(c.id.slice(l.key.length+1))}));
@@ -2071,7 +2076,8 @@ function legRows(L){
       ...evs.filter(e=>LEG_INFO.includes(e.type)&&after(e)).map(line),
       ...evs.filter(e=>LEG_PLAN.includes(e.type)&&after(e)&&!(histD.has(e.date)&&/메이팅|출산/.test(e.type))).map(e=>line({...e,date:mateDate(e)})),
       ...EVENTS.filter(e=>e.type==='새끼 암수 분리'&&after(e)&&litOf(e.cage)!==l.key&&String(e.text).includes(l.key+'-')).map(e=>`${dotD(e.date)} 암수 분리 ${legTxt(e.text).split(' / ').filter(t=>t.startsWith(l.key+'-')).map(t=>t.slice(l.key.length+1)).join(' / ')}`),
-      ...noteL.filter(x=>!/예정/.test(x))].filter(Boolean);
+      ...noteL.filter(x=>!/예정/.test(x)),
+      ...bornL.slice().reverse().map(e=>`${dotD(e.date)} ${typeV(e)||TN(e.type)} ${legTxt(evT(e))} (${e.cage})`.replace(/\s+/g,' ').trim())].filter(Boolean);
     /* 같은 날 같은 일이 Information · Plan 둘 다 있으면 긴 쪽 하나만 (예: 05.19 암수분리 / 05.19 암수분리 (M3 F2)) */
     const bd=x=>x.replace(/^\s*(?:20)?\d{2}\.\d{1,2}\.\d{1,2}\.?/,'').replace(/[\s()]/g,'').toLowerCase();
     const uniq=done.filter((x,i)=>!done.some((y,j)=>j!==i&&DK(y)===DK(x)&&bd(y).includes(bd(x))&&(bd(y).length>bd(x).length||j<i)));
@@ -2086,7 +2092,7 @@ function legRows(L){
     const par=!l.mom?'':l.mom.startsWith(L+' ')?'#'+l.mom.slice(L.length+1):l.mom;
     /* cage별 줄: 0마리 cage는 빼고. cage가 없거나 하나면 litter 한 줄 (새끼 포함) */
     const live=cs.filter(c=>c.m+c.f>0),cn=c=>'#'+c.id.slice(L.length+1);
-    const pin=c=>c.pups?c.pups.n:0,rows=live.length?live.map(c=>({cid:cn(c),m:c.m,f:c.f,t:c.m+c.f+pin(c)})):[p?{cid:'',m:'',f:'',t:''}:{cid:'',m,f,t:m+f}];
+    const pin=c=>c.pups?c.pups.n:0,rows=live.length?live.map(c=>({cid:cn(c),m:c.m,f:c.f,t:c.m+c.f+pin(c)})):[p?{cid:'',m:'',f:'',t:p}:{cid:'',m,f,t:m+f}];
     return {no:'#'+l.no,dob:l.dob,m,f,t:m+f+p,par,info:info.join('\n'),mate:mated?'mating':'X',now,plan:plan.join('\n'),rows}});
 }
 function legCountNow(){
@@ -2229,7 +2235,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261209122230';
+let NEWV=0;const VER='20261209123101';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
