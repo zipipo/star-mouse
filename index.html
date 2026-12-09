@@ -127,7 +127,7 @@ nav.tabs button[aria-selected="true"]::before{content:"🐾 "}
 .log th{color:var(--sub);font-weight:500}
 .ox{overflow-x:auto}
 /* 기록 표 · 엑셀 미리보기: 엑셀처럼 칸 줄 */
-/* 폰: 구분 칸을 내용 칸 앞 칩으로 합쳐 내용이 넓게 */.lbar{display:flex;gap:8px;align-items:center;margin-bottom:10px}.lbar select{min-height:36px;margin-left:auto;max-width:34%}.seg{display:inline-flex;background:var(--soft);border-radius:99px;padding:3px;box-shadow:inset 0 0 0 1px var(--line)}.seg button{border:0;background:none;font:inherit;font-size:13.5px;padding:6px 11px;border-radius:99px;color:var(--sub);cursor:pointer;white-space:nowrap}.seg button[aria-pressed=true]{background:var(--acc-2);color:var(--acc-ink);font-weight:700}
+/* 폰: 구분 칸을 내용 칸 앞 칩으로 합쳐 내용이 넓게 */.lbar{display:flex;gap:8px;align-items:center;margin-bottom:10px}.lbar select{min-height:36px;margin-left:auto;max-width:34%}.seg{display:inline-flex;min-width:0;max-width:calc(100% - 44px);overflow-x:auto;background:var(--soft);border-radius:99px;padding:3px;box-shadow:inset 0 0 0 1px var(--line)}.seg button{border:0;background:none;font:inherit;font-size:13.5px;padding:6px 11px;border-radius:99px;color:var(--sub);cursor:pointer;white-space:nowrap}.seg button[aria-pressed=true]{background:var(--acc-2);color:var(--acc-ink);font-weight:700}
 .mnu{position:relative;margin-left:auto}.lbar select+.mnu{margin-left:0}.mnu summary{list-style:none;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);font-size:18px;font-weight:700}.mnu summary::-webkit-details-marker{display:none}.mnu>div{position:absolute;right:0;top:42px;z-index:20;min-width:210px;background:var(--bg);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:6px;display:flex;flex-direction:column}.mnu>div button{border:0;background:none;font:inherit;text-align:left;padding:10px 12px;border-radius:8px;cursor:pointer;color:var(--fg)}.mnu>div button:hover{background:rgba(127,127,160,.12)}.mnu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 .hoc{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--soft)}.xlog .tyi{display:none}@media (max-width:600px){.xlog .tyc{display:none}.xlog .tyi{display:inline}.xlog td:nth-child(4){min-width:0}.xlog td:nth-child(2){font-size:12px}}.xlog{border:1px solid #c9ccd3;background:#fff}.xlog td.lc{white-space:nowrap}.xlog td:nth-child(4){min-width:150px}.xlog th,.xlog td{border:1px solid #d5d8de;padding:5px 7px}.xlog th{background:#eef0f3;color:#333;font-weight:600}.xlog td:first-child{white-space:nowrap;font-weight:700}
 .xlog td.ty{white-space:nowrap;font-weight:600}.xlog td.t-d{color:#d22f4b}.xlog td.t-x{color:#d66a00}.xlog td.t-b{color:#c8307f}.xlog td.t-w{color:#0f8a5d}.xlog td.t-c{color:#2f5fd8}.xlog td.t-m{color:#666}
@@ -853,7 +853,7 @@ function mice(c){
 }
 /* 케이지 탭 = 케이지 · 기록 합침 (유진 12/9): 위 막대 [케이지 | 날짜순 | 엑셀] + ⋯ 메뉴(파일 · Claude) */
 function vBar(){const v=tab==='board'?'c':LV==='xl'?'x':'d',CL=isAdmin()&&ME&&ME.name==='유진';
-  return `<div class="lbar"><div class="seg">${[['c','케이지'],['d','날짜순'],['x','엑셀']].map(([k,t])=>`<button data-vs="${k}" aria-pressed="${v===k}">${t}</button>`).join('')}</div><details class="mnu"><summary aria-label="파일 메뉴">⋯</summary><div><button id="xlsL">인수인계 엑셀 다운로드</button><button id="rpt">동물센터 월간 보고</button>${isAdmin()?'<button id="bkB">백업 · 되돌리기</button>':''}${CL?'<hr><button id="snB">Claude 현황 보내기</button><button id="opB">Claude 작업 붙여넣기</button>':''}</div></details></div>`}
+  return `<div class="lbar"><div class="seg">${[['c','케이지'],['d','날짜별 기록'],['x','Mouse Info Excel']].map(([k,t])=>`<button data-vs="${k}" aria-pressed="${v===k}">${t}</button>`).join('')}</div><details class="mnu"><summary aria-label="파일 메뉴">⋯</summary><div><button id="xlsL">인수인계 엑셀 다운로드</button><button id="rpt">동물센터 월간 보고</button>${isAdmin()?'<button id="bkB">백업 · 되돌리기</button>':''}${CL?'<hr><button id="snB">Claude 현황 보내기</button><button id="opB">Claude 작업 붙여넣기</button>':''}</div></details></div>`}
 function vBind(){$$('[data-vs]').forEach(b=>b.onclick=()=>{const k=b.dataset.vs;if(k==='c'){go('board');return}LV=k==='x'?'xl':'';go('log')});
   $$('.mnu button').forEach(b=>b.addEventListener('click',()=>{const m=$('.mnu');if(m)m.open=false}));
   $('#xlsL').onclick=legacyForm;$('#rpt').onclick=reportForm;if($('#snB'))$('#snB').onclick=snapForm;if($('#opB'))$('#opB').onclick=opsForm;
@@ -2229,7 +2229,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261209122507';
+let NEWV=0;const VER='20261209122526';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
