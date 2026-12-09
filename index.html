@@ -130,7 +130,7 @@ nav.tabs button[aria-selected="true"]::before{content:"🐾 "}
 .xlog{border:1px solid #c9ccd3;background:#fff}.xlog td.lc{white-space:nowrap}.xlog td:nth-child(4){min-width:150px}.xlog th,.xlog td{border:1px solid #d5d8de;padding:5px 7px}.xlog th{background:#eef0f3;color:#333;font-weight:600}.xlog td:first-child{white-space:nowrap;font-weight:700}
 .xlog td.ty{white-space:nowrap;font-weight:600}.xlog td.t-d{color:#d22f4b}.xlog td.t-x{color:#d66a00}.xlog td.t-b{color:#c8307f}.xlog td.t-w{color:#0f8a5d}.xlog td.t-c{color:#2f5fd8}.xlog td.t-m{color:#666}
 .xlw{max-height:70vh;overflow:auto;border:1px solid #c9ccd3;background:#fff}
-.xls{border-collapse:collapse;table-layout:fixed;font:12px 'Malgun Gothic',sans-serif;color:#111}.xls td,.xls th{border:1px solid #d5d8de;padding:3px 5px;white-space:pre-wrap;word-break:break-word;overflow:hidden}
+.xls{border-collapse:collapse;table-layout:fixed;font:12px 'Malgun Gothic',sans-serif;color:#111}.xls td,.xls th{border:1px solid #d5d8de;padding:3px 5px;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;overflow:hidden}.xls .nw{white-space:nowrap}
 .xls th{background:#eef0f3;color:#555;font-weight:500;text-align:center;position:sticky;top:0;z-index:1}.xls tr th:first-child{position:sticky;left:0;z-index:2}
 .xtabs{display:flex;gap:2px;overflow-x:auto;border-top:2px solid #1f7244;margin-top:-1px}.xtabs button{border:1px solid #c9ccd3;border-top:0;background:#f3f3f3;padding:6px 12px;font-size:13px;white-space:nowrap;border-radius:0 0 6px 6px;color:#333}.xtabs button[aria-pressed=true]{background:#fff;color:#1f7244;font-weight:700}
 @media (prefers-color-scheme:dark){.xlog{background:#1d1f24}.xlog th{background:#2a2d33;color:#ddd}.xlog,.xlog th,.xlog td{border-color:#3a3d44}}
@@ -1205,25 +1205,25 @@ const listH=(items,line)=>{if(!items.length)return '<ul class="tl"><li class="di
    Mating · 출산 줄은 Birth · Mating 이력(litter hist)에 있어 뺌. 같은 날 같은 종류 사이트 기록이 있으면 사이트 것만 보임. h = 날짜 없는 litter 정보 */
 const OLD32={
  'FRG 1':{h:['from 한양대'],r:[['2026-07-09','사망','♀1'],['2026-08-07','사망','♂1'],['2026-10-06','안락사','전부']]},
- 'FRG 2':{h:['케이지당 ♀2씩 분리 (공간 X)'],r:[['2026-04-28','실험','♂1 · spleen injection']]},
- 'FRG 3':{h:['케이지당 ♀2씩 분리 (공간 X)'],r:[['2026-03-03','사망','1마리'],['2026-04-28','실험','spleen injection'],['2026-10-26','합사','9/24 · 9/25 출산모 합사, 새끼는 케이지 분리']]},
+ 'FRG 2':{h:['케이지당 ♀2씩 분리 (공간 X)','6/15 출산은 ♀2마리 전부'],r:[['2026-04-28','실험','♂1 · spleen injection']]},
+ 'FRG 3':{h:['케이지당 ♀2씩 분리 (공간 X)','6/16 출산은 ♀2마리 전부','9/24 출산 3마리 중 1마리는 새끼 전부 식살'],r:[['2026-03-03','사망','1마리'],['2026-04-28','실험','spleen injection'],['2026-10-26','합사','9/24 · 9/25 출산모 합사, 새끼는 케이지 분리']]},
  'FRG 4':{r:[['2026-04-28','실험','♀2 · spleen injection']]},
  'FRG 5':{r:[['2026-04-28','실험','spleen injection (M0)']]},
- 'FRG 5-2':{h:['처음에 약 19마리 태어남'],r:[['2026-03-11','사망','2마리'],['2026-03-17','사망','1마리'],['2026-03-24','사망','2마리'],['2026-03-27','사망','6마리 · 4주령인데 크기가 매우 작음'],['2026-03-30','사망','6마리'],['2026-03-31','새끼 암수 분리','♀1만 분리 · 1마리는 크기가 매우 작아 다음 주 분리 예정']]},
- 'FRG 6':{h:['처음에 7마리 태어남'],r:[['2026-03-24','사망','4마리 · 3마리도 상태 안 좋음'],['2026-03-26','사망','3마리 · 전부 폐사']]},
+ 'FRG 5-2':{h:['26.02.27 태어날 때 약 19마리'],r:[['2026-03-11','사망','2마리'],['2026-03-17','사망','1마리'],['2026-03-24','사망','2마리'],['2026-03-27','사망','6마리 · 4주령인데 크기가 매우 작음'],['2026-03-30','사망','6마리'],['2026-03-31','새끼 암수 분리','♀1만 분리 · 1마리는 크기가 매우 작아 다음 주 분리 예정']]},
+ 'FRG 6':{h:['26.03.05 태어날 때 7마리'],r:[['2026-03-24','사망','4마리 · 3마리도 상태 안 좋음'],['2026-03-26','사망','3마리 · 전부 폐사']]},
  'FRG 7':{r:[['2026-05-19','새끼 암수 분리','♂3 / ♀2'],['2026-07-16','실험','♀2 · perfusion']]},
  'FRG 8':{h:['Hydrodynamic injection 실험 연습 이슈 있는 Female cage로 추정, 실험 시 이슈 있을 수 있음'],r:[['2026-05-19','새끼 암수 분리','♂2 / ♀8'],['2026-09-10','사망','♀1']]},
  'FRG 9':{r:[['2026-05-29','새끼 암수 분리','♂2 / ♀2']]},
- 'FRG 10':{h:['총 새끼수 18마리'],r:[['2026-07-10','메모','새끼가 작아 암수 구분 X, 추후 분리 필요'],['2026-07-16','사망','3마리'],['2026-07-20','새끼 암수 분리','총 14마리 · ♂4/2 ♀4/4'],['2026-08-24','사망','♂1'],['2026-08-24','실사','♀1 counting 안 됨, 실제 마리수와 1마리 차이 (7/28 ~ 8/21 사이 확인 필요)'],['2026-10-05','메모','♀1 종양 발생 확인'],['2026-10-09','실험','♀4 ♂4 · ♀2 ♂2 liver transplantation, ♀2 ♂2 omentum transplantation'],['2026-10-22','실험','♀5 ♂4 희생'],['2026-10-22','안락사','♀1 · tumor']]},
- 'FRG 11':{h:['총 새끼수 20마리'],r:[['2026-07-10','메모','새끼가 작아 암수 구분 X, 추후 분리 필요'],['2026-07-16','사망','3마리'],['2026-07-20','사망','1마리'],['2026-07-27','새끼 암수 분리','♂5 / ♀3 / ♀3 · 4마리는 암수 구분 어려워 따로 분리']]},
+ 'FRG 10':{h:['26.06.15 태어날 때 18마리'],r:[['2026-07-10','메모','새끼가 작아 암수 구분 X, 추후 분리 필요'],['2026-07-16','사망','3마리'],['2026-07-20','새끼 암수 분리','총 14마리 · ♂4/2 ♀4/4'],['2026-08-24','사망','♂1'],['2026-08-24','실사','♀1 counting 안 됨, 실제 마리수와 1마리 차이 (7/28 ~ 8/21 사이 확인 필요)'],['2026-10-05','메모','♀1 종양 발생 확인'],['2026-10-09','실험','♀4 ♂4 · ♀2 ♂2 liver transplantation, ♀2 ♂2 omentum transplantation'],['2026-10-22','실험','♀5 ♂4 희생'],['2026-10-22','안락사','♀1 · tumor']]},
+ 'FRG 11':{h:['26.06.16 태어날 때 20마리'],r:[['2026-07-10','메모','새끼가 작아 암수 구분 X, 추후 분리 필요'],['2026-07-16','사망','3마리'],['2026-07-20','사망','1마리'],['2026-07-27','새끼 암수 분리','♂5 / ♀3 / ♀3 · 4마리는 암수 구분 어려워 따로 분리']]},
  'FRG 13':{h:['케이지 분리 때 마우스 크기 확인하면서 진행할 것'],r:[['2026-10-01','실사','마릿수 미확인 (새끼 1마리 사망, 스트레스 받을까 봐 안 꺼냄)'],['2026-10-06','사망','새끼 1마리 사체 처리 · 마릿수 약 7마리 (재확인 필요)'],['2026-10-26','새끼 암수 분리','♂3 / ♀4 · 크기가 작아 재확인 필요'],['2026-10-28','사망','5마리 · 크기가 매우 작아 스스로 이유 못 함, ♂1도 폐사 가능성 높음'],['2026-10-29','사망','♂1']]},
- 'FRG 14':{h:['총 새끼수 8마리 (재확인 필요)','케이지 분리 때 마우스 크기 확인하면서 진행할 것'],r:[['2026-10-22','사망','새끼 2마리 사체 처리'],['2026-10-26','사망','새끼 4마리 사체 처리'],['2026-10-26','새끼 암수 분리','♂1']]},
+ 'FRG 14':{h:['26.09.25 태어날 때 8마리 (재확인 필요)','케이지 분리 때 마우스 크기 확인하면서 진행할 것'],r:[['2026-10-22','사망','새끼 2마리 사체 처리'],['2026-10-26','사망','새끼 4마리 사체 처리'],['2026-10-26','새끼 암수 분리','♂1']]},
  'FAH 1':{h:['from 한양대','♀1 따로 분리 → 실험용 제외'],r:[['2026-03-24','이동','♂3 / ♀2 / ♀3'],['2026-03-27','이동','♀ 한 마리씩 5 cage'],['2026-04-27','이동','♂3 / ♀1 / ♀1'],['2026-08-24','이동','♂3 / ♀1'],['2026-09-07','새끼 암수 분리','8/7 출산 cage'],['2026-09-14','새끼 암수 분리','8/17 출산 cage']]},
  'FAH 2':{r:[['2026-05-08','새끼 암수 분리','♂3 / ♀3'],['2026-06-08','이동','♂3 / ♀3'],['2026-06-26','사망','출산 cage 1개 새끼 전부 식살'],['2026-07-13','실험','♂2 · hydrodynamic injection 후 케이지 분리 → 7/20 간 적출'],['2026-08-11','실험','♂2 · hydrodynamic injection 후 케이지 분리 → 8/18 간 적출'],['2026-08-24','이동','♂1 / ♀1 / ♀1'],['2026-08-24','실사','♀1 확인 안 됨, 실제 마리수와 1마리 차이 → 11/03 ♀1이 ♂1로 잘못 표기된 것 확인'],['2026-10-01','합사','출산 실패 ♀1 + #9 출산모']]},
  'FAH 3':{r:[['2026-05-08','새끼 암수 분리','♂2 / ♀4'],['2026-07-08','실험','♂4 · hydrodynamic injection 후 간 적출'],['2026-08-11','실험','♀3 ♂1 · hydrodynamic injection 후 케이지 분리 → 8/18 간 적출']]},
  'FAH 4':{r:[['2026-06-05','새끼 암수 분리','♂2 / ♀1'],['2026-08-11','실험','♂1 · hydrodynamic injection 후 케이지 분리 → 8/18 간 적출'],['2026-08-24','실사','♂1 확인 안 됨, 실제 마리수와 1마리 차이 (7/28 ~ 8/21 사이 확인 필요)']]},
  'FAH 5':{r:[['2026-07-10','메모','새끼가 작아 암수 구분 X, 추후 분리 필요'],['2026-07-16','새끼 암수 분리',''],['2026-08-24','사망','Mating 중이던 ♀1'],['2026-08-24','이동','♂2 / ♀1 / ♀1 / ♀1'],['2026-09-02','사망','출산 cage 1개 새끼 전부 식살 · 늦은 출산 스트레스로 추정'],['2026-09-28','합사','#8 출산모 + Mating 실패 ♀']]},
- 'FAH 6':{r:[['2026-09-07','새끼 암수 분리','♂5 / ♀3 / ♀3 · 엄마 + ♀1은 작아서 나중에'],['2026-09-11','새끼 암수 분리','엄마 + ♀1 분리 완료 · 최종 ♂5 / ♀4 / ♀3'],['2026-10-02','실험','♂2 · hydrodynamic injection 후 케이지 분리 → 10/09 간 적출'],['2026-10-02','안락사','♂1 · hydrodynamic injection 실패'],['2026-10-06','사망','♀1 HDI 직후 폐사, ♀1 HDI 실패 안락사'],['2026-10-06','실험','♀2 · hydrodynamic injection 후 케이지 분리 → 10/13 간 적출'],['2026-10-12','실사','♂ 4 → 2']]},
+ 'FAH 6':{r:[['2026-09-07','새끼 암수 분리','♂5 / ♀3 / ♀3 · 엄마 + ♀1은 작아서 나중에'],['2026-09-11','새끼 암수 분리','엄마 + ♀1 분리 완료 · 최종 ♂5 / ♀4 / ♀3'],['2026-10-02','실험','♂2 · hydrodynamic injection 후 케이지 분리 → 10/09 간 적출'],['2026-10-02','안락사','♂1 · hydrodynamic injection 실패'],['2026-10-06','사망','♀1 · hydrodynamic injection 직후'],['2026-10-06','안락사','♀1 · hydrodynamic injection 실패'],['2026-10-06','실험','♀2 · hydrodynamic injection 후 케이지 분리 → 10/13 간 적출'],['2026-10-12','실사','♂ 4 → 2']]},
  'FAH 7':{r:[['2026-08-31','사망','새끼 1마리'],['2026-09-14','새끼 암수 분리','♂3 / ♀3']]},
  'FAH 8':{r:[['2026-09-28','새끼 암수 분리','출산모는 #5 cage에 합사'],['2026-10-26','안락사','♂1 · 팔 상처 심해 감염 우려']]},
  'FAH 9':{r:[['2026-10-01','새끼 암수 분리','♂3 / ♀1']]}};
@@ -1271,7 +1271,7 @@ function openCage(id,act){
     AB=ACTS.filter(([k])=>can(c,k)).sort((x,y)=>ORD.indexOf(x[0])-ORD.indexOf(y[0])).map(([k,t])=>[k,t,gi(k)]);
   const src=c.mate&&S.cages.find(x=>x.id===c.mate.from),evA=x=>canEdit()&&x.id?` class="tap" data-ev="${esc(x.id)}"`:canEdit()&&x.hi!=null?` class="tap" data-hi="${x.hi}"`:'',
     hli=h=>{const [d0,...r]=String(h.head).split(' ');return `<li${evA(h)}><span class="dt">${esc(d0)}</span> ${(t=>{const m=t.match(/^(.*?)\s*(메이팅|출산 취소|출산)$/);return m?`${chipT(m[2])} ${esc(m[1])}`:esc(t)})(r.join(' '))}${h.body?' '+esc(h.body):''}</li>`};
-  $('#dB').innerHTML=`<div class="dim">${l.dob.slice(2).replace(/-/g,'.')} · D+${days(l.dob)} · Dam ${esc(l.mom)}${l.dad?' · Sire '+esc(l.dad):''}${c.mate?` · ♂ ${c.mate.n} from ${c.mate.from}${src?` (DOB ${dobS(src)})`:''}`:''}</div>${old32h(c.litter)?`<div class="dim">${esc(old32h(c.litter))}</div>`:''}
+  $('#dB').innerHTML=`<div class="dim">${l.dob.slice(2).replace(/-/g,'.')} · D+${days(l.dob)} · Dam ${esc(l.mom)}${l.dad?' · Sire '+esc(l.dad):''}${c.mate?` · ♂ ${c.mate.n} from ${c.mate.from}${src?` (DOB ${dobS(src)})`:''}`:''}</div>${old32h(c.litter)?`<div class="dim">${esc(c.litter)} litter: ${esc(old32h(c.litter))}</div>`:''}
    ${BR&&BR.flags.length?`<div style="margin-top:4px;font-size:13px;color:var(--alert-ink)">⚠ 암컷 교체 시기 · ${esc(BR.flags.join(' · '))}</div>`:''}
    <div style="margin:8px 0">${mice(c)}${s?`<span class="st${s.late?' late':''}" style="font-size:13px">${s.t}</span>`:''}</div>
    ${canEdit()?(()=>{const IG=[['edit','날짜 · DOB'],['rename','이름'],['sex','성별']].filter(([k])=>can(c,k)),ik=IG.map(x=>x[0]);
@@ -2105,7 +2105,7 @@ async function buildLegacy(now){
   const FN={name:'맑은 고딕',size:10},head=(ws,rows,col,bold)=>rows.forEach(n=>{const r=ws.getRow(n);r.height=22;r.eachCell(c=>{c.font={...FN,bold:!!bold};c.fill=FILL(col);c.alignment=CEN;c.border=BOX})});
   const rt=t=>t||'';
   /* Information · Plan: 줄 맨 앞 날짜(와 사이트 기록 종류)는 굵게, 줄 사이 한 줄 띄움 없이 */
-  const DT_RE=/^((?:(?:20)?\d{2}\.\d{1,2}\.\d{1,2}\.?|\d{1,2}\/\d{1,2})(?:\s*[~-]\s*(?:20)?\d{2}\.\d{1,2}\.\d{1,2})?:?)(\s*(?:폐사|사망|안락사|실험|실사|성별 수정|반입|메이팅|Mating|출산 없음|출산 취소|출산 대기|출산|합사|이동|새 cage|새끼 암수 분리|암수 분리|케이지 분리|기록|메모)(?=\s|$))?/;
+  const DT_RE=/^((?:(?:20)?\d{2}\.\d{1,2}\.\d{1,2}\.?|\d{1,2}\/\d{1,2})(?:\s*[~-]\s*(?:20)?\d{2}\.\d{1,2}\.\d{1,2})?:?)(\s*(?:폐사|사망|안락사|실험|실사|성별 수정|반입|메이팅|Mating|출산 없음|출산 취소|출산 대기|출산|합사|이동|새 cage|새끼 암수 분리|암수 분리|케이지 분리|기록|메모)(?=\s|$)(?!\s*실패))?/;
   const rich=(t,gray)=>{if(!t)return '';const f={...FN,...(gray?{color:{argb:'FF'+GR}}:{})},B={...f,bold:true},o=[];
     String(t).split('\n').forEach((l,i)=>{if(i)o.push({text:'\n',font:f});const m=l.match(DT_RE);if(m){o.push({text:m[1]+(m[2]||''),font:B});if(l.length>m[0].length)o.push({text:l.slice(m[0].length),font:f})}else o.push({text:l,font:f})});
     return {richText:o}};
@@ -2152,11 +2152,15 @@ function wsHTML(ws){
   const val=x=>{let v=x.value;if(v==null)return '';if(v instanceof Date)return dotD(v.toISOString().slice(0,10));
     if(typeof v==='object'&&v.formula){if(v.result!=null)return v.result;return (v.formula.match(/[A-Z]+\d+/g)||[]).reduce((t,r)=>t+(+ws.getCell(r).value||0),0)}
     if(typeof v==='object'&&v.richText)return v.richText.map(t=>t.text).join('');return v};
-  const htm=x=>{const v=x.value;if(v&&typeof v==='object'&&v.richText)return v.richText.map(t=>t.font&&t.font.bold?`<b>${esc(t.text)}</b>`:esc(t.text)).join('');return esc(String(val(x)))};
+  /* 날짜(2026.04.06 · 26.07.10 · 11/16 · 범위)는 줄 중간에서 안 끊기게 */
+  const nw=t=>esc(t).replace(/((?:20)?\d{2}\.\d{1,2}\.\d{1,2}\.?(?:\s*[~-]\s*(?:20)?\d{2}\.\d{1,2}\.\d{1,2})?|\d{1,2}\/\d{1,2}(?:\s*~\s*\d{1,2}\/\d{1,2})?)/g,'<span class="nw">$1</span>');
+  const htm=x=>{const v=x.value;if(v&&typeof v==='object'&&v.richText)return v.richText.map(t=>t.font&&t.font.bold?`<b>${nw(t.text)}</b>`:nw(t.text)).join('');return nw(String(val(x)))};
   const bt=x=>{const b=x.border&&x.border.top;return b&&b.style==='medium'?';border-top:2px solid #8a8a8a':''};
   const css=x=>{const f=x.fill&&x.fill.fgColor&&x.fill.fgColor.argb,al=x.alignment||{},o=[];if(f)o.push('background:#'+f.slice(2));if(x.font&&x.font.bold)o.push('font-weight:700');
     if(x.font&&x.font.color&&x.font.color.argb)o.push('color:#'+x.font.color.argb.slice(2));o.push('text-align:'+(al.horizontal||'left'),'vertical-align:'+(al.vertical==='top'?'top':'middle'));return o.join(';')};
-  let h=`<table class="xls"><colgroup><col style="width:30px">${Array.from({length:nc},(_,i)=>`<col style="width:${Math.round((ws.getColumn(i+1).width||9)*7.5)}px">`).join('')}</colgroup><tr><th></th>${Array.from({length:nc},(_,i)=>`<th>${colL(i+1)}</th>`).join('')}</tr>`;
+  /* 표 너비를 칸 너비 합으로 고정: 화면이 좁아도 칸이 안 줄고 옆으로 밀어서 봄 (DOB가 2026.04.0 / 6으로 안 끊김) */
+  const cwd=Array.from({length:nc},(_,i)=>Math.round((ws.getColumn(i+1).width||9)*8));
+  let h=`<table class="xls" style="width:${30+cwd.reduce((a,b)=>a+b,0)}px"><colgroup><col style="width:30px">${cwd.map(w=>`<col style="width:${w}px">`).join('')}</colgroup><tr><th></th>${Array.from({length:nc},(_,i)=>`<th>${colL(i+1)}</th>`).join('')}</tr>`;
   for(let r=1;r<=ws.rowCount;r++){const R=ws.getRow(r);h+=`<tr><th>${r}</th>`;
     for(let c=1;c<=nc;c++){const k=r+','+c;if(skip.has(k))continue;const x=R.getCell(c),m=mg[k];h+=`<td${m?` rowspan="${m[0]}" colspan="${m[1]}"`:''} style="${css(x)}${bt(x)}">${htm(x)}</td>`}
     h+='</tr>'}
@@ -2200,7 +2204,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261209063052';
+let NEWV=0;const VER='20261209070246';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
