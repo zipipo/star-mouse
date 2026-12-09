@@ -1,5 +1,10 @@
 # STAR Mouse 작업 기록
 
+## 2026-12-09 · 폐사 / 안락사 나눔 (claude/euthanasia)
+
+- 사망 버튼 → '폐사 · 안락사'. 창 위 [폐사] [안락사] 고르기 (기본 폐사). 폐사는 저장 타입 예전대로 `사망`, 화면·엑셀에는 `폐사`로 보임 (TN). 안락사는 `안락사`. 일반 cage도 같음. op `euth` 추가 (death와 같은 필드).
+- 데이터: FRG 11-D 11/26 혹 sacrifice 기록 사망 → 안락사 (editEvent).
+
 ## 2026-12-09 · 엑셀 미리보기, 기록 표, 32번 글 cage 창에, 분리 크기 확인, 개체 선택 뺌 (claude/project-thread-9h42kk)
 
 - 기록 탭: [기록] / [엑셀 미리보기] 고르기. 엑셀 미리보기는 인수인계 엑셀과 같은 `buildLegacy()`로 만든 통합문서를 시트 탭(information method · 마리수 및 cage수 · Fah mice · FRG mice)별로 보여줌 (병합·칸 색·너비, A B C 머리줄, 행 번호). [이 엑셀 다운로드]는 원래 인수인계 엑셀 창. 미리보기는 countLog를 저장하지 않음.

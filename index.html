@@ -952,13 +952,13 @@ function renderTree(){
 /* 기록 탭에 보이는 이름: 당번 메모는 '당번 / 당번 메모 했음' 대신 '했음', '메모 수정' 등으로 짧게 (저장된 값은 그대로) */
 const isNoteT=t=>/^당번 메모/.test(t||'');
 const cageV=e=>isNoteT(e.type)&&e.cage==='당번'?'':e.cage;
-const TN=t=>t==='수컷 빼기'?'Mating 종료':t;
+const TN=t=>t==='수컷 빼기'?'Mating 종료':t==='사망'?'폐사':t;
 /* cage와 상관없는 기록(인수인계 · 엑셀 · 보고 · 당번 메모 · 멤버)은 기록 탭 · cage 창에서 뺌 */
 const isNonCage=e=>['인수인계','엑셀','보고','멤버','당번','백업'].includes(e.cage)||isNoteT(e.type)||/^인수인계/.test(e.type||'');
 /* 새끼 마릿수 확인 기록: 태그 '새끼 마릿수 확인' + 글 '새끼 9마리' (예전 '…새끼0 → …새끼9 D11 다시 세기'도) */
 const pupN=e=>{if(e.type!=='실사')return null;const t=String(e.text||'');let m=t.match(/^새끼 (?:\d+ → )?(\d+)마리/);if(m)return +m[1];if(/다시 세기|새끼 마릿수 확인/.test(t)&&(m=t.match(/→ ♂\d+♀\d+ 새끼(\d+)/)))return +m[1];return null};
 const noInd=t=>String(t||'').replace(/\s*\((?:[♂♀][①-⑫0-9]+[^,()]*)(?:,\s*[♂♀][①-⑫0-9]+[^,()]*)*\)/g,'');
-const evT=e=>pupN(e)!=null?`새끼 ${pupN(e)}마리`:['사망','실험'].includes(e.type)?noInd(noRs(e.text)):noRs(e.text);
+const evT=e=>pupN(e)!=null?`새끼 ${pupN(e)}마리`:['사망','안락사','실험'].includes(e.type)?noInd(noRs(e.text)):noRs(e.text);
 const typeV=e=>e.type==='메모'?'':pupN(e)!=null?'새끼 마릿수 확인':!isNoteT(e.type)?TN(e.type):e.type==='당번 메모'?'할 일 메모':e.type.replace('당번 메모 ','').replace('지움','메모 지움').replace('수정','메모 수정');
 /* 기록 탭 보기 거르기: 전체 / 일반 cage / 입력한 사람 */
 /* 기록 탭: LK = 번식 cage('') / 일반 cage('일반') 나눠 보기, LF = 입력한 사람 */
@@ -1186,7 +1186,7 @@ function flipSex(c,pk){
   ['m','f'].forEach(sx=>{const keep=A[sx].filter((_,k)=>!pk[sx].includes(k)),inn=A[op[sx]].filter((_,k)=>pk[op[sx]].includes(k));let n=Math.max(0,...keep.map(x=>x.no));
     o[sx]=[...keep.map(x=>({no:x.no,memo:labI(x)})),...inn.map(x=>{const y={no:++n,memo:labI(x)};txt.push(`${nmI(op[sx],x.no)}${y.memo?' '+y.memo:''} → ${nmI(sx,y.no)}`);return y})]});
   return {indM:o.m,indF:o.f,m:o.m.length,f:o.f.length,text:txt.join(', ')}}
-const ACTS=[['edit','날짜 · 정보 수정'],['death','사망'],['exp','실험'],['mate','메이팅'],['mateEnd','Mating 종료'],['birth','출산'],['noBirth','출산 없음'],['wean','새끼 암수 분리'],['birthUndo','출산 취소'],['move','이동 · 새 cage'],['census','실사'],['sex','성별 수정'],['memo','기록'],['rename','이름']];
+const ACTS=[['edit','날짜 · 정보 수정'],['death','폐사 · 안락사'],['exp','실험'],['mate','메이팅'],['mateEnd','Mating 종료'],['birth','출산'],['noBirth','출산 없음'],['wean','새끼 암수 분리'],['birthUndo','출산 취소'],['move','이동 · 새 cage'],['census','실사'],['sex','성별 수정'],['memo','기록'],['rename','이름']];
 const MATE_T=['메이팅','출산','수컷 빼기','출산 없음','출산 취소'];
 /* 'from X'는 그냥 X (♂1 FAH 1-A × ♀1 FAH 1-C) */
 const noRs=t=>String(t||'').replace(/· 사유 /g,'· ').replace(/ (D\d+) 다시 세기/g,' · $1').replace(/다시 세기/g,'새끼 마릿수 확인');
@@ -1255,6 +1255,9 @@ function openCage(id,act){
 }
 const SXL=l=>l==='♂'?'<span class="ma">♂ 수컷</span>':l==='♀'?'<span class="fe">♀ 암컷</span>':l==='실제 ♂'?'<span class="ma">♂ 수컷</span>':l;
 const num=(id,label,val=0)=>`<label>${SXL(label)} <input type="number" id="${id}" min="0" value="${val}"></label>`;
+/* 폐사(자연 · 원인 모름, 저장 타입은 예전대로 '사망') / 안락사(sacrifice · 인도적 종료) 고르기 */
+const euthUI=()=>`<div class="row" style="gap:6px">${[['사망','폐사'],['안락사','안락사']].map(([v,t],k)=>`<label class="chip"><input type="radio" name="fEu" value="${v}"${k?'':' checked'}> ${t}</label>`).join('')}</div>`;
+const euthT=()=>document.querySelector('input[name=fEu]:checked')?.value||'사망';
 function actForm(c,a){
   const id=c.id,F=$('#form'),v=k=>+($('#'+k)?.value||0);
   const after=ok=>{if(ok)openCage(id)};
@@ -1262,7 +1265,7 @@ function actForm(c,a){
   if(a==='death'||a==='exp'){
     const N='①②③④⑤⑥⑦⑧⑨⑩⑪⑫',lab=o=>[o&&o.ear,o&&o.memo].filter(Boolean).join(' ');
     const IM=inds(c,'m'),IF=inds(c,'f'),picks=[...IM.map((o,i)=>['m',i,lab(o),o.no]),...IF.map((o,i)=>['f',i,lab(o),o.no])];
-    h=`<div class="row">${c.m?num('fM','♂'):''}${c.f?num('fF','♀'):''}${c.pups?num('fP','새끼'):''}</div>${c.pups&&a==='death'?`<div class="row"><label class="chip"><input type="checkbox" id="fPu"${c.pups.unk?' checked':''}> 새끼 몇 마리인지 모름</label><label class="chip"><input type="checkbox" id="fPa"> 새끼 전부</label></div>`:''}<input id="fMemo" placeholder="${a==='exp'?'실험명':'기록 (선택)'}">
+    h=`${a==='death'?euthUI():''}<div class="row">${c.m?num('fM','♂'):''}${c.f?num('fF','♀'):''}${c.pups?num('fP','새끼'):''}</div>${c.pups&&a==='death'?`<div class="row"><label class="chip"><input type="checkbox" id="fPu"${c.pups.unk?' checked':''}> 새끼 몇 마리인지 모름</label><label class="chip"><input type="checkbox" id="fPa"> 새끼 전부</label></div>`:''}<input id="fMemo" placeholder="${a==='exp'?'실험명':'기록 (선택)'}">
       ${a==='exp'&&(c.dad||EVENTS.some(e=>e.type==='메이팅'&&e.cage===c.id))?warnH(['Mating에 쓴 mice는 실험에 쓰지 않는 걸 권장 (변수 많음)']):''}`;
     setTimeout(()=>$$('.pick').forEach(e=>e.onchange=()=>{const n=sx=>[...$$('.pick')].filter(x=>x.checked&&x.dataset.s===sx).length;if($('#fM'))$('#fM').value=n('m');if($('#fF'))$('#fF').value=n('f')}));
     ok=async()=>{const m=v('fM'),f=v('fF'),p=v('fP'),memo=$('#fMemo').value,pu=!!$('#fPu')?.checked,pa=!!$('#fPa')?.checked;if(!m&&!f&&!p&&!pa&&!(pu&&a==='death')){toast('마리수를 넣거나 새끼 칸을 골라주세요');return}const D=pickD();if(!D)return;
@@ -1270,7 +1273,7 @@ function actForm(c,a){
       const who=[...pm.map(i=>'♂'+(N[IM[i].no-1]||IM[i].no)+(lab(IM[i])?' '+lab(IM[i]):'')),...pf.map(i=>'♀'+(N[IF[i].no-1]||IF[i].no)+(lab(IF[i])?' '+lab(IF[i]):''))].join(', ');
       const drop=(cc,sx,picked,n)=>{let a=inds(cc,sx);a=a.filter((_,i)=>!picked.includes(i));for(let k=picked.length;k<n&&a.length;k++)a.pop();return a};
       after(await commit(st=>{const c=C(st,id),mm=Math.min(m,c.m),ff=Math.min(f,c.f);c.indM=drop(c,'m',pm,mm);c.indF=drop(c,'f',pf,ff);c.m-=mm;c.f-=ff;if(c.pups&&pa)c.pups=null;else if(c.pups&&p){c.pups.n=Math.max(0,c.pups.n-p);if(!c.pups.n&&!c.pups.unk)c.pups=null}fixMate(c)},
-        [{cage:id,date:D,type:a==='exp'?'실험':'사망',n:m+f+p,text:[m&&'♂'+m,f&&'♀'+f,pa?'새끼 전부'+(p?' '+p:''):p?'새끼 '+p+(pu?'?':''):pu&&'새끼 (마릿수 모름)',who&&`(${who})`,memo&&'· '+memo].filter(Boolean).join(' ')}]))};
+        [{cage:id,date:D,type:a==='exp'?'실험':euthT(),n:m+f+p,text:[m&&'♂'+m,f&&'♀'+f,pa?'새끼 전부'+(p?' '+p:''):p?'새끼 '+p+(pu?'?':''):pu&&'새끼 (마릿수 모름)',who&&`(${who})`,memo&&'· '+memo].filter(Boolean).join(' ')}]))};
   }
   if(a==='mate'){
     const fromMale=c.f===0;
@@ -1507,7 +1510,7 @@ function openGen(i,act){
   CUR={k:'gen',i};
   $('#dT').textContent=g.no?`${g.no} · 일반`:'일반 cage';
   const c=gC(g),ns=gNotes(g),gone=(g.gone||[]).map((x,k)=>({...x,k})).reverse(),tag=gTag(g),evs=g.no?EVENTS.filter(e=>e.cage===tag&&!isHid(e)).slice(0,40):[];
-  const alive=c.m+c.f>0,GM=[...(alive?[['exp','실험',2],['death','사망',2]]:[]),['memo','기록',3],...(alive?[['wt','체중',3]]:[])],GG=[['info','라벨 · 마리수'],...(alive?[['sex','성별'],['ind','개체 표시']]:[])],GR=[['info','정보 수정',3]],marked=['m','f'].some(sx=>inds(c,sx).some(o=>labI(o)));
+  const alive=c.m+c.f>0,GM=[...(alive?[['exp','실험',2],['death','폐사 · 안락사',2]]:[]),['memo','기록',3],...(alive?[['wt','체중',3]]:[])],GG=[['info','라벨 · 마리수'],...(alive?[['sex','성별'],['ind','개체 표시']]:[])],GR=[['info','정보 수정',3]],marked=['m','f'].some(sx=>inds(c,sx).some(o=>labI(o)));
   $('#dB').innerHTML=`<div class="dim">${[g.strain,g.dob&&`DOB ${fd(g.dob)} · D+${days(g.dob)}`,g.owner&&ownerL(g.owner)].filter(Boolean).map(esc).join(' · ')}</div>
    <div style="margin:8px 0">${mice(c)}</div>
    ${canEdit()?qaBar(GM,GR,act,'data-ga',GG)+'<div id="form"></div>':''}
@@ -1530,8 +1533,8 @@ function genAct(i,a){
   const G=st=>{const x=st.general[i];if(!x||(x.no||'')!==no)throw new Error('cage 목록이 바뀜, 다시 열어주세요');return x};
   let h='',ok;
   if(a==='exp'||a==='death'){
-    h=`<div class="row" style="gap:6px">${gChips(g,i)}</div><input id="fMemo" placeholder="${a==='exp'?'실험 내용 (예: 간 적출)':'기록 (선택)'}">`;
-    ok=async()=>{const D=pickD();if(!D)return;after(await gOut(gPicks(),a==='exp'?'실험':'사망',$('#fMemo').value.trim(),D))};
+    h=`${a==='death'?euthUI():''}<div class="row" style="gap:6px">${gChips(g,i)}</div><input id="fMemo" placeholder="${a==='exp'?'실험 내용 (예: 간 적출)':'기록 (선택)'}">`;
+    ok=async()=>{const D=pickD();if(!D)return;after(await gOut(gPicks(),a==='exp'?'실험':euthT(),$('#fMemo').value.trim(),D))};
   }
   if(a==='sex'){
     h=sexUI(gC(g))+`<input id="fMemo" placeholder="기록 (선택)">`;let get;setTimeout(()=>get=sexBind(gC(g)));
@@ -1883,7 +1886,7 @@ const OPS={
     /* 새끼 마릿수 확인(할 일 버튼): 글은 '새끼 9마리'만 */
     if(o.pupOnly){const b=o.pb||0,n=o.pups,dd=o.text?' · '+o.text:'';return {type:'실사',text:`새끼 ${n}마리`}}
     return {type:'실사',text:`${a} → ♂${c.m}♀${c.f}${c.pups?' 새끼'+c.pups.n:''}${o.text?' '+o.text:''}`}},
-  death:(st,o)=>OPS._out(st,o,'사망'),exp:(st,o)=>OPS._out(st,o,'실험'),
+  death:(st,o)=>OPS._out(st,o,'사망'),euth:(st,o)=>OPS._out(st,o,'안락사'),exp:(st,o)=>OPS._out(st,o,'실험'),
   _out:(st,o,type)=>{const c=C(st,o.cage),m=Math.min(o.m||0,c.m),f=Math.min(o.f||0,c.f),p=c.pups?Math.min(o.pups||0,c.pups.n):0;if(!m&&!f&&!p)throw new Error('마리수 0');
     c.m-=m;c.f-=f;c.indM=inds(c,'m');c.indF=inds(c,'f');if(p){c.pups.n-=p;if(!c.pups.n)c.pups=null}fixMate(c);
     return {type,n:m+f+p,text:[m&&'♂'+m,f&&'♀'+f,p&&'새끼 '+p,o.text&&'· '+o.text].filter(Boolean).join(' ')}},
@@ -2153,7 +2156,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261209042417';
+let NEWV=0;const VER='20261209044805';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});

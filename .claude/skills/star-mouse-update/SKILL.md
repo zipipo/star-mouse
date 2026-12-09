@@ -51,7 +51,7 @@ description: 유진이 동물실에서 한 작업(물 교체, Mating 종료(수�
 | `mateStart` | cage, start, wait?, text? | Mating 시작일(또는 출산 대기 기준일) 고침. Mating·대기·새끼 다 없는 cage에 `"wait":true`면 start 기준으로 출산 대기를 새로 켬 |
 | `ntbc` | date, scope (`"전체"` 또는 `"4마리↑"`), by?, text? | NTBC 교체: ntbcLog에 {date, scope, by} 추가 + NTBC 기록. by 생략하면 그 날짜 당번 2명 (예: `"유진·재혁"`) |
 | `census` | cage, m?, f?, pups?, text?, date? | 실제 센 마리수로 맞춤 (실사). pups를 넣으면 `pups.cnt`에 그 날짜가 남아 '새끼 다시 세기' 할 일이 사라짐 |
-| `death` / `exp` | cage, m?, f?, pups?, text, date | 빼기 (사망 / 실험) |
+| `death` / `euth` / `exp` | cage, m?, f?, pups?, text, date | 빼기 (폐사(저장 타입 사망) / 안락사 / 실험) |
 | `wean` | cage, date, rows:[{sx:"♂",n},{sx:"♀",n}] | 새끼 암수 분리 → 새 cage |
 | `move` | cage, m?, f?, to ("new" 또는 cage id) | 이동 · 새 cage |
 | `sex` | cage, mf? (♂→♀ 수), fm? (♀→♂ 수) | 성별 수정 |
