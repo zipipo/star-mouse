@@ -2061,7 +2061,12 @@ function legRows(L){
     /* 32번 칸 글을 날짜 줄 단위로 (날짜 없는 줄은 앞 줄에 붙임, *** 줄은 주의사항) */
     const ent=t=>{const o=[];String(t||'').split('\n').map(x=>x.trim()).filter(Boolean).forEach(x=>{if(DK(x)||!o.length||x.startsWith('*'))o.push(x);else o[o.length-1]+='\n'+x});return o};
     const oldE=O?[...ent(O.i),...ent(O.p)]:[],guide=oldE.filter(x=>x.startsWith('*')),todayK=dotD(todayS());
-    const top=[...(born&&!(O&&/총 새끼수/.test(O.i))?[`총 새끼수 ${parseInt(born.text)||'?'}마리`]:[]),...(p||host.some(c=>c.pups.unk)?[`새끼 ${host.map(c=>pupS(c.pups)).join('+')}마리 암수 분리 전 (${host.map(c=>c.id).join(', ')}에 어미와)${host.some(c=>c.pups.unk)?' (마릿수 미확인)':''}`]:[])];
+    /* 총 새끼수: 출산 때 센 수, 그 뒤 다시 센 수가 있으면 같이 (유진 12/9: 원래 기록 보존 + 업데이트 바로 반영) */
+    const bN=born?parseInt(born.text):NaN,rc=host.find(c=>c.pups.cnt),totS=()=>{const r=rc?`${pupS(rc.pups)}마리 (${md(rc.pups.cnt)} 확인)`:'';return isNaN(bN)?(r||'?마리 (마릿수 미확인)'):r&&rc.pups.n!==bN?`${bN}마리 → ${r}`:`${bN}마리`};
+    /* 출산 cage에서 그 출산 뒤(다음 출산 전까지) 새끼 관련 기록: 출산 · 마릿수 확인 · 케이지 교체 · 새끼 폐사 (새끼가 다 죽거나 분리돼도 남김) */
+    const bc=born&&born.cage,nb=born&&EVENTS.filter(e=>e.type==='출산'&&e.cage===bc&&e.date>born.date&&!undoneOf(e)).map(e=>e.date).sort()[0];
+    const bornL=born?EVENTS.filter(e=>e.cage===bc&&e.date>=born.date&&(!nb||e.date<nb)&&!undoneOf(e)&&!isHid(e)&&!isMeta(e)&&after(e)&&/출산|마릿수|교체|실사|식살|새끼/.test(e.type+' '+typeV(e)+' '+(e.text||''))&&!/출산 안 함|출산 없음/.test(e.text||'')):[];
+    const top=[...(born&&!(O&&/총 새끼수/.test(O.i))?[`총 새끼수 ${totS()}`]:[]),...(p||host.some(c=>c.pups.unk)?[`새끼 ${host.map(c=>pupS(c.pups)).join('+')}마리 암수 분리 전 (${host.map(c=>c.id).join(', ')}에 어미와)${host.some(c=>c.pups.unk)?' (마릿수 미확인)':''}`]:[])];
     const histD=new Set((l.hist||[]).map(h=>h.date));
     /* 사이트 메모: 같은 글을 여러 cage에 남겼으면 한 줄 (C, D, E). '예정' 들어간 메모는 Plan으로 */
     const noteL=(()=>{const g=new Map();cs.forEach(c=>notesOf(c).slice().reverse().filter(n=>!inO(n.text)).forEach(n=>{const k=`${n.t?dotD(n.t.slice(0,10))+' ':''}${n.text}`;if(!g.has(k))g.set(k,[]);if(cs.length>1)g.get(k).push(c.id.slice(l.key.length+1))}));
@@ -2071,7 +2076,8 @@ function legRows(L){
       ...evs.filter(e=>LEG_INFO.includes(e.type)&&after(e)).map(line),
       ...evs.filter(e=>LEG_PLAN.includes(e.type)&&after(e)&&!(histD.has(e.date)&&/메이팅|출산/.test(e.type))).map(e=>line({...e,date:mateDate(e)})),
       ...EVENTS.filter(e=>e.type==='새끼 암수 분리'&&after(e)&&litOf(e.cage)!==l.key&&String(e.text).includes(l.key+'-')).map(e=>`${dotD(e.date)} 암수 분리 ${legTxt(e.text).split(' / ').filter(t=>t.startsWith(l.key+'-')).map(t=>t.slice(l.key.length+1)).join(' / ')}`),
-      ...noteL.filter(x=>!/예정/.test(x))].filter(Boolean);
+      ...noteL.filter(x=>!/예정/.test(x)),
+      ...bornL.slice().reverse().map(e=>`${dotD(e.date)} ${typeV(e)||TN(e.type)} ${legTxt(evT(e))} (${e.cage})`.replace(/\s+/g,' ').trim())].filter(Boolean);
     /* 같은 날 같은 일이 Information · Plan 둘 다 있으면 긴 쪽 하나만 (예: 05.19 암수분리 / 05.19 암수분리 (M3 F2)) */
     const bd=x=>x.replace(/^\s*(?:20)?\d{2}\.\d{1,2}\.\d{1,2}\.?/,'').replace(/[\s()]/g,'').toLowerCase();
     const uniq=done.filter((x,i)=>!done.some((y,j)=>j!==i&&DK(y)===DK(x)&&bd(y).includes(bd(x))&&(bd(y).length>bd(x).length||j<i)));
@@ -2086,7 +2092,7 @@ function legRows(L){
     const par=!l.mom?'':l.mom.startsWith(L+' ')?'#'+l.mom.slice(L.length+1):l.mom;
     /* cage별 줄: 0마리 cage는 빼고. cage가 없거나 하나면 litter 한 줄 (새끼 포함) */
     const live=cs.filter(c=>c.m+c.f>0),cn=c=>'#'+c.id.slice(L.length+1);
-    const pin=c=>c.pups?c.pups.n:0,rows=live.length?live.map(c=>({cid:cn(c),m:c.m,f:c.f,t:c.m+c.f+pin(c)})):[p?{cid:'',m:'',f:'',t:''}:{cid:'',m,f,t:m+f}];
+    const pin=c=>c.pups?c.pups.n:0,rows=live.length?live.map(c=>({cid:cn(c),m:c.m,f:c.f,t:c.m+c.f+pin(c)})):[p?{cid:'',m:'',f:'',t:p}:{cid:'',m,f,t:m+f}];
     return {no:'#'+l.no,dob:l.dob,m,f,t:m+f+p,par,info:info.join('\n'),mate:mated?'mating':'X',now,plan:plan.join('\n'),rows}});
 }
 function legCountNow(){
@@ -2229,7 +2235,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261209122526';
+let NEWV=0;const VER='20261209123101';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
