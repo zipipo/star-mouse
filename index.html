@@ -683,7 +683,7 @@ function taskList(){
       const due=addD(c.pups.born,a),end=addD(c.pups.born,b);add({k:'wean',key:'wn:'+c.id+':'+c.pups.born,c,due,redAfter:end,t:'케이지 분리 확인',sub:`${c.pups.litter} 새끼 ${pupS(c.pups)} · D${p} · 크기 확인하고 분리, 작으면 더 두기 (5주령 ${md(end)})${smallAt(c)?` · ${md(smallAt(c))} 작음`:''} · LMO 관리대장`});
       if(!hasBirthRec(c))add({k:'norec',key:'nr:'+c.id+':'+c.pups.litter,c,due:T,redAfter:addD(T,-1),t:'출산 기록 없음',sub:`${c.pups.litter} 새끼 ${pupS(c.pups)}`})}
   });
-  NOTES().filter(n=>!n.done&&n.due).forEach(n=>{const c=n.cage&&S.cages.find(x=>x.id===n.cage);add({k:'note',key:'nt:'+n.id,cage:n.cage||'당번',c:c||null,due:n.due,redAfter:n.due,t:'당번 메모',sub:`${n.text} · ${n.by||''}`,note:n})});
+  NOTES().filter(n=>!n.done&&n.due).forEach(n=>{const c=n.cage&&S.cages.find(x=>x.id===n.cage);add({k:'note',key:'nt:'+n.id,cage:n.cage||'당번',c:c||null,due:n.due,redAfter:n.due,t:'당번 작성',sub:`${n.text} · ${n.by||''}`,note:n})});
   const hx=ME.name&&hoTo([ME.name]).find(x=>!x.read);if(hx)add({k:'ho',key:'ho:'+hx.id,cage:'인수인계',due:T,redAfter:T,t:'인수인계 확인',sub:`${hx.from} → ${hx.to}`,ho:hx});
   const t=new Date(),mk=ymd(t).slice(0,7);if(t.getDate()>=25&&!(S.reportDone||[]).includes(mk))add({k:'report',key:'rp:'+mk,cage:'보고',due:T,redAfter:T,t:'월말 현황조사',sub:`${t.getMonth()+1}월 일반 mouse 마리수 · cage 세기`});
   const ord=x=>x.c?x.c.id:'';o.sort((a,b)=>(b.late-a.late)||a.due.localeCompare(b.due)||ord(a).localeCompare(ord(b),'ko',{numeric:true}));up.sort((a,b)=>a.due.localeCompare(b.due));
@@ -1022,10 +1022,10 @@ function renderHandover(){
     <div style="flex:1;min-width:0"><div${x.done?' style="text-decoration:line-through"':''}>${esc(x.text)}</div><div class="dim">${x.due?`<b>${md(x.due)}</b>${!x.done&&x.due<=todayS()?' <b style="color:var(--alert-ink)">오늘 할 일</b>':''} · `:''}${x.cage?esc(x.cage):''}${byS(x.by)}${x.done?` · ✓ ${esc(whoN(x.doneBy||''))}`:''}</div></div>
     ${ed?`<button class="btn${x.done?'':' pri'}" data-ndone="${x.id}" style="min-height:40px">${x.done?'되살리기':'했음'}</button><button class="btn" data-nedit="${x.id}" style="min-height:40px">수정</button>`:''}</div>`;
   const cageOpts=v=>`<option value="">cage 없음</option>${S.cages.filter(shown).map(c=>`<option value="${esc(c.id)}" ${c.id===v?'selected':''}>${esc(c.id)} · ${esc(labS(c))}</option>`).join('')}`;
-  $('#view').innerHTML=`<section class="frm" style="background:var(--acc);color:var(--acc-ink)"><b style="font-size:15px">📝 ${esc(pairJ(w.pair))} 메모 <span class="dim" style="color:inherit">${rng(w)}</span></b>
+  $('#view').innerHTML=`<section class="frm" style="background:var(--acc);color:var(--acc-ink)"><b style="font-size:15px">📝 ${esc(pairJ(w.pair))} 작성 <span class="dim" style="color:inherit">${rng(w)}</span></b>
     
     ${mine.map(nRow).join('')||'<div class="dim">아직 없음</div>'}
-    ${old.length?`<details><summary class="dim more"><span class="o">▸ 지난 당번 메모 체크 안 됨 ${old.length}</span><span class="c">▾ 접기</span></summary>${old.map(nRow).join('')}</details>`:''}
+    ${old.length?`<details><summary class="dim more"><span class="o">▸ 지난 당번 작성 중 체크 안 됨 ${old.length}</span><span class="c">▾ 접기</span></summary>${old.map(nRow).join('')}</details>`:''}
     ${ed?`<div class="row"><input id="nT" placeholder="예: FAH 2-B 11/20 출산 확인" style="flex:1;min-width:0;min-height:44px"></div>
     <div class="row"><input type="date" id="nDue" aria-label="볼 날짜" style="min-height:44px"><select id="nC" aria-label="cage" style="flex:1;min-width:0;min-height:44px">${cageOpts('')}</select><button class="btn pri" id="nAdd" style="min-height:44px">추가</button></div>`:''}</section>
    <div class="ho">
@@ -1077,7 +1077,7 @@ function hoEditForm(id){
    <label>받는 당번 <input id="heT" value="${esc(x.to||'')}" style="flex:1;min-width:0"></label>
    <label>당번 기간 시작 <input type="date" id="heW" value="${esc(x.week||'')}"></label>
    <textarea id="heX" style="min-height:120px">${esc(x.text||'')}</textarea>
-   <div class="row"><button class="btn pri" id="heS">저장</button><button class="btn" id="heN">당번 메모로 옮기기</button></div></div>`;
+   <div class="row"><button class="btn pri" id="heS">저장</button><button class="btn" id="heN">당번 작성으로 옮기기</button></div></div>`;
   $('#heS').onclick=async()=>{const r=await applyOps([{op:'handoverEdit',id,from:$('#heF').value.trim(),to:$('#heT').value.trim(),week:$('#heW').value,text:$('#heX').value}]);
     if(r.ok){toast('인수인계 수정됨');$('#dlg').close()}else toast(r.rows.find(z=>!z.ok)?.line||'저장 안 됨')};
   $('#heN').onclick=async()=>{const r=await applyOps([{op:'handoverToNote',id}]);if(r.ok)$('#dlg').close();else toast(r.rows.find(z=>!z.ok)?.line||'저장 안 됨')};
@@ -2225,7 +2225,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261209071644';
+let NEWV=0;const VER='20261209071950';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
