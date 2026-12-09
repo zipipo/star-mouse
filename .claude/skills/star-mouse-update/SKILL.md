@@ -47,6 +47,7 @@ description: 유진이 동물실에서 한 작업(물 교체, Mating 종료(수�
 | `birth` | cage, date, n?, unk?, text? | 새 litter 만들고 새끼 n. 작아서 못 셌으면 `"unk":true` (n은 대략, 생략 가능) |
 | `birthUndo` | cage, date, wait?, text? | 출산 취소: 새끼(c.pups) 지우고 그 litter 삭제(분리된 cage 있으면 종료), 출산 대기로 되돌림. 대기 기준일은 출산 때 저장한 `fromWait`, 예전 기록(fromWait 없음)이면 `wait`(Mating 시작일) 필수 |
 | `noBirth` | cage, date | 출산 대기 해제 |
+| `ntCard` | cage, date | 출산 cage 라벨에 '케이지 교체 금지' 카드 걸었음 (`pups.card`) |
 | `cageChg` | cage, date | 출산 cage 케이지 교체함 (`pups.chg`, 기록 '케이지 교체') |
 | `mateStart` | cage, start, wait?, text? | Mating 시작일(또는 출산 대기 기준일) 고침. Mating·대기·새끼 다 없는 cage에 `"wait":true`면 start 기준으로 출산 대기를 새로 켬 |
 | `ntbc` | date, scope (`"전체"` 또는 `"4마리↑"`), by?, text? | NTBC 교체: ntbcLog에 {date, scope, by} 추가 + NTBC 기록. by 생략하면 그 날짜 당번 2명 (예: `"유진·재혁"`) |
