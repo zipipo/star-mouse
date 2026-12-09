@@ -253,7 +253,6 @@ details>summary.more .c,details[open]>summary.more .o{display:none}details[open]
   <button role="tab" data-tab="today" aria-selected="true">오늘 할 일</button>
   <button role="tab" data-tab="board" aria-selected="false">케이지</button>
   <button role="tab" data-tab="tree" aria-selected="false">계보</button>
-  <button role="tab" data-tab="log" aria-selected="false">기록</button>
   <button role="tab" data-tab="ntbc" aria-selected="false">NTBC</button>
   <button role="tab" data-tab="handover" aria-selected="false">인수인계</button>
   <button role="tab" data-tab="rules" aria-selected="false">규칙</button>
@@ -852,11 +851,18 @@ function mice(c){
   if(c.pups)h+=`<div class="pups">${'<i></i>'.repeat(Math.max(c.pups.unk&&!c.pups.n?1:0,Math.min(c.pups.n,24)))}<span>&nbsp;${c.pups.unk?`<span class="st late" style="font-size:12px">출산 / ${c.pups.n?'약 '+c.pups.n+'마리 · ':''}마릿수 미확인</span>`:pupS(c.pups)}</span></div>`;
   return `<div class="mice">${h||'<span class="dim">빈 cage</span>'}</div>`;
 }
+/* 케이지 탭 = 케이지 · 기록 합침 (유진 12/9): 위 막대 [케이지 | 날짜순 | 엑셀] + ⋯ 메뉴(파일 · Claude) */
+function vBar(){const v=tab==='board'?'c':LV==='xl'?'x':'d',CL=isAdmin()&&ME&&ME.name==='유진';
+  return `<div class="lbar"><div class="seg">${[['c','케이지'],['d','날짜순'],['x','엑셀']].map(([k,t])=>`<button data-vs="${k}" aria-pressed="${v===k}">${t}</button>`).join('')}</div><details class="mnu"><summary aria-label="파일 메뉴">⋯</summary><div><button id="xlsL">인수인계 엑셀 다운로드</button><button id="rpt">동물센터 월간 보고</button>${isAdmin()?'<button id="bkB">백업 · 되돌리기</button>':''}${CL?'<hr><button id="snB">Claude 현황 보내기</button><button id="opB">Claude 작업 붙여넣기</button>':''}</div></details></div>`}
+function vBind(){$$('[data-vs]').forEach(b=>b.onclick=()=>{const k=b.dataset.vs;if(k==='c'){go('board');return}LV=k==='x'?'xl':'';go('log')});
+  $$('.mnu button').forEach(b=>b.addEventListener('click',()=>{const m=$('.mnu');if(m)m.open=false}));
+  $('#xlsL').onclick=legacyForm;$('#rpt').onclick=reportForm;if($('#snB'))$('#snB').onclick=snapForm;if($('#opB'))$('#opB').onclick=opsForm;
+  if(tab==='board'&&$('#bkB'))$('#bkB').onclick=()=>{LV='';go('log');setTimeout(()=>$('#bkB')&&$('#bkB').click(),0)}}
 function renderBoard(){
   if(CKV&&canEdit())return renderCount();
   if(filt!=='전체'&&filt!=='일반'&&!LINES().includes(filt))filt='전체';
-  let h=`<input type="search" class="bq" id="bq" value="${esc(BQ)}" placeholder="DOB 또는 cage · 0406 · 4/6 · FAH5" aria-label="DOB 또는 cage 검색"><div class="filters">${['전체',...LINESV(),'일반'].map(x=>`<button class="chip" aria-pressed="${filt===x}" data-f="${x}">${esc(x)}</button>`).join('')}${canEdit()?`<button class="btn" id="fqGo" style="margin-left:auto">실험용 찾기</button><button class="btn" id="ckGo">마릿수 체크</button>`+(filt==='일반'?'<button class="btn pri" id="gAdd">+ 일반 cage</button>':'<button class="btn pri" id="newCage">+ 새 cage</button>'):''}</div>`;
-  h+='<div id="bl"></div>';$('#view').innerHTML=h;drawBoard();
+  let h=vBar()+`<input type="search" class="bq" id="bq" value="${esc(BQ)}" placeholder="DOB 또는 cage · 0406 · 4/6 · FAH5" aria-label="DOB 또는 cage 검색"><div class="filters">${['전체',...LINESV(),'일반'].map(x=>`<button class="chip" aria-pressed="${filt===x}" data-f="${x}">${esc(x)}</button>`).join('')}${canEdit()?`<button class="btn" id="fqGo" style="margin-left:auto">실험용 찾기</button><button class="btn" id="ckGo">마릿수 체크</button>`+(filt==='일반'?'<button class="btn pri" id="gAdd">+ 일반 cage</button>':'<button class="btn pri" id="newCage">+ 새 cage</button>'):''}</div>`;
+  h+='<div id="bl"></div>';$('#view').innerHTML=h;vBind();drawBoard();
   $('#bq').oninput=()=>{BQ=$('#bq').value;drawBoard()};
   $$('[data-f]').forEach(b=>b.onclick=()=>{filt=b.dataset.f;saveView();render()});
   if($('#newCage'))$('#newCage').onclick=newCageForm;
@@ -980,10 +986,8 @@ function renderLog(){
   const who=[...new Set(EVENTS.filter(e=>!isMeta(e)).map(e=>whoN(e.by)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
   const L=EVENTS.filter(e=>!isMeta(e)&&!isHid(e)&&!isNonCage(e)&&e.type!=='NTBC'&&(LK==='일반')===String(e.cage||'').startsWith('일반')&&(!LF||whoN(e.by)===LF));if(!LK&&!LF){L.push(...old32All());L.sort((a,b)=>String(b.date).localeCompare(String(a.date)))}
   /* 위 막대 한 줄: [번식 · 일반 · 엑셀] 보기 + 사람 거르기 + ⋯ 메뉴(파일 · Claude). 유진 12/9 '자잘한 버튼 너무 많음'. Claude 메뉴는 유진(관리자)만 */
-  const SG=[['b','번식 기록'],['g','일반 기록'],['x','엑셀']],sg=LV==='xl'?'x':LK==='일반'?'g':'b',CL=isAdmin()&&ME&&ME.name==='유진';
-  $('#view').innerHTML=`<div class="lbar"><div class="seg">${SG.map(([k,t])=>`<button data-sg="${k}" aria-pressed="${sg===k}">${t}</button>`).join('')}</div>${LV==='xl'?'':`<select id="lgF" aria-label="입력한 사람"><option value="">모든 사람</option>${who.map(n=>`<option ${LF===n?'selected':''}>${esc(n)}</option>`).join('')}</select>`}<details class="mnu"><summary aria-label="파일 메뉴">⋯</summary><div><button id="xlsL">인수인계 엑셀 다운로드</button><button id="rpt">동물센터 월간 보고</button>${isAdmin()?'<button id="bkB">백업 · 되돌리기</button>':''}${CL?'<hr><button id="snB">Claude 현황 보내기</button><button id="opB">Claude 작업 붙여넣기</button>':''}</div></details></div><div id="bkP"></div>${LV==='xl'?'<div id="xlP"></div>':`<div class="ox"><table class="log xlog"><tr><th>날짜</th><th>cage</th><th class="tyc">구분</th><th>내용</th><th>입력</th>${canEdit()?'<th></th>':''}</tr>${L.map(e=>{const ud=undoneOf(e);return `<tr${ud?' class="undone"':''}><td>${md(e.date)}</td><td class="lc">${String(cageV(e)).replace(LK==='일반'?/^일반 /:/^$/,'').split(' ').map(w=>`<span>${esc(w)}</span>`).join(' ')}</td><td class="tyc">${chipT(typeV(e))}</td><td><span class="tyi">${chipT(typeV(e))} </span>${esc(evT(e))}${ud?` <span class="dim">(되돌림 ${esc(ud.by||'')})</span>`:''}</td><td>${esc(whoN(e.by))}</td>${canEdit()&&e.id?`<td><button class="evx" data-ev="${esc(e.id)}">수정</button></td>`:canEdit()?'<td></td>':''}</tr>`}).join('')}</table></div>`}`;
-  if($('#lgF'))$('#lgF').onchange=e=>{LF=e.target.value;renderLog()};$$('[data-sg]').forEach(b=>b.onclick=()=>{const k=b.dataset.sg;LV=k==='x'?'xl':'';if(k!=='x')LK=k==='g'?'일반':'';renderLog()});if(LV==='xl')renderXls();$$('.mnu button').forEach(b=>b.addEventListener('click',()=>{const m=$('.mnu');if(m)m.open=false}));
-  $('#xlsL').onclick=legacyForm;$('#rpt').onclick=reportForm;if($('#snB'))$('#snB').onclick=snapForm;if($('#opB'))$('#opB').onclick=opsForm;
+  $('#view').innerHTML=vBar()+`${LV==='xl'?'':`<div class="filters" style="align-items:center">${[['','FAH&FRG'],['일반','일반']].map(([k,t])=>`<button class="chip" aria-pressed="${LK===k}" data-lk="${k}">${t}</button>`).join('')}<select id="lgF" aria-label="입력한 사람" style="min-height:36px;margin-left:auto"><option value="">모든 사람</option>${who.map(n=>`<option ${LF===n?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`}<div id="bkP"></div>${LV==='xl'?'<div id="xlP"></div>':`<div class="ox"><table class="log xlog"><tr><th>날짜</th><th>cage</th><th class="tyc">구분</th><th>내용</th><th>입력</th>${canEdit()?'<th></th>':''}</tr>${L.map(e=>{const ud=undoneOf(e);return `<tr${ud?' class="undone"':''}><td>${md(e.date)}</td><td class="lc">${String(cageV(e)).replace(LK==='일반'?/^일반 /:/^$/,'').split(' ').map(w=>`<span>${esc(w)}</span>`).join(' ')}</td><td class="tyc">${chipT(typeV(e))}</td><td><span class="tyi">${chipT(typeV(e))} </span>${esc(evT(e))}${ud?` <span class="dim">(되돌림 ${esc(ud.by||'')})</span>`:''}</td><td>${esc(whoN(e.by))}</td>${canEdit()&&e.id?`<td><button class="evx" data-ev="${esc(e.id)}">수정</button></td>`:canEdit()?'<td></td>':''}</tr>`}).join('')}</table></div>`}`;
+  if($('#lgF'))$('#lgF').onchange=e=>{LF=e.target.value;renderLog()};$$('[data-lk]').forEach(b=>b.onclick=()=>{LK=b.dataset.lk;renderLog()});vBind();if(LV==='xl')renderXls();
   $$('[data-ev]').forEach(b=>b.onclick=()=>evForm(b.dataset.ev));
   if(isAdmin())$('#bkB').onclick=async()=>{const P=$('#bkP');P.textContent='불러오는 중…';let L;try{L=await Store.listBackups()}catch(e){P.textContent='백업 목록 못 불러옴';return}
     P.innerHTML=`<div class="ox"><table class="log"><tr><th>날짜</th><th>저장한 사람</th><th></th></tr>${L.map((b,i)=>`<tr><td>${esc(b.id)}</td><td>${esc(b.by||'')}</td><td><button class="btn" data-bd="${i}">내려받기</button> <button class="btn" data-br="${i}">이 날로 되돌리기</button></td></tr>`).join('')||'<tr><td colspan=3>아직 없음</td></tr>'}</table></div>`;
@@ -2225,7 +2229,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261209071950';
+let NEWV=0;const VER='20261209072402';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
@@ -2234,7 +2238,7 @@ const fixMT=n=>{const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);let t;
 new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===3){if(n.data.includes('메이팅'))n.data=n.data.replace(/메이팅/g,'Mating')}else if(n.nodeType===1)fixMT(n)}))).observe(document.body,{childList:true,subtree:true});
 function show(which){['login','pending','app'].forEach(k=>$('#'+k).hidden=k!==which)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&!b.closest('#dB')){e.preventDefault();go(b.dataset.go);scrollTo(0,0)}});
-function go(t){tab=t;saveView();$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));render()}
+function go(t){tab=t;saveView();$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t||(t==='log'&&b.dataset.tab==='board')));render()}
 $$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
 $$('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
 $('#dX').onclick=()=>$('#dlg').close();
