@@ -169,8 +169,9 @@ input[type=number]{width:62px}
 .dt{font-weight:600;background:var(--dt);border-radius:5px;padding:0 5px}.ty{font-weight:600}small.by{font-size:11.5px;color:var(--sub);white-space:nowrap}
 .dim{color:var(--sub);font-size:12.5px}
 .log .lc span{white-space:nowrap}.tk{display:inline-block;white-space:nowrap;padding:2px 9px;border-radius:999px;font-size:12.5px;font-weight:700;background:#fff;color:#5b6270;box-shadow:0 1px 2px rgba(40,40,80,.08)}
-.tk.t-d{background:#ffe1e6;color:#e5334f}.tk.t-x{background:#ffecd6;color:#e0700a}.tk.t-b{background:#ffe1f1;color:#e03d96}.tk.t-w{background:#d8f7e9;color:#0f9a68}.tk.t-c{background:#e1eaff;color:#3366ee}
-@media (prefers-color-scheme:dark){.tk{background:rgba(255,255,255,.1);color:var(--sub);box-shadow:none}.tk.t-d{background:rgba(255,90,110,.2);color:#ff9aa8}.tk.t-x{background:rgba(255,160,60,.2);color:#ffc078}.tk.t-b{background:rgba(255,100,180,.2);color:#ff9fd0}.tk.t-w{background:rgba(40,210,140,.18);color:#7fe8bd}.tk.t-c{background:rgba(90,140,255,.2);color:#a8c2ff}}
+/* 기능별 색 (12/10): 폐사 빨강 · 실험 주황 · Mating 보라 · 출산 분홍 · 분리 초록 · 이동 파랑 · 실사 청록 · 체중 연두 · 기록 회색 · 정보 흰색 */
+.tk.t-d,.qa button.t-d{background:#ffe1e6;color:#d8243f}.tk.t-x,.qa button.t-x{background:#ffe9d2;color:#d4640a}.tk.t-mt,.qa button.t-mt{background:#ece6ff;color:#6a3fd6}.tk.t-b,.qa button.t-b{background:#ffe1f1;color:#d6338c}.tk.t-wn,.qa button.t-wn{background:#d8f5e4;color:#118a54}.tk.t-c,.qa button.t-c{background:#e1eaff;color:#2f5fe0}.tk.t-n,.qa button.t-n{background:#d6f1f7;color:#0a7894}.tk.t-w,.qa button.t-w{background:#eef5cf;color:#5c7a0e}.tk.t-m,.qa button.t-m{background:#eceef2;color:#5b6270}.tk.t-i,.qa button.t-i{background:#fff;color:#5b6270}.qa button.t-i{box-shadow:inset 0 0 0 1px var(--line)}.qa button.on{background:var(--acc)!important;color:var(--acc-ink);box-shadow:inset 0 0 0 2px var(--acc-2)}
+@media (prefers-color-scheme:dark){.tk{background:rgba(255,255,255,.1);color:var(--sub);box-shadow:none}.tk.t-d,.qa button.t-d{background:rgba(255,90,110,.2);color:#ff9aa8}.tk.t-x,.qa button.t-x{background:rgba(255,160,60,.2);color:#ffc078}.tk.t-mt,.qa button.t-mt{background:rgba(150,110,255,.22);color:#c7b4ff}.tk.t-b,.qa button.t-b{background:rgba(255,100,180,.2);color:#ff9fd0}.tk.t-wn,.qa button.t-wn{background:rgba(40,210,140,.18);color:#7fe8bd}.tk.t-c,.qa button.t-c{background:rgba(90,140,255,.2);color:#a8c2ff}.tk.t-n,.qa button.t-n{background:rgba(40,190,230,.18);color:#86dcf0}.tk.t-w,.qa button.t-w{background:rgba(170,210,60,.18);color:#cde67a}.tk.t-m,.qa button.t-m{background:rgba(255,255,255,.1);color:#c4c8d0}.tk.t-i,.qa button.t-i{background:transparent;color:#c4c8d0}}
 .screen{min-height:100vh;display:grid;place-items:center}
 .lg{display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center}.lg h2{margin:0;font-size:20px}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:99px;font-size:13px;z-index:30}
@@ -981,7 +982,9 @@ const typeV=e=>e.type==='메모'?'':pupN(e)!=null?'새끼 마릿수 확인':!isN
 /* 기록 탭: LK = 번식 cage('') / 일반 cage('일반') 나눠 보기, LF = 입력한 사람 */
 let LF='',LK='',LV='';
 /* 기록 종류 색: 사망·안락사 빨강 · 실험 주황 · 번식 분홍 · 체중 초록 · 메모류 회색 · 나머지(마릿수 등) 파랑 */
-const tkC=t=>{t=String(t||'');return /사망|안락사|폐사/.test(t)?'t-d':/실험/.test(t)?'t-x':/메이팅|수컷|출산|분리|이유|교배/.test(t)?'t-b':/체중/.test(t)?'t-w':/메모|기록|인수인계|당번|NTBC/.test(t)?'t-m':'t-c'};
+const tkC=t=>{t=String(t||'');return /사망|안락사|폐사/.test(t)?'t-d':/실험/.test(t)?'t-x':/금지 카드/.test(t)?'t-b':/케이지 교체|이동|새 cage|합사|반입/.test(t)?'t-c':/메이팅|Mating|수컷|교배/.test(t)?'t-mt':/분리|이유/.test(t)?'t-wn':/출산|새끼/.test(t)?'t-b':/실사|성별|마릿수|개체/.test(t)?'t-n':/체중/.test(t)?'t-w':/메모|기록|당번|인수인계/.test(t)?'t-m':/수정|이름|DOB|라벨/.test(t)?'t-i':'t-m'};
+/* 버튼(액션 키) → 같은 기능 색 */
+const BC={mate:'t-mt',mateEnd:'t-mt',birth:'t-b',noBirth:'t-b',birthUndo:'t-b',wean:'t-wn',move:'t-c',death:'t-d',exp:'t-x',census:'t-n',sex:'t-n',ind:'t-n',wt:'t-w',memo:'t-m',edit:'t-i',rename:'t-i',info:'t-i'};
 function renderLog(){
   const who=[...new Set(EVENTS.filter(e=>!isMeta(e)).map(e=>whoN(e.by)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
   const L=EVENTS.filter(e=>!isMeta(e)&&!isHid(e)&&!isNonCage(e)&&e.type!=='NTBC'&&(LK==='일반')===String(e.cage||'').startsWith('일반')&&(!LF||whoN(e.by)===LF));if(!LK&&!LF){L.push(...old32All());L.sort((a,b)=>String(b.date).localeCompare(String(a.date)))}
@@ -1252,7 +1255,7 @@ let CUR=null;
 /* cage 창: 자주 쓰는 버튼만 보이고 나머지는 ⋯ 더보기, 지난 메모·이력·기록은 접어서 아래 (찾을 때 펼침) */
 let MORE=false,HOPEN=false;
 const MAIN_A=['mate','mateEnd','birth','noBirth','wean','move','death','exp','memo'];
-const qaBtn=(k,t,g,act,attr='data-a')=>`<button ${attr}="${k}" class="b${g}${act===k?' on':''}">${t}</button>`;
+const qaBtn=(k,t,g,act,attr='data-a')=>`<button ${attr}="${k}" class="${BC[k]||'t-m'}${act===k?' on':''}">${t}</button>`;
 /* grp: '정보 수정' 하나로 묶은 것들. 누르면 그 아래 작은 칩으로 고름 */
 function qaBar(main,rest,act,attr,grp=[]){const gk=grp.map(x=>x[0]),inG=gk.includes(act),open=MORE||inG||rest.some(x=>x[0]===act);
   return `<div class="qa">${main.map(([k,t,g])=>qaBtn(k,t,g,act,attr)).join('')}${rest.length?`<button data-more class="b0">${open?'▴ 접기':'더보기'}</button>`:''}</div>${open&&rest.length?`<div class="qa">${rest.map(([k,t,g])=>qaBtn(k,t,g,inG&&k===gk[0]?k:act,attr)).join('')}</div>`:''}${inG&&grp.length>1?`<div class="qa qs">${grp.map(([k,t])=>`<button ${attr}="${k}" class="${act===k?'on':''}">${t}</button>`).join('')}</div>`:''}`}
@@ -2240,7 +2243,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261209134040';
+let NEWV=0;const VER='20261210062842';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
