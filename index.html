@@ -235,6 +235,16 @@ details>summary.more .c,details[open]>summary.more .o{display:none}details[open]
 .ckh{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;position:sticky;top:0;background:var(--glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);z-index:2;padding:6px 0}
 .ckh .n{font-weight:700;font-size:14px;margin-right:auto}
 .undone td:nth-child(4){text-decoration:line-through;opacity:.6}
+
+/* 12/10 차분하게: 날짜는 회색 글자, 기록은 날짜|칩|내용 3칸 정렬, 버튼은 흰 바탕 + 기능 색 글자 · 테두리 */
+#dB .dt{background:none;padding:0;font-weight:500;color:var(--sub);font-variant-numeric:tabular-nums}
+ul.rec{list-style:none;padding-left:0;display:grid;grid-template-columns:auto auto 1fr;row-gap:7px;column-gap:8px}
+ul.rec>li{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:baseline;margin:0}
+ul.rec>li>.tk{justify-self:start}ul.rec .tx{min-width:0;word-break:keep-all;overflow-wrap:anywhere}
+.qa button[class*="t-"]{background:#fff;box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 35%,transparent);padding:6px 12px!important;font-weight:600}
+.qa button.t-i,.qa button.t-m{box-shadow:inset 0 0 0 1px var(--line)}
+@media (prefers-color-scheme:dark){.qa button[class*="t-"]{background:transparent}}
+.qa button.on{background:var(--acc)!important;color:var(--acc-ink);box-shadow:inset 0 0 0 2px var(--acc-2)}
 </style>
 </head>
 <body>
@@ -1250,7 +1260,7 @@ const chipT=t=>{const v=!t||t==='메모'?'기록':TN(t);return `<span class="tk 
 /* 입력한 사람: 예전 이니셜(YJ · SY …)도 이름으로 */
 const whoN=b=>{if(!b)return '';const m=(typeof MEMBERS!=='undefined'?MEMBERS:[]).find(x=>x.nick===b);if(m&&m.name)return m.name;if(/^[A-Z]{2,3}$/.test(b)){const n=(S.roster||[]).find(x=>initials(x)===b);if(n)return n}return b};
 const byS=b=>b?` <small class="by">(${esc(whoN(b))})</small>`:'';
-const listAll=(items,line)=>`<ul class="tl" style="display:flex;flex-direction:column;gap:6px">${items.map(line).join('')}</ul>`;
+const listAll=(items,line)=>`<ul class="tl rec">${items.map(line).join('')}</ul>`;
 let CUR=null;
 /* cage 창: 자주 쓰는 버튼만 보이고 나머지는 ⋯ 더보기, 지난 메모·이력·기록은 접어서 아래 (찾을 때 펼침) */
 let MORE=false,HOPEN=false;
@@ -1289,7 +1299,7 @@ function openCage(id,act){
    ${canEdit()?(()=>{const IG=[['edit','날짜 · DOB'],['rename','이름'],['sex','성별']].filter(([k])=>can(c,k)),ik=IG.map(x=>x[0]);
      return qaBar(AB.filter(x=>MAIN_A.includes(x[0])),[...AB.filter(x=>!MAIN_A.includes(x[0])&&x[0]!=='birthUndo'&&!ik.includes(x[0])),...(IG.length?[[IG[0][0],'정보 수정',3]]:[])],act,'data-a',IG)})()+'<div id="form"></div>':''}
    ${(()=>{const EV=evs.filter(e=>e.type!=='메모'),TL=[...old32(c.litter,EV).map(o=>({d:o.d,o32:1,o})),...ns.map(n=>({d:n.t||'',memo:1,n})),...EV.map(e=>({d:e.date+' '+(e.ts?.toDate?.().toTimeString().slice(0,5)||''),e}))].sort((a,b)=>(b.d||'0').localeCompare(a.d||'0'));
-     return TL.length?`<h4 style="margin:12px 0 4px;font-size:13.5px">📝 기록</h4>${listAll(TL,(x,k)=>x.o32?`<li><span class="dt">${fd(x.o.d)}</span> ${chipT(x.o.t)} ${esc(x.o.text)}</li>`:x.memo?`<li>${x.n.t?`<span class="dt">${fd(x.n.t.slice(0,10))}</span> `:''}${chipT('메모')} ${esc(x.n.text)}${byS(x.n.by)}</li>`:`<li${evA(x.e)}${k===0&&x.e.date===todayS()?' style="background:var(--new);border-radius:6px;padding:2px 6px"':''}><span class="dt">${fd(x.e.date)}</span> ${chipT(typeV(x.e))} ${esc(slim(evT(x.e)))}${byS(x.e.by)}</li>`)}`:''})()}
+     return TL.length?`<h4 style="margin:12px 0 4px;font-size:13.5px">📝 기록</h4>${listAll(TL,(x,k)=>x.o32?`<li><span class="dt">${fd(x.o.d)}</span>${chipT(x.o.t)}<span class="tx">${esc(x.o.text)}</span></li>`:x.memo?`<li><span class="dt">${x.n.t?fd(x.n.t.slice(0,10)):''}</span>${chipT('메모')}<span class="tx">${esc(x.n.text)}${byS(x.n.by)}</span></li>`:`<li${evA(x.e)}${k===0&&x.e.date===todayS()?' style="background:var(--new);border-radius:6px;padding:2px 6px"':''}><span class="dt">${fd(x.e.date)}</span>${chipT(typeV(x.e))}<span class="tx">${esc(slim(evT(x.e)))}${byS(x.e.by)}</span></li>`)}`:''})()}
    ${(()=>{const HB_=hist.filter(h=>h.kind!=='메이팅'),HM=hist.filter(h=>h.kind==='메이팅');
      return hxH(HB_.length+HM.length,`
    ${!maleOnly&&HB_.length?`<h4 style="margin:10px 0 4px;font-size:13.5px">Birth Records</h4>${listH(HB_,hli)}`:''}
@@ -1678,7 +1688,7 @@ function openLitter(key){
    ${HL.length?`<h4 style="margin:10px 0 4px;font-size:13.5px">Birth Records</h4><ul class="tl">${HL.map(h=>`<li${HB(h)}><span class="dt">${fd(h.date)}</span> ${chipT('출산')} ${esc(slim(h.text).replace(/^출산\s*/,''))}</li>`).join('')}</ul>`:''}
    ${HM.length?`<h4 style="margin:10px 0 4px;font-size:13.5px">Mating Records</h4><ul class="tl">${HM.map(h=>`<li${HB(h)}><span class="dt">${fd(h.date)}</span> ${chipT('메이팅')} ${esc(slim(h.text).replace(/^(메이팅|Mating)\s*/,''))}</li>`).join('')}</ul>`:''}
    ${(()=>{const TL=[...old32(key,evs).map(o=>({d:o.d,o})),...evs.map(e=>({d:e.date,e}))].sort((a,b)=>(b.d||'0').localeCompare(a.d||'0'));
-     return TL.length?`<h4 style="margin:10px 0 4px;font-size:13.5px">📝 기록</h4><ul class="tl" style="display:flex;flex-direction:column;gap:6px">${TL.map(x=>x.o?`<li><span class="dt">${fd(x.o.d)}</span> ${chipT(x.o.t)} ${esc(x.o.text)}</li>`:`<li><span class="dt">${fd(x.e.date)}</span> ${chipT(typeV(x.e))} ${esc(x.e.cage)} · ${esc(slim(evT(x.e)))}${byS(x.e.by)}</li>`).join('')}</ul>`:''})()}`;
+     return TL.length?`<h4 style="margin:10px 0 4px;font-size:13.5px">📝 기록</h4><ul class="tl rec">${TL.map(x=>x.o?`<li><span class="dt">${fd(x.o.d)}</span>${chipT(x.o.t)}<span class="tx">${esc(x.o.text)}</span></li>`:`<li><span class="dt">${fd(x.e.date)}</span>${chipT(typeV(x.e))}<span class="tx">${esc(x.e.cage)} · ${esc(slim(evT(x.e)))}${byS(x.e.by)}</span></li>`).join('')}</ul>`:''})()}`;
   $$('[data-c2]').forEach(b=>b.onclick=()=>openCage(b.dataset.c2));
   $$('#dB [data-hi]').forEach(b=>b.onclick=()=>histForm(key,+b.dataset.hi,()=>openLitter(key)));
   if(!$('#dlg').open)$('#dlg').showModal();
@@ -2243,7 +2253,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261210062842';
+let NEWV=0;const VER='20261210064708';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
