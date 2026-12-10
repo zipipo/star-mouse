@@ -2157,10 +2157,10 @@ async function buildLegacy(now){
   /* 32번 양식: 모든 시트 맑은 고딕 10, 굵게는 마리수 시트 머리글(1–2행)만, 필터 없음. 칸 색은 그대로 */
   const FN={name:'맑은 고딕',size:10},head=(ws,rows,col,bold)=>rows.forEach(n=>{const r=ws.getRow(n);r.height=22;r.eachCell(c=>{c.font={...FN,bold:!!bold};c.fill=FILL(col);c.alignment=CEN;c.border=BOX})});
   const rt=t=>t||'';
-  /* Information · Plan: 줄 맨 앞 날짜(와 사이트 기록 종류)는 굵게, 줄 사이 한 줄 띄움 없이 */
+  /* Information · Plan: 줄 맨 앞 날짜만 굵게 (12/10 유진: 종류 단어는 줄마다 들쭉날쭉해서 뺌), 줄 사이 한 줄 띄움 없이 */
   const DT_RE=/^((?:(?:20)?\d{2}\.\d{1,2}\.\d{1,2}\.?|\d{1,2}\/\d{1,2})(?:\s*[~-]\s*(?:20)?\d{2}\.\d{1,2}\.\d{1,2})?:?)(\s*(?:폐사|사망|안락사|실험|실사|성별 수정|반입|메이팅|Mating|출산 없음|출산 취소|출산 대기|출산|합사|이동|새 cage|새끼 암수 분리|암수 분리|케이지 분리|기록|메모)(?=\s|$)(?!\s*실패))?/;
   const rich=(t,gray)=>{if(!t)return '';const f={...FN,...(gray?{color:{argb:'FF'+GR}}:{})},B={...f,bold:true},o=[];
-    String(t).split('\n').forEach((l,i)=>{if(i)o.push({text:'\n',font:f});const m=l.match(DT_RE);if(m){o.push({text:m[1]+(m[2]||''),font:B});if(l.length>m[0].length)o.push({text:l.slice(m[0].length),font:f})}else o.push({text:l,font:f})});
+    String(t).split('\n').forEach((l,i)=>{if(i)o.push({text:'\n',font:f});const m=l.match(DT_RE);if(m){o.push({text:m[1],font:B});if(l.length>m[1].length)o.push({text:l.slice(m[1].length),font:f})}else o.push({text:l,font:f})});
     return {richText:o}};
   // information method
   const im=wb.addWorksheet('information method');im.getColumn(2).width=154;
@@ -2257,7 +2257,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261210071146';
+let NEWV=0;const VER='20261210071644';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
