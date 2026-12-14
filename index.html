@@ -572,6 +572,27 @@ const pairS=c=>{const src=c.mate&&S.cages.find(x=>x.id===c.mate.from);const dl=s
 const cl=x=>`${x.name?x.name+' · ':''}${x.id} · DOB ${dobS(x)} · ${[x.m&&'♂'+x.m,x.f&&'♀'+x.f,x.pups&&'새끼 '+pupS(x.pups)].filter(Boolean).join(' ')||'0'}`;
 const nextNo=(line,st=S)=>Math.max(0,...st.litters.filter(l=>l.line===line).map(l=>parseInt(l.no)||0))+1;
 const nextLetters=(k,n,st=S,skip=[])=>{const used=[...st.cages.filter(c=>c.litter===k).map(c=>c.id),...skip].filter(x=>x.startsWith(k+'-')).map(x=>x.slice(k.length+1));const out=[];let ch=65;while(out.length<n){const L=String.fromCharCode(ch++);if(!used.includes(L))out.push(L)}return out};
+/* 같은 날 · 같은 엄마 litter · 같은 아빠로 태어난 새끼는 litter 번호 하나 (랩 라벨 10-A, 10-B, 10-C처럼).
+   join: 없으면 자동으로 찾아 묶음, false면 새 번호, 'FAH 10'이면 그 litter로 */
+const sameLit=(st,c,dob)=>st.litters.find(l=>l.line===c.line&&!l.ended&&l.dob===dob&&(l.mom||'')===(c.litter||'')&&(l.dad||null)===(c.dad||null));
+function birthLit(st,c,dob,join){
+  let L=null;if(join&&join!==true){L=lit(join,st);if(!L)throw new Error(join+' 없음');if(L.line!==c.line)throw new Error(join+' 다른 종류')}else if(join!==false)L=sameLit(st,c,dob);
+  if(L)return {key:L.key,joined:true};
+  const no=nextNo(c.line,st),key=`${c.line} ${no}`;st.litters.push({key,line:c.line,no:String(no),dob,mom:c.litter,dad:c.dad||null,ended:false});return {key,joined:false}}
+/* cage 번호 바꾸기: 다른 cage의 Mating 출처, 당번 메모, 오늘 할 일 미룸 키도 같이. 기록(events)은 그때 번호 그대로 둠 */
+function relabelCage(st,from,to,litter){
+  to=String(to||'').trim();if(!to)throw new Error('새 번호 필요');if(to===from)throw new Error('번호 같음');
+  if(st.cages.some(x=>x.id===to))throw new Error(to+' 이미 있음');const c=C(st,from);
+  if(litter){if(!lit(litter,st))throw new Error(litter+' 없음');c.litter=litter}
+  st.cages.forEach(x=>{if(x.mate&&x.mate.from===from)x.mate.from=to});
+  (st.dutyNotes||[]).forEach(n=>{if(n.cage===from)n.cage=to});
+  ['snooze','snoozeTo'].forEach(f=>{if(!st[f])return;const z={};Object.entries(st[f]).forEach(([k,v])=>z[k.split(':'+from+':').join(':'+to+':')]=v);st[f]=z});
+  c.id=to;return c}
+/* 분리 새 cage 번호: 성별 꼭 고름, 입력한 번호는 그대로, 빈 칸은 litter-A, B… (빈 줄은 글자 안 씀) */
+function weanIds(st,k,R){if(R.some(r=>r.sx!=='♂'&&r.sx!=='♀'))throw new Error('성별 고르기');
+  const own=R.map(r=>String(r.id||'').trim()),Ls=nextLetters(k,own.filter(x=>!x).length,st,own.filter(Boolean));let j=0;
+  const ids=own.map(x=>x||`${k}-${Ls[j++]}`);
+  ids.forEach((id,i)=>{if(st.cages.some(x=>x.id===id))throw new Error(id+' 이미 있음');if(ids.indexOf(id)!==i)throw new Error(id+' 두 번')});return ids}
 
 function status(c){
   if(c.pups){const p=days(c.pups.born),[a,b]=WEANL(c.line);const sm=smallAt(c);return{t:p>=b?`D${p} 케이지 분리 확인 · 크기 보고 분리, 작으면 더 두기${sm?` (작음 ${md(sm)})`:''}`:p>=a?`D${p} 케이지 분리 확인 · 크기 보고 분리 (5주령 ${md(addD(c.pups.born,b))})`:p<NO_TOUCH?(c.pups.chg?`D${p} · ${md(addD(c.pups.born,a))}부터 케이지 분리 확인`:`D${p} · 케이지 교체 금지 ~${md(addD(c.pups.born,NO_TOUCH))}`):`D${p} · ${md(addD(c.pups.born,a))}부터 케이지 분리 확인`,late:p>b,
@@ -644,10 +665,10 @@ function undoBirth(st,c,w){const p=c.pups;if(!p)throw new Error('새끼 없음')
   const wt=c.mate?null:(w||p.fromWait||c.wait||null);
   if(!c.mate&&!wt)throw new Error('Mating 시작일 필요 (예전 출산 기록이라 대기 기준일 없음 → wait)');
   if(wt&&wt>todayS())throw new Error('미래 날짜');if(wt&&wt>p.born)throw new Error(`Mating 시작일이 출산일 ${fd(p.born)}보다 늦음`);
-  const L=lit(p.litter,st),keep=st.cages.some(x=>x.litter===p.litter);
-  if(L){if(keep)L.ended=true;else st.litters=st.litters.filter(x=>x!==L)}
+  const L=lit(p.litter,st),share=st.cages.some(x=>x!==c&&x.pups&&x.pups.litter===p.litter),keep=share||st.cages.some(x=>x.litter===p.litter);
+  if(L&&!share){if(keep)L.ended=true;else st.litters=st.litters.filter(x=>x!==L)}
   c.pups=null;c.wait=c.f>0?wt:null;
-  return {type:'출산 취소',text:`${p.litter} 새끼 ${pupS(p)} (출산 ${fd(p.born)}) ${keep?'litter 종료':'litter 삭제'}${c.mate?' · Mating 중으로':c.wait?` · 출산 대기 ${fd(c.wait)} 기준`:''}`}}
+  return {type:'출산 취소',text:`${p.litter} 새끼 ${pupS(p)} (출산 ${fd(p.born)}) ${share?`litter는 다른 출산 cage와 같이 씀`:keep?'litter 종료':'litter 삭제'}${c.mate?' · Mating 중으로':c.wait?` · 출산 대기 ${fd(c.wait)} 기준`:''}`}}
 
 /* ===== DOB 라벨: 라벨지처럼 ♀ DOB / ♂ DOB ===== */
 function dobsOf(c,st=S){const L=lit(c.litter,st),own=L?L.dob:'',src=c.mate&&st.cages.find(x=>x.id===c.mate.from),ml=c.mate?(src?lit(src.litter,st):c.dad?lit(c.dad,st):null):null;
@@ -972,9 +993,9 @@ function drawBoard(){const Q=parseQ(BQ);let h='';
 }
 function renderTree(){
   const node=l=>{const cs=S.cages.filter(c=>c.litter===l.key),m=cs.reduce((a,c)=>a+c.m,0),f=cs.reduce((a,c)=>a+c.f,0);
-    const host=S.cages.find(c=>c.pups&&c.pups.litter===l.key), kids=S.litters.filter(k=>k.mom===l.key);
+    const hosts=S.cages.filter(c=>c.pups&&c.pups.litter===l.key),host=hosts[0], kids=S.litters.filter(k=>k.mom===l.key);
     const zero=l.ended||(!host&&m+f===0);
-    const info=zero?'0마리':host?`${pupS(host.pups)}마리`:`♂${m} ♀${f}`;
+    const pn=hosts.reduce((a,x)=>a+(x.pups.n||0),0),info=zero?'0마리':host?`새끼 ${hosts.length>1?pn:pupS(host.pups)}마리${m+f?` · ♂${m} ♀${f}`:''}`:`♂${m} ♀${f}`;
     const mt=S.cages.filter(c=>c.litter===l.key&&(c.mate||c.wait)).map(c=>{const sc=c.mate&&S.cages.find(x=>x.id===c.mate.from),dl=sc?sc.litter:c.dad,st=status(c);return `<li><span class="node mt" role="button" data-mc="${esc(c.id)}">💕 <b class="fe">♀ ${esc(l.key)}</b> × <b class="ma">♂ ${esc(dl||'?')}</b><span class="dim">${esc(c.id)}${st?' · '+esc(st.t):''}</span></span></li>`});
     const par=l.mom&&S.litters.some(p=>p.key===l.mom)?`<span class="pp"><b class="fe">♀${esc(l.mom.split(' ').pop())}</b>×<b class="ma">♂${esc(l.dad?l.dad.split(' ').pop():'?')}</b></span>`:'';
     return `<li><span class="node ${zero?'end':l.line}"${!zero&&lcol(l.line)?` style="background:${lcol(l.line)};cursor:pointer"`:''} role="button" tabindex="0" data-lit="${esc(l.key)}" style="cursor:pointer"><b>${l.key}</b><span>${l.dob.slice(2).replace(/-/g,'.')}</span><span>${info}</span>${par}</span>${kids.length||mt.length?'<ul>'+mt.join('')+kids.map(node).join('')+'</ul>':''}</li>`};
@@ -998,7 +1019,7 @@ let LF='',LK='',LV='';
 /* 기록 종류 색: 사망·안락사 빨강 · 실험 주황 · 번식 분홍 · 체중 초록 · 메모류 회색 · 나머지(마릿수 등) 파랑 */
 const tkC=t=>{t=String(t||'');return /사망|안락사|폐사/.test(t)?'t-d':/실험/.test(t)?'t-x':/금지 카드/.test(t)?'t-b':/케이지 교체|이동|새 cage|합사|반입/.test(t)?'t-c':/메이팅|Mating|수컷|교배/.test(t)?'t-mt':/분리|이유/.test(t)?'t-wn':/출산|새끼/.test(t)?'t-b':/실사|성별|마릿수|개체/.test(t)?'t-n':/체중/.test(t)?'t-w':/메모|기록|당번|인수인계/.test(t)?'t-m':/수정|이름|DOB|라벨/.test(t)?'t-i':'t-m'};
 /* 버튼(액션 키) → 같은 기능 색 */
-const BC={mate:'t-mt',mateEnd:'t-mt',birth:'t-b',noBirth:'t-b',birthUndo:'t-b',wean:'t-wn',move:'t-c',death:'t-d',exp:'t-x',census:'t-n',sex:'t-n',ind:'t-n',wt:'t-w',memo:'t-m',edit:'t-i',rename:'t-i',info:'t-i'};
+const BC={mate:'t-mt',mateEnd:'t-mt',birth:'t-b',noBirth:'t-b',birthUndo:'t-b',wean:'t-wn',move:'t-c',death:'t-d',exp:'t-x',census:'t-n',sex:'t-n',ind:'t-n',wt:'t-w',memo:'t-m',edit:'t-i',rename:'t-i',relabel:'t-i',info:'t-i'};
 function renderLog(){
   const who=[...new Set(EVENTS.filter(e=>!isMeta(e)).map(e=>whoN(e.by)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
   const L=EVENTS.filter(e=>!isMeta(e)&&!isHid(e)&&!isNonCage(e)&&e.type!=='NTBC'&&(LK==='일반')===String(e.cage||'').startsWith('일반')&&(!LF||whoN(e.by)===LF));if(!LK&&!LF){L.push(...old32All());L.sort((a,b)=>String(b.date).localeCompare(String(a.date)))}
@@ -1205,7 +1226,7 @@ function render(){
 
 /* ===== cage 상세 + 입력 ===== */
 const can=(c,k)=>({ind:c.m+c.f>0,sex:c.m+c.f>0,mate:c.m+c.f>0&&!c.mate&&!c.wait&&!c.pups,mateEnd:!!c.mate,birth:!!(c.mate||c.wait)&&!c.pups,noBirth:!!c.wait,wean:!!c.pups,birthUndo:!!c.pups,move:c.m+c.f>0,exp:c.m+c.f>0,death:total(c)>0})[k]??true;
-const ACTG=[['번식',['mate','mateEnd','birth','noBirth','wean','birthUndo'],'g1'],['마리수',['move','death','exp','census','sex'],'g2'],['기록',['memo','ind','rename','edit'],'g3']];
+const ACTG=[['번식',['mate','mateEnd','birth','noBirth','wean','birthUndo'],'g1'],['마리수',['move','death','exp','census','sex'],'g2'],['기록',['memo','ind','rename','relabel','edit'],'g3']];
 const DATED=['death','exp','mateEnd','noBirth','birth','birthUndo','move','census','sex'];
 /* 성별 잘못 적은 개체 고치기: 고른 개체를 반대 성별로 옮기고 표시(귀 등)도 같이 옮김 */
 /* ♂→♀ / ♀→♂ 버튼을 누른 만큼 바뀜 (마지막 번호 개체부터) */
@@ -1219,7 +1240,7 @@ function flipSex(c,pk){
   ['m','f'].forEach(sx=>{const keep=A[sx].filter((_,k)=>!pk[sx].includes(k)),inn=A[op[sx]].filter((_,k)=>pk[op[sx]].includes(k));let n=Math.max(0,...keep.map(x=>x.no));
     o[sx]=[...keep.map(x=>({no:x.no,memo:labI(x)})),...inn.map(x=>{const y={no:++n,memo:labI(x)};txt.push(`${nmI(op[sx],x.no)}${y.memo?' '+y.memo:''} → ${nmI(sx,y.no)}`);return y})]});
   return {indM:o.m,indF:o.f,m:o.m.length,f:o.f.length,text:txt.join(', ')}}
-const ACTS=[['edit','날짜 · 정보 수정'],['death','폐사 · 안락사'],['exp','실험'],['mate','메이팅'],['mateEnd','Mating 종료'],['birth','출산'],['noBirth','출산 없음'],['wean','새끼 암수 분리'],['birthUndo','출산 취소'],['move','이동 · 새 cage'],['census','실사'],['sex','성별 수정'],['memo','기록'],['rename','이름']];
+const ACTS=[['edit','날짜 · 정보 수정'],['death','폐사 · 안락사'],['exp','실험'],['mate','메이팅'],['mateEnd','Mating 종료'],['birth','출산'],['noBirth','출산 없음'],['wean','새끼 암수 분리'],['birthUndo','출산 취소'],['move','이동 · 새 cage'],['census','실사'],['sex','성별 수정'],['memo','기록'],['rename','이름'],['relabel','cage 번호']];
 const MATE_T=['메이팅','출산','수컷 빼기','출산 없음','출산 취소'];
 /* 'from X'는 그냥 X (♂1 FAH 1-A × ♀1 FAH 1-C) */
 const noRs=t=>String(t||'').replace(/· 사유 /g,'· ').replace(/ (D\d+) 다시 세기/g,' · $1').replace(/다시 세기/g,'새끼 마릿수 확인');
@@ -1300,7 +1321,7 @@ function openCage(id,act){
   $('#dB').innerHTML=`<div class="dim">${l.dob.slice(2).replace(/-/g,'.')} · D+${days(l.dob)} · Dam ${esc(l.mom)}${l.dad?' · Sire '+esc(l.dad):''}${c.mate?` · ♂ ${c.mate.n} from ${c.mate.from}${src?` (DOB ${dobS(src)})`:''}`:''}</div>${old32h(c.litter)?`<div class="dim">${esc(c.litter)} litter: ${esc(old32h(c.litter))}</div>`:''}
    ${BR&&BR.flags.length?`<div style="margin-top:4px;font-size:13px;color:var(--alert-ink)">⚠ 암컷 교체 시기 · ${esc(BR.flags.join(' · '))}</div>`:''}
    <div style="margin:8px 0">${mice(c)}${s?`<span class="st${s.late?' late':''}" style="font-size:13px">${s.t}</span>`:''}</div>
-   ${canEdit()?(()=>{const IG=[['edit','날짜 · DOB'],['rename','이름'],['sex','성별']].filter(([k])=>can(c,k)),ik=IG.map(x=>x[0]);
+   ${canEdit()?(()=>{const IG=[['edit','날짜 · DOB'],['rename','이름'],['relabel','cage 번호'],['sex','성별']].filter(([k])=>can(c,k)),ik=IG.map(x=>x[0]);
      return qaBar(AB.filter(x=>MAIN_A.includes(x[0])),[...AB.filter(x=>!MAIN_A.includes(x[0])&&x[0]!=='birthUndo'&&!ik.includes(x[0])),...(IG.length?[[IG[0][0],'정보 수정',3]]:[])],act,'data-a',IG)})()+'<div id="form"></div>':''}
    ${(()=>{const EV=evs.filter(e=>e.type!=='메모'),TL=[...old32(c.litter,EV).map(o=>({d:o.d,o32:1,o})),...ns.map(n=>({d:n.t||'',memo:1,n})),...EV.map(e=>({d:e.date+' '+(e.ts?.toDate?.().toTimeString().slice(0,5)||''),e}))].sort((a,b)=>(b.d||'0').localeCompare(a.d||'0'));
      return TL.length?`<h4 style="margin:12px 0 4px;font-size:13.5px">📝 기록</h4>${listAll(TL,(x,k)=>x.o32?`<li><span class="dt">${fd(x.o.d)}</span>${chipT(x.o.t)}<span class="tx">${esc(x.o.text)}</span></li>`:x.memo?`<li><span class="dt">${x.n.t?fd(x.n.t.slice(0,10)):''}</span>${chipT('메모')}<span class="tx">${esc(x.n.text)}${byS(x.n.by)}</span></li>`:`<li${evA(x.e)}${k===0&&x.e.date===todayS()?' style="background:var(--new);border-radius:6px;padding:2px 6px"':''}><span class="dt">${fd(x.e.date)}</span>${chipT(typeV(x.e))}<span class="tx">${esc(slim(evT(x.e)))}${byS(x.e.by)}</span></li>`)}`:''})()}
@@ -1391,15 +1412,22 @@ function actForm(c,a){
   if(a==='noBirth'){h='<div>출산 대기 해제 · 임신 안 됐으면 다시 Mating</div>';ok=async()=>{const D=pickD(c.wait,'Mating 시작일');if(!D)return;after(await commit(st=>{C(st,id).wait=null},[{cage:id,date:D,type:'출산 없음',text:''}]))}}
   if(a==='birth'){
     const no=nextNo(c.line),st0=c.mate?c.mate.start:c.wait;
-    h=`<div class="row">${num('fP','새끼')}<span>→ ${c.line} ${no}</span></div><label><input type="checkbox" id="fUnk"> 마릿수 미확인 (작아서 못 셈 · 숫자는 대략, 비워도 됨)</label>${c.mate?warnH(['아직 수컷이 같이 있음 · 출산 때 수컷이 식살할 수 있음']):''}
+    /* 날짜를 바꾸면 같은 날 litter가 있는지 다시 봄 → 있으면 '같은 번호로 묶기' 체크 (기본 켬) */
+    const dadOf=()=>{if(c.mate){const s=S.cages.find(x=>x.id===c.mate.from);if(s)return s.litter}return c.dad||null};
+    const tgt=()=>{const D=$('#fD')?$('#fD').value:todayS();return sameLit(S,{...c,dad:dadOf()},D)};
+    h=`<div class="row">${num('fP','새끼')}<span id="fTo">→ ${c.line} ${no}</span></div><label><input type="checkbox" id="fUnk"> 마릿수 미확인 (작아서 못 셈 · 숫자는 대략, 비워도 됨)</label>
+      <label id="fJw" hidden><input type="checkbox" id="fJ" checked> <span id="fJt"></span></label>${c.mate?warnH(['아직 수컷이 같이 있음 · 출산 때 수컷이 식살할 수 있음']):''}
       `;
+    setTimeout(()=>{const upd=()=>{const L=tgt(),j=L&&$('#fJ').checked;$('#fJw').hidden=!L;if(L)$('#fJt').textContent=`${L.key}와 같은 번호 (같은 날 · 같은 부모, 라벨 ${L.key.split(' ').pop()}-A, B…)`;$('#fTo').textContent=`→ ${j?L.key:`${c.line} ${no}`}`};
+      upd();$('#fJ').onchange=upd;if($('#fD'))$('#fD').addEventListener('change',upd)});
     ok=async()=>{const n=v('fP'),unk=$('#fUnk').checked;if(!n&&!unk){toast('새끼 수를 넣거나 마릿수 미확인 체크');return}const D=pickD(st0,'Mating 시작일');if(!D)return;
-      after(await commit(st=>{const c=C(st,id),no=nextNo(c.line,st);if(c.mate){const s=st.cages.find(x=>x.id===c.mate.from);if(s)c.dad=s.litter}
-        st.litters.push({key:`${c.line} ${no}`,line:c.line,no:String(no),dob:D,mom:c.litter,dad:c.dad||null,ended:false});
-        const fw=c.wait||(c.mate&&c.mate.start);c.pups={litter:`${c.line} ${no}`,n,born:D,...(unk?{unk:true}:{}),...(fw?{fromWait:fw}:{})};c.wait=null},[{cage:id,date:D,type:'출산',text:`${unk?(n?`약 ${n} (마릿수 미확인)`:'마릿수 미확인'):n} → ${c.line} ${no}`}]))};
+      const join=$('#fJw').hidden||$('#fJ').checked?undefined:false;let B;
+      after(await commit(st=>{const c=C(st,id);if(c.mate){const s=st.cages.find(x=>x.id===c.mate.from);if(s)c.dad=s.litter}
+        B=birthLit(st,c,D,join);
+        const fw=c.wait||(c.mate&&c.mate.start);c.pups={litter:B.key,n,born:D,...(unk?{unk:true}:{}),...(fw?{fromWait:fw}:{})};c.wait=null},[{cage:id,date:D,type:'출산',text:`${unk?(n?`약 ${n} (마릿수 미확인)`:'마릿수 미확인'):n} → ${(()=>{const c2={...c,dad:dadOf()},L=join===false?null:sameLit(S,c2,D);return L?L.key+' (같은 날 litter)':`${c.line} ${nextNo(c.line)}`})()}`}]))};
   }
   if(a==='birthUndo'){
-    const p=c.pups,fw=p.fromWait||c.wait||'',kept=S.cages.some(x=>x.litter===p.litter);
+    const p=c.pups,fw=p.fromWait||c.wait||'',share=S.cages.some(x=>x!==c&&x.pups&&x.pups.litter===p.litter),kept=!share&&S.cages.some(x=>x.litter===p.litter);
     h=`<div>${esc(p.litter)} 새끼 ${pupS(p)} (출산 ${fd(p.born)}) 지우고 ${c.mate?'Mating 중으로':'출산 대기로'} 되돌림</div>
       ${c.mate?'':`<label>Mating 시작일 <input type="date" id="fW" value="${fw}" max="${p.born<todayS()?p.born:todayS()}"></label>`}
       ${kept?warnH([`${p.litter}로 분리된 cage가 있어 litter는 지우지 않고 종료로 표시`]):''}
@@ -1437,24 +1465,28 @@ function actForm(c,a){
         x.purpose=nv.pur},[{cage:id,type:'정보 수정',text:ch.join(' · ')}]))};
   }
   if(a==='wean'){
-    const k=c.pups.litter;let rows=[{sx:'♂',n:0},{sx:'♀',n:0}];
-    const draw=()=>{const Ls=nextLetters(k,rows.length);
-      $('#wrows').innerHTML=rows.map((r,i)=>`<b>${k}-${Ls[i]}</b><select data-i="${i}" class="wsx" aria-label="성별" style="font-weight:700;color:${r.sx==='♂'?'var(--male)':'var(--female)'}"><option value="♂" ${r.sx==='♂'?'selected':''}>♂ 수컷</option><option value="♀" ${r.sx==='♀'?'selected':''}>♀ 암컷</option></select><input type="number" min="0" value="${r.n}" data-i="${i}" class="wn" aria-label="마리수">`).join('');
-      const upd=()=>{const s=rows.reduce((a,r)=>a+r.n,0);$('#wsum').textContent=c.pups.unk?`${s}마리 (출산 때 마릿수 미확인 · 분리하면 남은 새끼 없음으로)`:`${s} / ${c.pups.n}마리`+(s<c.pups.n?` · ${c.pups.n-s} 남음`:'')};
+    /* 줄마다 cage 번호 칸 (라벨에 적은 번호로 고칠 수 있음) · 성별은 꼭 고름 (기본값 없음) */
+    const k=c.pups.litter;let rows=[{sx:'',n:0,id:''},{sx:'',n:0,id:''}];
+    const sug=()=>{const own=rows.map(r=>r.n>0?r.id.trim():'x'),Ls=nextLetters(k,rows.length,S,own.filter(x=>x&&x!=='x'));let j=0;return rows.map(r=>r.n>0&&!r.id.trim()?`${k}-${Ls[j++]}`:'')};
+    const draw=()=>{const P=sug();
+      $('#wrows').innerHTML=rows.map((r,i)=>`<input data-i="${i}" class="wid" value="${esc(r.id)}" placeholder="${esc(P[i]||k+'-?')}" aria-label="cage 번호" style="width:7.5em"><select data-i="${i}" class="wsx" aria-label="성별" style="font-weight:700;color:${r.sx==='♂'?'var(--male)':r.sx==='♀'?'var(--female)':'inherit'}"><option value="" ${r.sx?'':'selected'} disabled>성별</option><option value="♂" ${r.sx==='♂'?'selected':''}>♂ 수컷</option><option value="♀" ${r.sx==='♀'?'selected':''}>♀ 암컷</option></select><input type="number" min="0" value="${r.n}" data-i="${i}" class="wn" aria-label="마리수">`).join('');
+      const upd=()=>{const s=rows.reduce((a,r)=>a+r.n,0),P=sug();$$('.wid').forEach(e=>e.placeholder=P[e.dataset.i]||k+'-?');$('#wsum').textContent=c.pups.unk?`${s}마리 (출산 때 마릿수 미확인 · 분리하면 남은 새끼 없음으로)`:`${s} / ${c.pups.n}마리`+(s<c.pups.n?` · ${c.pups.n-s} 남음`:'')};
       $$('.wsx').forEach(e=>e.onchange=()=>{rows[e.dataset.i].sx=e.value;draw()});
+      $$('.wid').forEach(e=>e.oninput=()=>{rows[e.dataset.i].id=e.value;upd()});
       $$('.wn').forEach(e=>e.oninput=()=>{rows[e.dataset.i].n=+e.value||0;upd()});upd()};
-    F.innerHTML=`<div class="frm"><div class="wr" id="wrows"></div><div class="row"><button class="btn" id="wAdd">+ cage</button><span id="wsum" class="dim"></span></div>${dateIn()}
+    F.innerHTML=`<div class="frm"><div class="dim">cage 번호는 라벨에 적은 대로 (비우면 회색 번호로)</div><div class="wr" id="wrows"></div><div class="row"><button class="btn" id="wAdd">+ cage</button><span id="wsum" class="dim"></span></div>${dateIn()}
       ${days(c.pups.born)<WEANL(c.line)[0]?warnH([`아직 D${days(c.pups.born)} · 4주 전`]):''}
       <label><input type="checkbox" id="fL"> LMO 관리대장 (김요한 교수님) 작성함</label><div class="row"><button class="btn pri" id="fOk">저장</button></div></div>`;
-    draw();$('#wAdd').onclick=()=>{rows.push({sx:'♀',n:0});draw()};
+    draw();$('#wAdd').onclick=()=>{rows.push({sx:'',n:0,id:''});draw()};
     $('#fOk').onclick=async()=>{const R=rows.filter(r=>r.n>0);if(!R.length)return;
+      if(R.some(r=>!r.sx)){$('#wsum').textContent='성별을 골라주세요';return}
       if(!c.pups.unk&&R.reduce((a,r)=>a+r.n,0)>c.pups.n){$('#wsum').textContent='새끼 수보다 많음';return}
-      const D=pickD(c.pups.born,'출산일');if(!D)return;
-      const Ls=nextLetters(k,rows.length),lmo=$('#fL').checked;
-      const text=rows.map((r,i)=>r.n?`${k}-${Ls[i]} ${r.sx}${r.n}`:'').filter(Boolean).join(' / ')+(lmo?' · LMO 작성 완료':'');
-      after(await commit(st=>{const c=C(st,id);const Ls=nextLetters(k,rows.length,st);
-        rows.forEach((r,i)=>{if(!r.n)return;st.cages.push({id:`${k}-${Ls[i]}`,line:c.line,litter:k,m:r.sx==='♂'?r.n:0,f:r.sx==='♀'?r.n:0,pups:null,mate:null,wait:null,dad:null,note:''})});
-        const left=c.pups.unk?0:c.pups.n-rows.reduce((a,r)=>a+r.n,0);c.pups=left>0?{...c.pups,n:left}:null;if(!c.pups&&/새끼/.test(c.note||''))c.note=''},[{cage:id,date:D,type:'새끼 암수 분리',text}]))};
+      let ids;try{ids=weanIds(S,k,R)}catch(e){$('#wsum').textContent=e.message;return}
+      const D=pickD(c.pups.born,'출산일');if(!D)return;const lmo=$('#fL').checked;
+      const text=R.map((r,i)=>`${ids[i]} ${r.sx}${r.n}`).join(' / ')+(lmo?' · LMO 작성 완료':'');
+      after(await commit(st=>{const c=C(st,id),ids=weanIds(st,k,R);
+        R.forEach((r,i)=>st.cages.push({id:ids[i],line:c.line,litter:k,m:r.sx==='♂'?r.n:0,f:r.sx==='♀'?r.n:0,pups:null,mate:null,wait:null,dad:null,note:''}));
+        const left=c.pups.unk?0:c.pups.n-R.reduce((a,r)=>a+r.n,0);c.pups=left>0?{...c.pups,n:left}:null;if(!c.pups&&/새끼/.test(c.note||''))c.note=''},[{cage:id,date:D,type:'새끼 암수 분리',text}]))};
     return;
   }
   if(a==='move'){
@@ -1488,6 +1520,15 @@ function actForm(c,a){
       after(await commit(st=>{const c=C(st,id);if(k==='L')c.note='';else c.notes=(c.notes||[]).filter((_,i)=>i!==+k)},[{cage:id,type:'메모 지움',text:n?n.text:''}]))}));
     ok=async()=>{const t=$('#fNote').value.trim();if(!t)return;const n={t:nowS(),by:ME.nick,text:t};
       after(await commit(st=>{const c=C(st,id);c.notes=[...(c.notes||[]),n]},[{cage:id,type:'메모',text:t}]))};
+  }
+  if(a==='relabel'){
+    /* 사이트 번호가 실제 라벨과 다를 때 (예: FAH 11-A → FAH 10-A). 같은 날 태어난 다른 litter로 옮기면 litter도 같이 */
+    const L0=lit(c.litter),ls=L0?S.litters.filter(l=>l.line===c.line&&l.dob===L0.dob&&l.key!==c.litter):[];
+    h=`<input id="fTo2" value="${esc(c.id)}" maxlength="20" style="flex:1" aria-label="새 cage 번호">${ls.length?`<label>litter <select id="fLit"><option value="">${esc(c.litter)} 그대로</option>${ls.map(l=>`<option value="${esc(l.key)}">${esc(l.key)} (같은 DOB)</option>`).join('')}</select></label>`:''}
+      <div class="dim">지난 기록은 그때 번호로 남음</div>`;
+    ok=async()=>{const to=$('#fTo2').value.trim(),li=$('#fLit')?$('#fLit').value:'';if(!to||to===c.id){toast('바뀐 번호 없음');return}
+      if(S.cages.some(x=>x.id===to)){toast(to+' 이미 있음');return}
+      const r=await commit(st=>{relabelCage(st,id,to,li||null)},[{cage:to,type:'cage 번호',text:`${id} → ${to}${li?' · litter '+li:''}`}]);if(r)openCage(to)};
   }
   if(a==='rename'){
     h=`<input id="fName" value="${esc(c.name||'')}" placeholder="예: YJ cage / Hepa1-6 1×10⁶ cells 주입" maxlength="30" style="flex:1">`;
@@ -1680,14 +1721,14 @@ function generalForm(i){
 function openLitter(key){
   CUR={k:'lit',id:key};
   const l=lit(key);if(!l)return;
-  const cs=S.cages.filter(c=>c.litter===key&&(total(c)>0||c.mate||c.wait)),host=S.cages.find(c=>c.pups&&c.pups.litter===key);
+  const cs=S.cages.filter(c=>c.litter===key&&(total(c)>0||c.mate||c.wait)),hosts=S.cages.filter(c=>c.pups&&c.pups.litter===key),host=hosts[0];
   const evs=EVENTS.filter(e=>!MATE_T.includes(e.type)&&!isMeta(e)&&!isHid(e)&&!isNonCage(e)&&(e.cage===key||S.cages.some(c=>c.litter===key&&c.id===e.cage))).slice(0,40);
   const lm=EVENTS.filter(e=>MATE_T.includes(e.type)&&e.type!=='수컷 빼기'&&S.cages.some(c=>c.litter===key&&c.id===e.cage)).map(e=>({date:e.date,text:`${e.cage} ${e.type} ${e.text}`,mt:e.type==='메이팅'}));
   const hist=[...lm,...(l.hist||[]).map((h,i)=>({...h,hi:i,old:1}))].sort((a,b)=>b.date.localeCompare(a.date));
   const HB=h=>canEdit()&&h.hi!=null?` class="tap" data-hi="${h.hi}"`:'',HL=hist.filter(h=>!(h.mt||/^메이팅/.test(h.text))),HM=hist.filter(h=>h.mt||/^메이팅/.test(h.text));
   $('#dT').textContent=key;
   $('#dB').innerHTML=`<div class="dim">${l.dob.slice(2).replace(/-/g,'.')} · D+${days(l.dob)} · Dam ${esc(l.mom)}${l.dad?' · Sire '+esc(l.dad):''}</div>${old32h(key)?`<div class="dim">${esc(old32h(key))}</div>`:''}
-   ${host?`<p>새끼 ${pupS(host.pups)}마리, 어미와 ${host.id}에 있음</p>`:''}
+   ${hosts.map(h=>`<p>새끼 ${pupS(h.pups)}마리, 어미와 ${h.id}에 있음</p>`).join('')}
    <div class="cards" style="margin:10px 0">${cs.map(c=>{const s=status(c);return `<button class="card ${c.line}${c.pups||c.mate||c.wait?' blue':''}"${cst(c)} data-c2="${esc(c.id)}"><span class="id">${cname(c)}</span>${s?`<span class="st${s.late?' late':''}">${s.s||s.t}</span>`:''}${mice(c)}</button>`}).join('')||(host?'':'<span class="dim">남은 cage 없음</span>')}</div>
    ${HL.length?`<h4 style="margin:10px 0 4px;font-size:13.5px">Birth Records</h4><ul class="tl">${HL.map(h=>`<li${HB(h)}><span class="dt">${fd(h.date)}</span> ${chipT('출산')} ${esc(slim(h.text).replace(/^출산\s*/,''))}</li>`).join('')}</ul>`:''}
    ${HM.length?`<h4 style="margin:10px 0 4px;font-size:13.5px">Mating Records</h4><ul class="tl">${HM.map(h=>`<li${HB(h)}><span class="dt">${fd(h.date)}</span> ${chipT('메이팅')} ${esc(slim(h.text).replace(/^(메이팅|Mating)\s*/,''))}</li>`).join('')}</ul>`:''}
@@ -1930,10 +1971,10 @@ function snapshot(){
 const OPS={
   mateEnd:(st,o)=>{const c=C(st,o.cage);if(!c.mate)throw new Error('Mating 중 아님');const s=C(st,c.mate.from),n=Math.min(c.mate.n,c.m);
     c.m-=n;s.m+=n;c.wait=c.mate.start;c.dad=s.litter;const t=`♂${n} → ${s.id}`;c.mate=null;return {type:'수컷 빼기',text:t}},
-  birth:(st,o)=>{const c=C(st,o.cage);if(!(o.n>0)&&!o.unk)throw new Error('n 또는 unk:true 필요');if(c.pups)throw new Error('이미 새끼 있음');const no=nextNo(c.line,st);
+  birth:(st,o)=>{const c=C(st,o.cage);if(!(o.n>0)&&!o.unk)throw new Error('n 또는 unk:true 필요');if(c.pups)throw new Error('이미 새끼 있음');
     if(c.mate){const s=st.cages.find(x=>x.id===c.mate.from);if(s)c.dad=s.litter}
-    st.litters.push({key:`${c.line} ${no}`,line:c.line,no:String(no),dob:o.date,mom:c.litter,dad:c.dad||null,ended:false});
-    const fw=c.wait||(c.mate&&c.mate.start);c.pups={litter:`${c.line} ${no}`,n:o.n||0,born:o.date,...(o.unk?{unk:true}:{}),...(fw?{fromWait:fw}:{})};c.wait=null;return {type:'출산',text:`${o.unk?(o.n?`약 ${o.n} (마릿수 미확인)`:'마릿수 미확인'):o.n} → ${c.line} ${no}${o.text?' · '+o.text:''}`}},
+    const B=birthLit(st,c,o.date,o.join);
+    const fw=c.wait||(c.mate&&c.mate.start);c.pups={litter:B.key,n:o.n||0,born:o.date,...(o.unk?{unk:true}:{}),...(fw?{fromWait:fw}:{})};c.wait=null;return {type:'출산',text:`${o.unk?(o.n?`약 ${o.n} (마릿수 미확인)`:'마릿수 미확인'):o.n} → ${B.key}${B.joined?' (같은 날 litter)':''}${o.text?' · '+o.text:''}`}},
   birthUndo:(st,o)=>{const c=C(st,o.cage);if(c.pups&&o.date<c.pups.born)throw new Error(`date가 출산일 ${fd(c.pups.born)}보다 앞`);const r=undoBirth(st,c,o.wait);return {...r,text:r.text+(o.text?' · '+o.text:'')}},
   noBirth:(st,o)=>{const c=C(st,o.cage);c.wait=null;return {type:'출산 없음',text:o.text||''}},
   ntCard:(st,o)=>{const c=C(st,o.cage);if(!c.pups)throw new Error('새끼 없음');if(o.date<c.pups.born)throw new Error(`date가 출산일 ${fd(c.pups.born)}보다 앞`);c.pups.card=o.date;return {type:'케이지 교체 금지 카드',text:`~${md(addD(c.pups.born,NO_TOUCH))}`}},
@@ -1960,10 +2001,12 @@ const OPS={
     if(c.note&&c.note.includes(m)){gone.push(c.note);c.note=''}
     c.notes=(c.notes||[]).filter(n=>{if(String(n.text||'').includes(m)){gone.push(n.text);return false}return true});
     if(!gone.length)throw new Error(`'${m}' 들어간 메모 없음`);return {type:'메모 지움',text:gone.join(' / ')+(o.why?' · '+o.why:'')}},
+  /* rows:[{sx:'♂',n:5,id:'FAH 10-B'}] · id 없으면 litter-A, B… 순서, 있으면 라벨에 적은 번호 그대로 */
   wean:(st,o)=>{const c=C(st,o.cage);if(!c.pups)throw new Error('새끼 없음');const k=c.pups.litter,R=(o.rows||[]).filter(r=>r.n>0),s=R.reduce((a,r)=>a+r.n,0);
-    if(!s||(!c.pups.unk&&s>c.pups.n))throw new Error('분리 마리수 확인');const Ls=nextLetters(k,R.length,st);
-    R.forEach((r,i)=>st.cages.push({id:`${k}-${Ls[i]}`,line:c.line,litter:k,m:r.sx==='♂'?r.n:0,f:r.sx==='♀'?r.n:0,pups:null,mate:null,wait:null,dad:null,note:''}));
-    const left=c.pups.unk?0:c.pups.n-s;c.pups=left>0?{...c.pups,n:left}:null;return {type:'새끼 암수 분리',text:R.map((r,i)=>`${k}-${Ls[i]} ${r.sx}${r.n}`).join(' / ')+(o.text?' · '+o.text:'')}},
+    if(!s||(!c.pups.unk&&s>c.pups.n))throw new Error('분리 마리수 확인');const ids=weanIds(st,k,R);
+    R.forEach((r,i)=>st.cages.push({id:ids[i],line:c.line,litter:k,m:r.sx==='♂'?r.n:0,f:r.sx==='♀'?r.n:0,pups:null,mate:null,wait:null,dad:null,note:''}));
+    const left=c.pups.unk?0:c.pups.n-s;c.pups=left>0?{...c.pups,n:left}:null;return {type:'새끼 암수 분리',text:R.map((r,i)=>`${ids[i]} ${r.sx}${r.n}`).join(' / ')+(o.text?' · '+o.text:'')}},
+  relabel:(st,o)=>{const from=o.cage;relabelCage(st,from,o.to,o.litter);return {cage:String(o.to).trim(),type:'cage 번호',text:`${from} → ${String(o.to).trim()}${o.litter?' · litter '+o.litter:''}${o.text?' · '+o.text:''}`}},
   move:(st,o)=>{const c=C(st,o.cage),m=Math.min(o.m||0,c.m),f=Math.min(o.f||0,c.f);if(!m&&!f)throw new Error('마리수 0');let T;
     if(!o.to||o.to==='new'){T={id:`${c.litter}-${nextLetters(c.litter,1,st)[0]}`,line:c.line,litter:c.litter,m:0,f:0,pups:null,mate:null,wait:null,dad:null,note:''};st.cages.push(T)}else T=C(st,o.to);
     c.m-=m;c.f-=f;T.m+=m;T.f+=f;fixMate(c);return {type:!o.to||o.to==='new'?'새 cage':'이동',text:`♂${m} ♀${f} → ${T.id}${o.text?' · '+o.text:''}`}},
@@ -2257,7 +2300,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261210071644';
+let NEWV=0;const VER='20261214125406';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
