@@ -44,7 +44,7 @@ description: 유진이 동물실에서 한 작업(물 교체, Mating 종료(수�
 | op | 필드 | 하는 일 |
 |---|---|---|
 | `mateEnd` | cage, date | Mating 종료: 수컷을 원래 cage(mate.from)로 돌려보내고 출산 대기로. 화면·기록·엑셀·카톡에는 'Mating 종료'로 보이고, 저장 타입은 예전대로 '수컷 빼기' |
-| `birth` | cage, date, n?, unk?, text? | 새 litter 만들고 새끼 n. 작아서 못 셌으면 `"unk":true` (n은 대략, 생략 가능) |
+| `birth` | cage, date, n?, unk?, join?, text? | 새끼 n. 같은 날·같은 엄마 litter·같은 아빠 litter가 이미 있으면 그 번호로 묶음 (랩 라벨 10-A, 10-B, 10-C처럼). 따로 번호를 주려면 `"join":false`, 특정 litter로 묶으려면 `"join":"FAH 10"`. 작아서 못 셌으면 `"unk":true` |
 | `birthUndo` | cage, date, wait?, text? | 출산 취소: 새끼(c.pups) 지우고 그 litter 삭제(분리된 cage 있으면 종료), 출산 대기로 되돌림. 대기 기준일은 출산 때 저장한 `fromWait`, 예전 기록(fromWait 없음)이면 `wait`(Mating 시작일) 필수 |
 | `noBirth` | cage, date | 출산 대기 해제 |
 | `ntCard` | cage, date | 출산 cage 라벨에 '케이지 교체 금지' 카드 걸었음 (`pups.card`) |
@@ -53,7 +53,8 @@ description: 유진이 동물실에서 한 작업(물 교체, Mating 종료(수�
 | `ntbc` | date, scope (`"전체"` 또는 `"4마리↑"`), by?, text? | NTBC 교체: ntbcLog에 {date, scope, by} 추가 + NTBC 기록. by 생략하면 그 날짜 당번 2명 (예: `"유진·재혁"`) |
 | `census` | cage, m?, f?, pups?, text?, date? | 실제 센 마리수로 맞춤 (실사). pups를 넣으면 `pups.cnt`에 그 날짜가 남아 '새끼 다시 세기' 할 일이 사라짐 |
 | `death` / `euth` / `exp` | cage, m?, f?, pups?, text, date | 빼기 (폐사(저장 타입 사망) / 안락사 / 실험) |
-| `wean` | cage, date, rows:[{sx:"♂",n},{sx:"♀",n}] | 새끼 암수 분리 → 새 cage |
+| `wean` | cage, date, rows:[{sx:"♂",n,id?},{sx:"♀",n,id?}] | 새끼 암수 분리 → 새 cage. sx 필수. `id`에 라벨 번호(예: "FAH 10-C")를 넣으면 그대로, 없으면 litter-A, B… |
+| `relabel` | cage, to, litter?, text? | cage 번호 바꾸기 (사이트 번호가 라벨과 다를 때). 다른 cage Mating 출처·당번 메모도 같이 바뀜, 지난 기록은 옛 번호로 남음 |
 | `move` | cage, m?, f?, to ("new" 또는 cage id) | 이동 · 새 cage |
 | `sex` | cage, mf? (♂→♀ 수), fm? (♀→♂ 수) | 성별 수정 |
 | `memo` | cage, text | 메모 추가 |
