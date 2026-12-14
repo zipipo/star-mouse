@@ -588,11 +588,21 @@ function relabelCage(st,from,to,litter){
   (st.dutyNotes||[]).forEach(n=>{if(n.cage===from)n.cage=to});
   ['snooze','snoozeTo'].forEach(f=>{if(!st[f])return;const z={};Object.entries(st[f]).forEach(([k,v])=>z[k.split(':'+from+':').join(':'+to+':')]=v);st[f]=z});
   c.id=to;return c}
-/* 분리 새 cage 번호: 성별 꼭 고름, 입력한 번호는 그대로, 빈 칸은 litter-A, B… (빈 줄은 글자 안 씀) */
+/* 분리 cage 번호: 성별 꼭 고름, 입력한 번호는 그대로, 빈 칸은 litter-A, B… (빈 줄은 글자 안 씀).
+   이미 있는 같은 litter 형제 cage 번호를 넣으면 거기로 합사 (같은 성별만, Mating·출산 대기·새끼 있는 cage는 안 됨) */
+const sibOk=(x,k,sx)=>x.litter===k&&!x.mate&&!x.wait&&!x.pups&&(sx==='♂'?!x.f:!x.m);
+const sibs=(st,k)=>st.cages.filter(x=>x.litter===k&&!x.mate&&!x.wait&&!x.pups&&(x.m>0)!==(x.f>0));
 function weanIds(st,k,R){if(R.some(r=>r.sx!=='♂'&&r.sx!=='♀'))throw new Error('성별 고르기');
   const own=R.map(r=>String(r.id||'').trim()),Ls=nextLetters(k,own.filter(x=>!x).length,st,own.filter(Boolean));let j=0;
-  const ids=own.map(x=>x||`${k}-${Ls[j++]}`);
-  ids.forEach((id,i)=>{if(st.cages.some(x=>x.id===id))throw new Error(id+' 이미 있음');if(ids.indexOf(id)!==i)throw new Error(id+' 두 번')});return ids}
+  const ids=own.map(x=>x||`${k}-${Ls[j++]}`),into=ids.map(()=>false);
+  ids.forEach((id,i)=>{if(ids.indexOf(id)!==i)throw new Error(id+' 두 번');const x=st.cages.find(c=>c.id===id);if(!x)return;
+    if(x.litter!==k)throw new Error(`${id} 다른 litter라 합사 안 됨`);if(x.mate||x.wait||x.pups)throw new Error(`${id} Mating·출산 cage라 합사 안 됨`);
+    if(!sibOk(x,k,R[i].sx))throw new Error(`${id} 성별 달라 합사 안 됨`);into[i]=true});
+  return Object.assign(ids,{into})}
+/* 분리 저장: 새 cage 만들거나 형제 cage에 더함 */
+function weanPut(st,c,k,R,ids){R.forEach((r,i)=>{const m=r.sx==='♂'?r.n:0,f=r.sx==='♀'?r.n:0;
+  if(ids.into[i]){const x=C(st,ids[i]);x.m+=m;x.f+=f}else st.cages.push({id:ids[i],line:c.line,litter:k,m,f,pups:null,mate:null,wait:null,dad:null,note:''})})}
+const weanTxt=(R,ids)=>R.map((r,i)=>`${ids[i]} ${r.sx}${r.n}${ids.into[i]?' (합사)':''}`).join(' / ');
 
 function status(c){
   if(c.pups){const p=days(c.pups.born),[a,b]=WEANL(c.line);const sm=smallAt(c);return{t:p>=b?`D${p} 케이지 분리 확인 · 크기 보고 분리, 작으면 더 두기${sm?` (작음 ${md(sm)})`:''}`:p>=a?`D${p} 케이지 분리 확인 · 크기 보고 분리 (5주령 ${md(addD(c.pups.born,b))})`:p<NO_TOUCH?(c.pups.chg?`D${p} · ${md(addD(c.pups.born,a))}부터 케이지 분리 확인`:`D${p} · 케이지 교체 금지 ~${md(addD(c.pups.born,NO_TOUCH))}`):`D${p} · ${md(addD(c.pups.born,a))}부터 케이지 분리 확인`,late:p>b,
@@ -1469,12 +1479,14 @@ function actForm(c,a){
     const k=c.pups.litter;let rows=[{sx:'',n:0,id:''},{sx:'',n:0,id:''}];
     const sug=()=>{const own=rows.map(r=>r.n>0?r.id.trim():'x'),Ls=nextLetters(k,rows.length,S,own.filter(x=>x&&x!=='x'));let j=0;return rows.map(r=>r.n>0&&!r.id.trim()?`${k}-${Ls[j++]}`:'')};
     const draw=()=>{const P=sug();
-      $('#wrows').innerHTML=rows.map((r,i)=>`<input data-i="${i}" class="wid" value="${esc(r.id)}" placeholder="${esc(P[i]||k+'-?')}" aria-label="cage 번호" style="width:7.5em"><select data-i="${i}" class="wsx" aria-label="성별" style="font-weight:700;color:${r.sx==='♂'?'var(--male)':r.sx==='♀'?'var(--female)':'inherit'}"><option value="" ${r.sx?'':'selected'} disabled>성별</option><option value="♂" ${r.sx==='♂'?'selected':''}>♂ 수컷</option><option value="♀" ${r.sx==='♀'?'selected':''}>♀ 암컷</option></select><input type="number" min="0" value="${r.n}" data-i="${i}" class="wn" aria-label="마리수">`).join('');
-      const upd=()=>{const s=rows.reduce((a,r)=>a+r.n,0),P=sug();$$('.wid').forEach(e=>e.placeholder=P[e.dataset.i]||k+'-?');$('#wsum').textContent=c.pups.unk?`${s}마리 (출산 때 마릿수 미확인 · 분리하면 남은 새끼 없음으로)`:`${s} / ${c.pups.n}마리`+(s<c.pups.n?` · ${c.pups.n-s} 남음`:'')};
+      $('#wrows').innerHTML=`<datalist id="wsib">${sibs(S,k).map(x=>`<option value="${esc(x.id)}">${x.m?'♂ 수컷 '+x.m:'♀ 암컷 '+x.f} · 합사</option>`).join('')}</datalist>`+rows.map((r,i)=>`<input data-i="${i}" class="wid" list="wsib" value="${esc(r.id)}" placeholder="${esc(P[i]||k+'-?')}" aria-label="cage 번호" style="width:7.5em"><select data-i="${i}" class="wsx" aria-label="성별" style="font-weight:700;color:${r.sx==='♂'?'var(--male)':r.sx==='♀'?'var(--female)':'inherit'}"><option value="" ${r.sx?'':'selected'} disabled>성별</option><option value="♂" ${r.sx==='♂'?'selected':''}>♂ 수컷</option><option value="♀" ${r.sx==='♀'?'selected':''}>♀ 암컷</option></select><input type="number" min="0" value="${r.n}" data-i="${i}" class="wn" aria-label="마리수">`).join('');
+      const upd=()=>{const s=rows.reduce((a,r)=>a+r.n,0),P=sug();$$('.wid').forEach(e=>e.placeholder=P[e.dataset.i]||k+'-?');
+        const hs=[...new Set(rows.filter(r=>r.n>0&&r.id.trim()&&S.cages.some(x=>x.id===r.id.trim())).map(r=>r.id.trim()))];
+        $('#wsum').textContent=(c.pups.unk?`${s}마리 (출산 때 마릿수 미확인 · 분리하면 남은 새끼 없음으로)`:`${s} / ${c.pups.n}마리`+(s<c.pups.n?` · ${c.pups.n-s} 남음`:''))+(hs.length?` · ${hs.join(', ')}에 합사`:'')};
       $$('.wsx').forEach(e=>e.onchange=()=>{rows[e.dataset.i].sx=e.value;draw()});
       $$('.wid').forEach(e=>e.oninput=()=>{rows[e.dataset.i].id=e.value;upd()});
       $$('.wn').forEach(e=>e.oninput=()=>{rows[e.dataset.i].n=+e.value||0;upd()});upd()};
-    F.innerHTML=`<div class="frm"><div class="dim">cage 번호는 라벨에 적은 대로 (비우면 회색 번호로)</div><div class="wr" id="wrows"></div><div class="row"><button class="btn" id="wAdd">+ cage</button><span id="wsum" class="dim"></span></div>${dateIn()}
+    F.innerHTML=`<div class="frm"><div class="dim">cage 번호는 라벨에 적은 대로 (비우면 회색 번호로, 형제 cage 번호를 넣으면 합사)</div><div class="wr" id="wrows"></div><div class="row"><button class="btn" id="wAdd">+ cage</button><span id="wsum" class="dim"></span></div>${dateIn()}
       ${days(c.pups.born)<WEANL(c.line)[0]?warnH([`아직 D${days(c.pups.born)} · 4주 전`]):''}
       <label><input type="checkbox" id="fL"> LMO 관리대장 (김요한 교수님) 작성함</label><div class="row"><button class="btn pri" id="fOk">저장</button></div></div>`;
     draw();$('#wAdd').onclick=()=>{rows.push({sx:'',n:0,id:''});draw()};
@@ -1483,9 +1495,8 @@ function actForm(c,a){
       if(!c.pups.unk&&R.reduce((a,r)=>a+r.n,0)>c.pups.n){$('#wsum').textContent='새끼 수보다 많음';return}
       let ids;try{ids=weanIds(S,k,R)}catch(e){$('#wsum').textContent=e.message;return}
       const D=pickD(c.pups.born,'출산일');if(!D)return;const lmo=$('#fL').checked;
-      const text=R.map((r,i)=>`${ids[i]} ${r.sx}${r.n}`).join(' / ')+(lmo?' · LMO 작성 완료':'');
-      after(await commit(st=>{const c=C(st,id),ids=weanIds(st,k,R);
-        R.forEach((r,i)=>st.cages.push({id:ids[i],line:c.line,litter:k,m:r.sx==='♂'?r.n:0,f:r.sx==='♀'?r.n:0,pups:null,mate:null,wait:null,dad:null,note:''}));
+      const text=weanTxt(R,ids)+(lmo?' · LMO 작성 완료':'');
+      after(await commit(st=>{const c=C(st,id),ids=weanIds(st,k,R);weanPut(st,c,k,R,ids);
         const left=c.pups.unk?0:c.pups.n-R.reduce((a,r)=>a+r.n,0);c.pups=left>0?{...c.pups,n:left}:null;if(!c.pups&&/새끼/.test(c.note||''))c.note=''},[{cage:id,date:D,type:'새끼 암수 분리',text}]))};
     return;
   }
@@ -2003,9 +2014,8 @@ const OPS={
     if(!gone.length)throw new Error(`'${m}' 들어간 메모 없음`);return {type:'메모 지움',text:gone.join(' / ')+(o.why?' · '+o.why:'')}},
   /* rows:[{sx:'♂',n:5,id:'FAH 10-B'}] · id 없으면 litter-A, B… 순서, 있으면 라벨에 적은 번호 그대로 */
   wean:(st,o)=>{const c=C(st,o.cage);if(!c.pups)throw new Error('새끼 없음');const k=c.pups.litter,R=(o.rows||[]).filter(r=>r.n>0),s=R.reduce((a,r)=>a+r.n,0);
-    if(!s||(!c.pups.unk&&s>c.pups.n))throw new Error('분리 마리수 확인');const ids=weanIds(st,k,R);
-    R.forEach((r,i)=>st.cages.push({id:ids[i],line:c.line,litter:k,m:r.sx==='♂'?r.n:0,f:r.sx==='♀'?r.n:0,pups:null,mate:null,wait:null,dad:null,note:''}));
-    const left=c.pups.unk?0:c.pups.n-s;c.pups=left>0?{...c.pups,n:left}:null;return {type:'새끼 암수 분리',text:R.map((r,i)=>`${ids[i]} ${r.sx}${r.n}`).join(' / ')+(o.text?' · '+o.text:'')}},
+    if(!s||(!c.pups.unk&&s>c.pups.n))throw new Error('분리 마리수 확인');const ids=weanIds(st,k,R);weanPut(st,c,k,R,ids);
+    const left=c.pups.unk?0:c.pups.n-s;c.pups=left>0?{...c.pups,n:left}:null;return {type:'새끼 암수 분리',text:weanTxt(R,ids)+(o.text?' · '+o.text:'')}},
   relabel:(st,o)=>{const from=o.cage;relabelCage(st,from,o.to,o.litter);return {cage:String(o.to).trim(),type:'cage 번호',text:`${from} → ${String(o.to).trim()}${o.litter?' · litter '+o.litter:''}${o.text?' · '+o.text:''}`}},
   move:(st,o)=>{const c=C(st,o.cage),m=Math.min(o.m||0,c.m),f=Math.min(o.f||0,c.f);if(!m&&!f)throw new Error('마리수 0');let T;
     if(!o.to||o.to==='new'){T={id:`${c.litter}-${nextLetters(c.litter,1,st)[0]}`,line:c.line,litter:c.litter,m:0,f:0,pups:null,mate:null,wait:null,dad:null,note:''};st.cages.push(T)}else T=C(st,o.to);
@@ -2300,7 +2310,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261214125406';
+let NEWV=0;const VER='20261214131440';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});

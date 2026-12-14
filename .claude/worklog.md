@@ -400,3 +400,10 @@
 - 계통도·litter 창: 출산 cage 둘인 litter 표시 (새끼 합, 어미 cage 둘 다).
 - 확인: 데모 390px Playwright. 같은 날 출산 2개 → 같은 번호, join:false → 새 번호, 분리 번호 입력·이어지는 글자, 성별 안 고르면 막힘, relabel 중복 막힘, 출산 취소 시 litter 유지, 콘솔 에러 없음.
 - 남은 것: FRG 12·13(둘 다 09-24)도 같은 이유로 엑셀 번호와 밀려 있음. 합칠지 유진 결정.
+
+## 2026-12-14 분리할 때 형제 cage로 바로 합사
+- 분리 창 cage 번호 칸에 같은 litter 형제 cage 목록(datalist, 「♀ 암컷 3 · 합사」). 이미 있는 번호를 넣으면 새 cage 대신 그 cage에 더함, 창 아래 「FAH 10-A에 합사」 표시.
+- 조건: 같은 litter, 같은 성별만 있는 cage, Mating·출산 대기·새끼 없음. 다르면 「성별 달라 합사 안 됨」 같은 이유로 막음.
+- 기록 한 줄: 「FAH 10-A ♀1 (합사)」. `weanIds`가 into 표시, `weanPut`, `weanTxt`로 화면과 op 같이 씀. op `wean` rows id에 기존 cage 번호 가능.
+- 일부만 분리하고 나머지 남기기는 원래 됨 (마릿수 미확인 cage는 남은 새끼 없음으로 처리).
+- 확인: 데모 390px Playwright. 합사 저장, 성별 다름·다른 litter 막힘, datalist와 안내 문구, 콘솔 에러 없음.
