@@ -53,7 +53,7 @@ description: 유진이 동물실에서 한 작업(물 교체, Mating 종료(수�
 | `ntbc` | date, scope (`"전체"` 또는 `"4마리↑"`), by?, text? | NTBC 교체: ntbcLog에 {date, scope, by} 추가 + NTBC 기록. by 생략하면 그 날짜 당번 2명 (예: `"유진·재혁"`) |
 | `census` | cage, m?, f?, pups?, text?, date? | 실제 센 마리수로 맞춤 (실사). pups를 넣으면 `pups.cnt`에 그 날짜가 남아 '새끼 다시 세기' 할 일이 사라짐 |
 | `death` / `euth` / `exp` | cage, m?, f?, pups?, text, date | 빼기 (폐사(저장 타입 사망) / 안락사 / 실험) |
-| `wean` | cage, date, rows:[{sx:"♂",n,id?},{sx:"♀",n,id?}] | 새끼 암수 분리 → 새 cage. sx 필수. `id`에 라벨 번호(예: "FAH 10-C")를 넣으면 그대로, 없으면 litter-A, B… |
+| `wean` | cage, date, rows:[{sx:"♂",n,id?},{sx:"♀",n,id?}] | 새끼 암수 분리 → 새 cage. sx 필수. `id`에 라벨 번호(예: "FAH 10-C")를 넣으면 그대로, 없으면 litter-A, B…. `id`가 이미 있는 같은 litter·같은 성별 형제 cage면 거기로 합사 (Mating·출산 cage 안 됨) |
 | `relabel` | cage, to, litter?, text? | cage 번호 바꾸기 (사이트 번호가 라벨과 다를 때). 다른 cage Mating 출처·당번 메모도 같이 바뀜, 지난 기록은 옛 번호로 남음 |
 | `move` | cage, m?, f?, to ("new" 또는 cage id) | 이동 · 새 cage |
 | `sex` | cage, mf? (♂→♀ 수), fm? (♀→♂ 수) | 성별 수정 |
