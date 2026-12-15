@@ -64,6 +64,7 @@ description: 유진이 동물실에서 한 작업(물 교체, Mating 종료(수�
 | `purge` | ids:[기록 id…] | 관리자만, 붙여넣기로만 (기록 탭엔 버튼 없음). 유진이 고른 것만. 고른 기록을 지우고 `기록 정리 · N건` 한 줄만 남김 (지운 기록은 백업 `날짜-정리-시각`에). 되돌림 기록과 그 원래 기록은 같이 넣기 |
 | `editEvent` | id, date?/cage?/type?/text?, why | 기록 고침 |
 | `weight` | cage (일반 cage no), date, w | 일반 cage 체중. `w`는 개체별 객체 `{"♂①":26.4,"♂②":28.5}` 또는 cage 안 순서대로 적은 배열 `[26.4,28.5,24.2]`. 객체 키는 `♂①` 꼴, `m1` 꼴, 번호 하나, 개체 표시 글자 일부 다 됨. 같은 날짜 줄이 이미 있으면 거기에 덮어씀 |
+| `genOut` | cage (일반 cage no), date, type (`"실험"`·`"사망"`·`"안락사"`), who?, text? | 일반 cage 개체 빼기. `who`는 `["♂①","♂②"]` 또는 개체 표시 글자 일부, 비우면 cage 전체. 마리수가 0이 되면 목록에서 내려감. 실험하면 체중과 같이 바로 넣을 것 |
 | `log` | cage, type, text, date | 상태는 그대로, 기록만 남김 |
 | `dutyNote` | text, due?, cage? | 이번 당번 메모 추가 (due가 오늘이거나 지나면 오늘 할 일에 뜸). cage는 snapshot에 있는 id만 |
 | `dutyNoteDone` | match | 체크 안 된 당번 메모 중 match 글자가 들어간 것 하나를 체크. 둘 이상 맞으면 ✗ → match를 길게 |
