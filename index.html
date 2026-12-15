@@ -545,6 +545,8 @@ const canEdit=()=>ME&&['editor','admin'].includes(ME.role);
 const isAdmin=()=>ME&&ME.role==='admin';
 const lit=(k,st=S)=>st.litters.find(l=>l.key===k);
 const C=(st,id)=>{const c=st.cages.find(x=>x.id===id);if(!c)throw new Error(id+' 없음');return c};
+/* 일반 cage: no로 찾음 ('일반 1120-1'처럼 앞에 일반이 붙어 있어도 받음) */
+const GC=(st,no)=>{const n=String(no||'').replace(/^일반\s*/,'').trim();const g=(st.general||[]).find(x=>String(x.no||'').trim()===n);if(!g)throw new Error('일반 cage '+(n||'?')+' 없음');return g};
 const total=c=>c.m+c.f+(c.pups?c.pups.n:0);
 /* 새끼 마릿수 미확인(작아서 못 셈)이면 '?' 또는 '약 5?' */
 const pupS=p=>p?(p.unk?(p.n?`약 ${p.n}?`:'?'):String(p.n)):'';
@@ -1972,7 +1974,8 @@ function snapshot(){
       if(c.name)o.name=c.name;if(c.pups)o.pups=c.pups;if(c.mate)o.mate=c.mate;if(c.wait)o.wait=c.wait;if(c.dad)o.dad=c.dad;
       const t=indS(c);if(t)o.ind=t;const ns=lastN(c);if(ns.length)o.notes=ns;return o}),
     litters:S.litters.map(l=>[l.key,l.dob,l.mom||'',l.dad||'',l.ended?'종료':'']),
-    general:(S.general||[]).map(g=>({no:g.no,owner:g.owner,strain:g.strain,dob:g.dob,m:+g.m||0,f:+g.f||0})),
+    general:(S.general||[]).map(g=>{const o={no:g.no,owner:g.owner,strain:g.strain,dob:g.dob,m:+g.m||0,f:+g.f||0};
+      const t=indS(gC(g));if(t)o.ind=t;const W=g.wt||[];if(W.length)o.wt=W[W.length-1].date;return o}),
     handovers:HOS().map(x=>({id:x.id,week:x.week||'',from:x.from||'',to:x.to||'',by:x.by||'',read:!!x.read,text:String(x.text||'').slice(0,80)})),
     dutyNotes:NOTES().filter(x=>!x.done||x.week===curW().week).map(x=>({id:x.id,text:x.text,due:x.due||'',cage:x.cage||'',done:!!x.done,by:x.by||'',week:x.week})),
     duty:{now:curW(),next:nextW()},
@@ -2025,6 +2028,25 @@ const OPS={
     return {type:'성별 수정',text:[y.text,`${a} → ♂${c.m}♀${c.f}`,o.text].filter(Boolean).join(' · ')}},
   litter:(st,o)=>{const l=lit(o.litter,st);if(!l)throw new Error(o.litter+' 없음');const ch=[];['dob','mom','dad'].forEach(k=>{if(o[k]!==undefined&&o[k]!==l[k]){ch.push(`${k} ${l[k]||'-'} → ${o[k]||'-'}`);l[k]=o[k]}});
     if(o.ended!==undefined&&!!o.ended!==!!l.ended){ch.push(o.ended?'종료':'종료 해제');l.ended=!!o.ended}return {cage:o.litter,type:'정보 수정',text:ch.join(' · ')||'바뀐 것 없음'}},
+  /* 일반 cage 체중. w는 개체별 객체 {"♂①":26.4,"cut X":17.5} 또는 cage 안 순서대로 적은 배열 [17.5,26.4,25.3].
+     객체 키는 ♂① 같은 표기, m1 꼴, 번호 하나, 개체 표시 글자 일부 다 됨. 같은 날짜가 이미 있으면 그 줄에 덮어씀 */
+  weight:(st,o)=>{const g=GC(st,o.cage),c=gC(g);
+    const rows=['m','f'].flatMap(sx=>inds(c,sx).map(x=>({key:sx+x.no,nm:nmI(sx,x.no),lab:labI(x)})));
+    if(!rows.length)throw new Error('빈 cage');
+    const r={},put=(row,v)=>{const w=+v;if(!(w>0))throw new Error(`${row.nm} 체중 값 확인: ${v}`);r[row.key]={w}};
+    const find=k=>{const t=String(k).trim();
+      let x=rows.find(y=>y.nm===t)||rows.find(y=>y.key===t.toLowerCase())||rows.find(y=>y.nm.slice(1)===t)||rows.find(y=>y.key.slice(1)===t);
+      if(x)return x;const L=rows.filter(y=>y.lab&&y.lab.includes(t));
+      if(L.length===1)return L[0];if(L.length>1)throw new Error(`'${t}'에 맞는 개체가 ${L.length}마리 · ♂① 꼴로`);throw new Error(`'${t}' 개체 못 찾음`)};
+    if(Array.isArray(o.w)){if(o.w.length!==rows.length)throw new Error(`개체 ${rows.length}마리인데 값 ${o.w.length}개`);
+      o.w.forEach((v,i)=>{if(v!=null&&v!=='')put(rows[i],v)})}
+    else if(o.w&&typeof o.w==='object')Object.keys(o.w).forEach(k=>put(find(k),o.w[k]));
+    else throw new Error('w 필요 (객체 또는 배열)');
+    if(!Object.keys(r).length)throw new Error('넣을 체중 없음');
+    const W=(g.wt||[]).map(y=>({...y,r:{...y.r}})),ex=W.find(y=>y.date===o.date);
+    if(ex){Object.keys(r).forEach(k=>ex.r[k]={...(ex.r[k]||{}),...r[k]});ex.by=ME.nick}else W.push({date:o.date,by:ME.nick,r});
+    g.wt=W.sort((p,q)=>p.date.localeCompare(q.date));
+    return {cage:gTag(g),type:'체중',text:rows.filter(x=>r[x.key]).map(x=>`${x.nm} ${r[x.key].w}g`).join(' · ')}},
   log:(st,o)=>({type:o.type||'기록',text:o.text||''}),
   dutyNote:(st,o)=>{const n=noteAdd(st,{text:o.text,due:o.due,cage:o.cage});return {cage:n.cage||'당번',type:'당번 메모',text:noteS(n)}},
   dutyNoteDone:(st,o)=>{const m=String(o.match||'').trim();if(!m)throw new Error('match 필요');const L=NOTES(st).filter(x=>!x.done&&x.text.includes(m));
@@ -2310,7 +2332,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261214131440';
+let NEWV=0;const VER='20261215183151';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
