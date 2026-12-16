@@ -436,3 +436,5 @@
 - 접힌 '▸ Birth · Mating 이력'과 litter 창의 Birth Records · Mating Records 제목 없앰. 기록 한 목록에 출산 · Mating · 출산 없음 · 출산 취소 줄이 날짜순으로 같이 나옴. 누르면 예전처럼 기록 수정 · 이력 수정.
 - Mating 줄은 시작일에 한 줄, 글 앞에 '~11/16' 또는 '~12/28 예정'. Mating 종료는 그 안에 있어 따로 줄 안 만듦. 수컷만 있는 cage는 예전처럼 Mating만.
 - 확인: 데모 390px Playwright, 모든 cage · litter 창 열기, 콘솔 에러 없음.
+- 같은 날 이어서 (유진): 기록 합친 건 그대로 두고, Birth · Mating만 모은 칸도 되살림. cage 창은 기록 아래 접힌 '▸ Birth · Mating 이력', litter 창은 기록 아래 Birth Records · Mating Records. 줄 모양은 기록과 같게 (날짜 | 칩 | 내용), 누르면 수정.
+- '인수인계 쓰기'는 맨 아래로: 오늘 할 일은 칸 맨 끝, 다가오는 일은 같은 날 중 맨 끝 (`taskList` 정렬 `ho`).
