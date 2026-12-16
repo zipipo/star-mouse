@@ -619,6 +619,9 @@ const OFF3=21;
 const smallAt=c=>c.pups?EVENTS.filter(e=>e.cage===c.id&&e.date>=c.pups.born&&!/출산/.test(e.type)&&/아직 작음/.test(e.text||'')&&!undoneOf(e)).map(e=>e.date).sort().pop()||null:null;
 const mateOff=c=>{if(!c.wait)return null;const e=EVENTS.filter(x=>x.cage===c.id&&x.type==='수컷 빼기'&&x.date>=c.wait&&!undoneOf(x)).map(x=>x.date).sort().pop();return e||addD(c.wait,MATE_DAYS)};
 const NTBC_GAP=7;
+/* 월말 현황조사 날짜 = 그 달 마지막 목요일. 지난달 것을 안 했으면 그것부터 (2026-12부터), 이번 달 했으면 다음 달 */
+const lastThu=mk=>{const x=d(mk+'-01');x.setMonth(x.getMonth()+1,0);x.setDate(x.getDate()-(x.getDay()+3)%7);return ymd(x)};
+const repTask=(T=todayS())=>{const done=S.reportDone||[],m=T.slice(0,7),pv=addD(m+'-01',-1).slice(0,7),mk=pv>='2026-12'&&!done.includes(pv)?pv:!done.includes(m)?m:addD(m+'-28',7).slice(0,7);return {mk,due:lastThu(mk)}};
 const ntbcNext=()=>{const L=(S.ntbcLog||[]).filter(x=>x.scope==='전체').map(x=>x.date).sort().pop();return L?{last:L,next:addD(L,NTBC_GAP)}:null};
 function todos(){
   const o=[],nb=ntbcNext();
@@ -630,8 +633,7 @@ function todos(){
     if(c.mate&&days(c.mate.start)>=MATE_DAYS-2)o.push({id:c.id,t:`${c.id} Mating 종료 ${md(addD(c.mate.start,MATE_DAYS))}`});
     if(c.wait&&days(c.wait)>=GEST[0]-3)o.push({id:c.id,t:`${c.id} 출산 예상 ${md(addD(c.wait,GEST[0]))}~${md(addD(c.wait,GEST[1]))}`});
   });
-  const t=new Date(),mk=ymd(t).slice(0,7);
-  if(t.getDate()>=25&&!(S.reportDone||[]).includes(mk))o.push({id:'__report',t:`월말 현황조사 ${t.getMonth()+1}월: 일반 mouse(C57BL/6) 마리수 · cage 세기 → 현황조사표 내려받기`});
+  const R=repTask();if(days(R.due)>=-6)o.push({id:'__report',t:`월말 현황조사 ${md(R.due)}: ${+R.mk.slice(5)}월 일반 mouse(C57BL/6) 마리수 · cage 세기 → 현황조사표 내려받기`});
   return o;
 }
 /* 프로토콜 경고: Mating 주령, 비율, 출산·분리 후 회복, 암컷 Mating 횟수 */
@@ -735,9 +737,8 @@ function taskList(){
   });
   NOTES().filter(n=>!n.done&&n.due).forEach(n=>{const c=n.cage&&S.cages.find(x=>x.id===n.cage);add({k:'note',key:'nt:'+n.id,cage:n.cage||'당번',c:c||null,due:n.due,redAfter:n.due,t:'당번 작성',sub:`${n.text} · ${n.by||''}`,note:n})});
   const hx=ME.name&&hoTo([ME.name]).find(x=>!x.read);if(hx)add({k:'ho',key:'ho:'+hx.id,cage:'인수인계',due:T,redAfter:T,t:'인수인계 확인',sub:`${hx.from} → ${hx.to}`,ho:hx});
-  /* 월말 현황조사: 25일부터 오늘 할 일, 그 전에는 다가오는 일. 이번 달 했으면 다음 달 25일 */
-  const done=S.reportDone||[],mk0=T.slice(0,7),mk=done.includes(mk0)?addD(mk0+'-28',7).slice(0,7):mk0,rd=mk+'-25';
-  if(!done.includes(mk))add({k:'report',key:'rp:'+mk,cage:'보고',due:rd>T?rd:T,redAfter:rd>T?rd:T,t:'월말 현황조사',sub:`${+mk.slice(5)}월 일반 mouse 마리수 · cage 세기`});
+  /* 월말 현황조사: 그 달 마지막 목요일에 오늘 할 일로 (유진 12/17), 그 전에는 다가오는 일, 지나면 빨강 */
+  {const R=repTask(T);add({k:'report',key:'rp:'+R.mk,cage:'보고',due:R.due,redAfter:R.due,t:'월말 현황조사',sub:`${+R.mk.slice(5)}월 일반 mouse 마리수 · cage 세기`})}
   /* 인수인계 쓰기는 맨 아래: 오늘 할 일은 칸 맨 끝, 다가오는 일은 같은 날 중 맨 끝 (유진 12/17) */
   const ord=x=>x.c?x.c.id:'',ho=x=>x.k==='hoW'?1:0;o.sort((a,b)=>(b.late-a.late)||(ho(a)-ho(b))||a.due.localeCompare(b.due)||ord(a).localeCompare(ord(b),'ko',{numeric:true}));up.sort((a,b)=>a.due.localeCompare(b.due)||(ho(a)-ho(b)));
   return {o,up}}
@@ -768,8 +769,8 @@ function renderToday(){
         <div class="row"><button class="big pri" data-do="birth" data-tk="${K}" ${n>0||u?'':'disabled'}>출산 ${u?(n?'약 '+n:'?'):n}마리</button><button class="big" data-do="snooze" data-tk="${K}">다음에 (${'일월화수목금토'[d(nextVisit()).getDay()]})</button>${tdv(x.key,'nbq',false)?`<button class="big no" data-do="noBirth" data-tk="${K}">출산 대기 끝내기${x.over?' · 합치기':''}</button>`:`<button class="big${x.over?' pri':''}" data-do="noBirthQ" data-tk="${K}">출산 없음${x.over?' · 합치기':''}</button>`}</div>`}
     if(x.k==='recount'){const n=tdv(x.key,'n',x.c.pups.n);return `<div class="row"><button class="big sq" data-do="minus" data-tk="${K}" aria-label="한 마리 빼기">−</button><input class="n" type="number" min="0" inputmode="numeric" data-tk="${K}" data-f="n" value="${n}" aria-label="새끼 수"><button class="big sq" data-do="plus" data-tk="${K}" aria-label="한 마리 더">+</button></div><div class="row">${dateI(x)}<button class="big pri" data-do="recount" data-tk="${K}" ${x.c.pups.unk&&!(+n>0)?'disabled':''}>${n}마리</button>${x.c.pups.unk?`<button class="big" data-do="snooze" data-tk="${K}">아직 못 셈 · 다음에 (${'일월화수목금토'[d(nextVisit()).getDay()]})</button>`:''}</div>`}
     if(x.k==='wean')return `<div class="row"><button class="big pri" data-do="wean" data-tk="${K}">크기 OK · 분리</button><button class="big" data-do="snooze" data-tk="${K}">작음 · 다음에 (${'일월화수목금토'[d(nextVisit()).getDay()]})</button></div>`;
-    if(x.k==='ntbc')return `${(ids=>ids.length?`<div class="ntl">4마리↑ · 출산 cage ${ids.length}: ${ids.map(id=>{const c=S.cages.find(y=>y.id===id);return c&&c.pups?`<b>${esc(id)}</b><i> 🍼</i>`:`<b>${esc(id)}</b>`}).join(', ')}</div>`:'')(ntbc().bigIds)}<div class="row">${dateI(x)}<select data-tk="${K}" data-f="scope" aria-label="범위">${['전체','4마리↑'].map(v=>`<option ${tdv(x.key,'scope',x.scope||'전체')===v?'selected':''}>${v}</option>`).join('')}</select></div>
-        <div class="row"><input class="by" data-tk="${K}" data-f="by" value="${esc(tdv(x.key,'by',pairOn(tdv(x.key,'date',T))))}" placeholder="누가" aria-label="누가" style="flex:1;min-width:0"><button class="big pri" data-do="ntbc" data-tk="${K}">교체함</button></div><div class="row"><button class="btn" data-go="ntbc">교체 내역 보기${(n=>n?` · 마지막 ${md(n.last)}`:'')(ntbcNext())}</button></div>`;
+    if(x.k==='ntbc')return `${(ids=>ids.length?`<div class="ntl">${x.scope==='4마리↑'?'':'4마리↑: '}${ids.map(id=>{const c=S.cages.find(y=>y.id===id);return c&&c.pups?`<b>${esc(id)}</b><i> 🍼</i>`:`<b>${esc(id)}</b>`}).join(', ')}</div>`:'')(ntbc().bigIds)}<div class="row">${dateI(x)}<select data-tk="${K}" data-f="scope" aria-label="범위">${['전체','4마리↑'].map(v=>`<option ${tdv(x.key,'scope',x.scope||'전체')===v?'selected':''}>${v}</option>`).join('')}</select></div>
+        <div class="row"><input class="by" data-tk="${K}" data-f="by" value="${esc(tdv(x.key,'by',pairOn(tdv(x.key,'date',T))))}" placeholder="누가" aria-label="누가" style="flex:1;min-width:0"><button class="big pri" data-do="ntbc" data-tk="${K}">교체함</button></div>`;
     if(x.k==='ho')return `<div class="x" style="white-space:pre-wrap">${esc(x.ho.text)}</div>${x.ho.to.includes(ME.name)||isAdmin()?`<div class="row"><button class="big pri" data-do="hoRead" data-tk="${K}">확인</button></div>`:''}`;
     if(x.k==='ntCard')return `<div class="row">${dateI(x)}<button class="big pri" data-do="ntCard" data-tk="${K}">걸었음</button></div>`;
     if(x.k==='cageChg')return `<div class="row">${dateI(x)}<button class="big pri" data-do="cageChg" data-tk="${K}">교체함</button></div>`;
@@ -782,8 +783,8 @@ function renderToday(){
   const row=x=>`<div class="tdi${x.late?' late':''}"><div class="k">${esc(x.t)}${x.late?` · ${days(x.redAfter)}일 지남`:''}</div>
     ${x.c?`<div class="row" style="gap:6px;align-items:baseline"><span class="lab">${labH(x.c)}</span></div><div class="dim">${cname(x.c)} · ${bD(x.sub)}</div>`:`<div class="dim">${bD(x.sub)}</div>`}${ctl(x)}</div>`;
   const N=ntbc(),nb=ntbcNext();
-  $('#view').innerHTML=`<div class="td"><div class="ntb">NTBC · 전체 ${N.all} cage <b>${N.va} vial</b> · 4마리↑ ${N.big} cage <b>${N.vb} vial</b>${nb?` · 다음 전체 ${md(nb.next)}`:''}</div>${late.length?`<div class="tdsec late">지난 일 ${late.length}</div>${late.map(row).join('')}`:''}<div class="tdsec">오늘 ${md(T)} · ${now.length}</div>${now.map(row).join('')||'<div class="dim" style="padding:8px 2px">오늘 할 일 없음 🐾</div>'}
-    ${up.length?`<details class="tdup"${TUP?' open':''}><summary>다가오는 일 ${up.length} <span class="dim" style="font-weight:400">· 7일 안 ${up.filter(x=>x.due<=addD(T,7)).length}</span></summary>${upH(up,T)}</details>`:''}</div>`;
+  $('#view').innerHTML=`<div class="td"><div class="ntb">NTBC · 전체 ${N.all} cage <b>${N.va} vial</b> · 4마리↑ ${N.big} cage <b>${N.vb} vial</b></div>${late.length?`<div class="tdsec late">지난 일 ${late.length}</div>${late.map(row).join('')}`:''}<div class="tdsec">오늘 ${md(T)} · ${now.length}</div>${now.map(row).join('')||'<div class="dim" style="padding:8px 2px">오늘 할 일 없음 🐾</div>'}
+    ${up.length?`<details class="tdup"${TUP?' open':''}><summary>다가오는 일</summary>${upH(up,T)}</details>`:''}</div>`;
   const find=k=>o.find(x=>x.key===k);
   /* 입력값은 TD에 두고 다시 그려도 유지. 숫자·누가는 칠 때 버튼 글자만 바꿈 */
   $$('#view [data-f]').forEach(el=>{const k=el.dataset.tk,f=el.dataset.f,set=()=>{TD[k]=TD[k]||{};TD[k][f]=el.type==='checkbox'?el.checked:f==='n'?Math.max(0,+el.value||0):el.value;if(f==='by')TD[k].byT=1};
@@ -845,10 +846,8 @@ function hoDefault(){const W=sched(3,-1),me=ME.name;
 function renderTop(){
   $('#meBtn').textContent=`🐾 ${ME.nick}`;
   const wd=new Date().getDay(), [w,n,n2]=sched(8,(wd===0||wd===6)&&days(S.dutyStart)%DUTY>=DUTY-2?1:0), mine=w.pair.includes(ME.name), N=ntbc();
-  const thisWeek=(S.ntbcLog||[]).filter(x=>x.date>=w.week);
   $('#duty').innerHTML=`<div><div>${rng(w)} <b>${w.pair.join(' · ')}</b>${mine?' 🐾 내 차례':''}</div>
-    <div class="s">→ ${rng(n)} ${n.pair.join(' · ')} → ${rng(n2)} ${n2.pair.join(' · ')}</div>
-    <div class="s" data-go="ntbc" style="cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px">${(nb=>nb?`NTBC 전체 교체 ${md(nb.last)} → 다음 ${md(nb.next)}`:'NTBC 전체 교체 기록 없음')(ntbcNext())}${(p=>p.length?` · 4마리↑ ${p.map(x=>md(x.date)).join(', ')}`:'')(thisWeek.filter(x=>x.scope!=='전체'))}</div></div>
+    <div class="s">→ ${rng(n)} ${n.pair.join(' · ')} → ${rng(n2)} ${n2.pair.join(' · ')}</div></div>
     <div class="acts"><button class="btn pri" id="bN" ${canEdit()?'':'disabled'}>NTBC 교체</button><button class="btn" id="bS" ${canEdit()?'':'disabled'}>교대</button><button class="btn" id="bK">💬 카톡 요약</button></div>`;
   $('#bN').onclick=ntbcForm;$('#bS').onclick=swapForm;$('#bK').onclick=()=>kakaoForm(w);
   /* 오늘 할 일 탭이 아니면 당번 · 현황표를 한 줄로 접어 cage가 바로 보이게. 누르면 펼침 */
@@ -1790,8 +1789,8 @@ function repAt(D){
   return {v,old:''}}
 async function reportForm(){
   CUR=null;
-  /* 기본 날짜: 지난달 말일 (25일부터는 이번 달 보고라서 오늘) */
-  const t=new Date(),def=t.getDate()>=25?todayS():ymd(new Date(t.getFullYear(),t.getMonth(),0));
+  /* 기본 날짜: 지난달 말일 (25일 또는 마지막 목요일부터는 이번 달 보고라서 오늘) */
+  const t=new Date(),def=t.getDate()>=25||todayS()>=lastThu(todayS().slice(0,7))?todayS():ymd(new Date(t.getFullYear(),t.getMonth(),0));
   const rep=await Store.getReport().catch(()=>({}))||{};
   const calc=D=>{const mk=D.slice(0,7),r={},A=repAt(D),U=re=>EVENTS.filter(e=>e.date>=mk+'-01'&&e.date<=D&&re.test(String(e.cage))&&/실험|안락사|사망|폐사/.test(String(e.type))&&!isHid(e)&&!undoneOf(e)).reduce((a,e)=>a+usedN(e),0);
     ['FRG','FAH'].forEach(L=>{r[L]={d:A.v[L][0],e:A.v[L][1],f:U(new RegExp('^'+L+'\\b'))}});
@@ -2369,7 +2368,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261217010009';
+let NEWV=0;const VER='20261217010327';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
