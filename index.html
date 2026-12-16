@@ -876,13 +876,14 @@ function renderTop(){
   $('#stat').hidden=tab!=='board'||CKV||!TOPX;$('#todo').hidden=$('#mat').hidden=true;
 }
 /* 단톡방 업데이트 요약: 기간 안의 중요한 기록(출산 · 사망 · Mating · 분리/이동)만 골라 복사용 글로 */
-const KK=[['🍼 출산',t=>/^출산/.test(t)],['💔 사망',t=>/사망|안락사|폐사/.test(t)],['💞 Mating',t=>/메이팅|수컷 빼기/.test(t)],['🐭 분리 · 이동',t=>/분리|이동|새 cage|합사|반입/.test(t)]];
+const KK=[['🍼 출산',t=>/^출산/.test(t)],['💔 폐사',t=>/사망|안락사|폐사/.test(t)],['💞 Mating',t=>/메이팅|수컷 빼기/.test(t)],['🐭 분리 · 이동',t=>/분리|이동|새 cage|합사|반입/.test(t)]];
 function kakaoText(from,to,head){
   const E=EVENTS.filter(e=>e.date>=from&&e.date<=to&&!isMeta(e)&&!isHid(e)&&!isGenE(e)&&!undoneOf(e)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   const parts=KK.map(([h,f])=>{const L=E.filter(e=>f(String(e.type||'')));if(!L.length)return '';
     return h+'\n'+L.map(e=>{const t=String(e.type),x=slim(e.text).trim(),pre=`- ${md(e.date)} ${e.cage}`;
       /* Mating은 짝을 대괄호로: - 12/14 FAH 4-A [♂1 FAH 9-A × ♀1 FAH 4-A] */
       if(t==='메이팅'){const [pr,...r]=x.split(' · ');return `${pre} [${pr}]${r.length?' '+r.join(' · '):''}`}
+      if(t==='수컷 빼기')return `${pre} 종료, 분리`;
       return `${pre} ${/^(출산|사망|실험)$/.test(t)?'':TN(t)+' '}${x}`.trim()}).join('\n')}).filter(Boolean);
   return `${head} Mouse 상황 전달드립니다.\n\n${parts.length?parts.join('\n\n'):'중요한 변동 없음'}`}
 function kakaoForm(w){
@@ -2368,7 +2369,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261217010327';
+let NEWV=0;const VER='20261217010419';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
