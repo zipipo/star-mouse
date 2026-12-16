@@ -626,7 +626,7 @@ function todos(){
   S.cages.forEach(c=>{
     if(c.pups){const [a,b]=WEANL(c.line),p=days(c.pups.born);if(p>=a-7)o.push({id:c.id,t:`${c.id} 새끼 암수 분리 ${md(addD(c.pups.born,a))}~${md(addD(c.pups.born,b))}`});
       if(c.pups.unk&&p>=NO_TOUCH)o.push({id:c.id,t:`${c.id} 새끼 마릿수 세기 (미확인 · D${p})`});
-      if(!c.pups.chg&&p>=NO_TOUCH-2&&p<=NO_TOUCH+2)o.push({id:c.id,t:`${c.id} 출산 2주 · 케이지 교체 ${md(addD(c.pups.born,NO_TOUCH))}`})}
+      if(!c.pups.chg&&p>=NO_TOUCH-7&&p<b)o.push({id:c.id,t:`${c.id} 출산 2주 · 케이지 교체 ${md(addD(c.pups.born,NO_TOUCH))}`})}
     if(c.mate&&days(c.mate.start)>=MATE_DAYS-2)o.push({id:c.id,t:`${c.id} Mating 종료 ${md(addD(c.mate.start,MATE_DAYS))}`});
     if(c.wait&&days(c.wait)>=GEST[0]-3)o.push({id:c.id,t:`${c.id} 출산 예상 ${md(addD(c.wait,GEST[0]))}~${md(addD(c.wait,GEST[1]))}`});
   });
@@ -707,7 +707,8 @@ const LMO_FROM='2026-12-08';
 const snz=k=>(S.snoozeTo||{})[k]>todayS()||(S.snooze||{})[k]===todayS();
 function taskList(){
   const T=todayS(),o=[],up=[];
-  const add=x=>{if(x.due>T){up.push(x);return}if(x.k==='weanEst')return;if(snz(x.key))return;x.late=x.redAfter<T;o.push(x)};
+  /* [다음에]로 미룬 일은 다시 뜰 날짜로 다가오는 일에 보임 */
+  const add=x=>{if(x.due>T){up.push(x);return}if(x.k==='weanEst'||x.k==='birthEst')return;if(snz(x.key)){const z=(S.snoozeTo||{})[x.key];up.push({...x,due:z>T?z:nextVisit(T),sz:1});return}x.late=x.redAfter<T;o.push(x)};
   const nb=ntbcNext(),N=ntbc();add({k:'ntbc',key:'ntbc:'+(nb?nb.next:''),cage:'전체',due:nb?nb.next:T,redAfter:nb?nb.next:T,t:'NTBC 교체',sub:(nb?`마지막 전체 ${md(nb.last)} → ${md(nb.next)}`:'전체 교체 기록 없음')+` · 전체 ${N.va} vial · 4마리↑ ${N.vb} vial`,u:`전체 ${N.va} vial`});
   /* 규칙: 마리수 많은 cage · 출산 cage는 주 2회 → 전체 교체 다음 동물실 가는 날 4마리↑ 한 번 더 */
   if(nb&&N.big&&!(S.ntbcLog||[]).some(x=>x.date>nb.last)){const due=nextVisit(nb.last);if(due<nb.next)add({k:'ntbc',scope:'4마리↑',key:'nb4:'+nb.last,cage:'4마리↑',due,redAfter:addD(due,1),t:'NTBC 4마리↑',sub:`${N.big} cage · ${N.vb} vial`})}
@@ -717,7 +718,9 @@ function taskList(){
   EVENTS.filter(e=>e.type==='새끼 암수 분리'&&e.date>=LMO_FROM&&!/LMO 작성 완료/.test(e.text||'')&&!undoneOf(e)&&!EVENTS.some(x=>x.type==='LMO 작성'&&x.cage===e.cage&&String(x.text||'').includes(e.date))).forEach(e=>
     add({k:'lmo',key:'lmo:'+e.cage+':'+e.date,cage:e.cage,ev:e,due:e.date,redAfter:addD(e.date,1),t:'LMO 관리대장 작성',sub:`${e.cage} ${md(e.date)} 암수분리 · 동물실 LMO 관리대장 (김요한 교수님)`}));
   S.cages.forEach(c=>{
-    if(c.mate){const due=addD(c.mate.start,MATE_DAYS);add({k:'mateEnd',key:'me:'+c.id+':'+c.mate.start,c,due,redAfter:due,t:'Mating 종료',sub:`Mating ${md(c.mate.start)} 시작 · D${days(c.mate.start)} · ♂${c.mate.n} → ${c.mate.from}`})}
+    if(c.mate){const due=addD(c.mate.start,MATE_DAYS);add({k:'mateEnd',key:'me:'+c.id+':'+c.mate.start,c,due,redAfter:due,t:'Mating 종료',sub:`Mating ${md(c.mate.start)} 시작 · D${days(c.mate.start)} · ♂${c.mate.n} → ${c.mate.from}`});
+      /* Mating 중에도 출산 예정일을 미리 (Mating 종료하면 '출산 확인'으로 바뀜) */
+      const g0=addD(c.mate.start,GEST[0]);add({k:'birthEst',key:'be:'+c.id+':'+c.mate.start,c,due:g0,redAfter:g0,t:'출산 확인 (예정)',sub:`출산 예정 ${md(g0)}~${md(addD(c.mate.start,GEST[1]))}`})}
     if(c.wait&&!c.pups){const [wa,wb]=WEANL(c.line),e0=addD(c.wait,GEST[0]+wa),e1=addD(c.wait,GEST[1]+wb);add({k:'weanEst',key:'we:'+c.id+':'+c.wait,c,due:e0,redAfter:e1,t:'암수분리 (출산하면)',sub:`출산 예정 ${md(addD(c.wait,GEST[0]))}~${md(addD(c.wait,GEST[1]))} → 분리 ${md(e0)}~${md(e1)}쯤`})}
     if(c.wait&&!c.pups){const due=addD(c.wait,GEST[0]),end=addD(c.wait,GEST[1]),off=mateOff(c),o3=addD(off,OFF3),over=o3<T;
       add({k:'birth',key:'bi:'+c.id+':'+c.wait,c,due,redAfter:o3,over,t:over?'출산 없음 · 합치기':'출산 확인',sub:over?`수컷 뺀 지 ${days(off)}일 (${md(off)}) · 출산 예정 ${md(due)}~${md(end)}`:`출산 예정 ${md(due)}~${md(end)} · 수컷 뺌 ${md(off)} · 3주 ${md(o3)}`})}
@@ -732,7 +735,9 @@ function taskList(){
   });
   NOTES().filter(n=>!n.done&&n.due).forEach(n=>{const c=n.cage&&S.cages.find(x=>x.id===n.cage);add({k:'note',key:'nt:'+n.id,cage:n.cage||'당번',c:c||null,due:n.due,redAfter:n.due,t:'당번 작성',sub:`${n.text} · ${n.by||''}`,note:n})});
   const hx=ME.name&&hoTo([ME.name]).find(x=>!x.read);if(hx)add({k:'ho',key:'ho:'+hx.id,cage:'인수인계',due:T,redAfter:T,t:'인수인계 확인',sub:`${hx.from} → ${hx.to}`,ho:hx});
-  const t=new Date(),mk=ymd(t).slice(0,7);if(t.getDate()>=25&&!(S.reportDone||[]).includes(mk))add({k:'report',key:'rp:'+mk,cage:'보고',due:T,redAfter:T,t:'월말 현황조사',sub:`${t.getMonth()+1}월 일반 mouse 마리수 · cage 세기`});
+  /* 월말 현황조사: 25일부터 오늘 할 일, 그 전에는 다가오는 일. 이번 달 했으면 다음 달 25일 */
+  const done=S.reportDone||[],mk0=T.slice(0,7),mk=done.includes(mk0)?addD(mk0+'-28',7).slice(0,7):mk0,rd=mk+'-25';
+  if(!done.includes(mk))add({k:'report',key:'rp:'+mk,cage:'보고',due:rd>T?rd:T,redAfter:rd>T?rd:T,t:'월말 현황조사',sub:`${+mk.slice(5)}월 일반 mouse 마리수 · cage 세기`});
   const ord=x=>x.c?x.c.id:'';o.sort((a,b)=>(b.late-a.late)||a.due.localeCompare(b.due)||ord(a).localeCompare(ord(b),'ko',{numeric:true}));up.sort((a,b)=>a.due.localeCompare(b.due));
   return {o,up}}
 /* 새끼가 있는데 출산 기록(기록 탭 또는 처음 옮긴 이력)이 없으면 true가 아님 */
@@ -742,11 +747,11 @@ function hasBirthRec(c){const k=c.pups.litter,re=new RegExp('(→|->)\\s*'+reEsc
   return S.litters.some(l=>(l.hist||[]).some(h=>re.test(h.text||'')))}
 const tdv=(k,f,v)=>{TD[k]=TD[k]||{};return TD[k][f]??v};
 /* 다가오는 일: 이번 주 · 다음 주 · 그 뒤 주별 (월요일 시작) */
-let TUP=false;
+let TUP=true;
 function upH(up,T){const W='일월화수목금토',mon=x=>addD(x,-((d(x).getDay()+6)%7)),m0=mon(T),g={};
   up.forEach(x=>{const k=mon(x.due);(g[k]=g[k]||[]).push(x)});
   return Object.keys(g).sort().map(k=>{const n=Math.round((d(k)-d(m0))/864e5/7),lab=n===0?'이번 주':n===1?'다음 주':`${md(k)} 주`;
-    return `<div class="wl-d">${lab} <span class="dim">${g[k].length}</span></div>`+g[k].map(x=>`<button data-c="${esc(x.c?x.c.id:'')}" data-k="${x.k}"><b>${md(x.due)} (${W[d(x.due).getDay()]})</b> · <b>${esc(x.t)}</b> · ${x.c?esc(labS(x.c))+' <span class="dim">'+esc(x.c.id)+'</span>':esc(x.u||x.sub)}${x.c&&/분리|출산/.test(x.t)?`<br><span class="dim">${bD(String(x.sub).replace(/\bD(\d+)\b/,(m,n)=>'D'+(+n+Math.round((d(x.due)-d(T))/864e5))))}</span>`:''}</button>`).join('')}).join('')}
+    return `<div class="wl-d">${lab} <span class="dim">${g[k].length}</span></div>`+g[k].map(x=>`<button data-c="${esc(x.c?x.c.id:'')}" data-k="${x.k}"><b>${md(x.due)} (${W[d(x.due).getDay()]})</b> · <b>${esc(x.t)}</b> · ${x.c?esc(labS(x.c))+' <span class="dim">'+esc(x.c.id)+'</span>':esc(x.u||x.sub)}${x.sz?' <span class="dim">(미룸)</span>':''}${x.c&&/분리|출산|케이지 교체|마릿수/.test(x.t)?`<br><span class="dim">${bD(String(x.sub).replace(/\bD(\d+)\b/,(m,n)=>'D'+(+n+Math.round((d(x.due)-d(T))/864e5))))}</span>`:''}</button>`).join('')}).join('')}
 /* 할 일 설명 글의 날짜(12/9, 11/21~11/23)는 굵게 */
 /* 긴 글(인수인계 등) 안 날짜: 2026.11.27 · 11/30 굵게 */
 const bDT=t=>esc(t).replace(/((?:20)?\d{2}\.\d{1,2}\.\d{1,2}|\d{1,2}\/\d{1,2}(?:\s*~\s*\d{1,2}\/\d{1,2})?)/g,'<b>$1</b>');
@@ -2349,7 +2354,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261215184502';
+let NEWV=0;const VER='20261217004304';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
