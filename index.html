@@ -646,6 +646,7 @@ const ntbcNext=()=>{const L=(S.ntbcLog||[]).filter(x=>x.scope==='전체').map(x=
 function todos(){
   const o=[],nb=ntbcNext();
   if(nb&&-days(nb.next)<=6)o.push({id:'__ntbc',t:`NTBC 전체 교체 ${md(nb.next)}`});
+  if(nb&&ntbc().big){const g=nextVisit(nb.next);if(days(g)<=0&&-days(g)<=7)o.push({id:'__ntbc',t:`NTBC 4마리↑ ${md(g)}`})}
   S.cages.forEach(c=>{
     if(c.pups){const [a,b]=WEANL(c.line),p=days(c.pups.born);if(p>=a-7)o.push({id:c.id,t:`${c.id} 새끼 암수 분리 ${md(addD(c.pups.born,a))}~${md(addD(c.pups.born,b))}`});
       if(c.pups.unk&&p>=NO_TOUCH)o.push({id:c.id,t:`${c.id} 새끼 마릿수 세기 (미확인 · D${p})`});
@@ -734,6 +735,10 @@ function taskList(){
   const nb=ntbcNext(),N=ntbc();add({k:'ntbc',key:'ntbc:'+(nb?nb.next:''),cage:'전체',due:nb?nb.next:T,redAfter:nb?nb.next:T,t:'NTBC 교체',sub:`${N.all} cage · ${N.va} vial`,u:`전체 ${N.va} vial`});
   /* 규칙: 마리수 많은 cage · 출산 cage는 주 2회 → 전체 교체 다음 동물실 가는 날 4마리↑ 한 번 더 */
   if(nb&&N.big&&!(S.ntbcLog||[]).some(x=>x.date>nb.last)){const due=nextVisit(nb.last);if(due<nb.next)add({k:'ntbc',scope:'4마리↑',key:'nb4:'+nb.last,cage:'4마리↑',due,redAfter:addD(due,1),t:'NTBC 4마리↑',sub:`${N.big} cage · ${N.vb} vial`})}
+  /* 그 뒤 4주치도 다가오는 일에: 전체(매주) + 다음 동물실 가는 날 4마리↑. 밀려 있어도 원래 요일로 계산 (교체하면 그날 기준으로 다시). vial 수는 지금 cage 기준 */
+  if(nb){let f=nb.next;for(const end=addD(T,28);f<=end;f=addD(f,NTBC_GAP)){
+    if(f>T&&f!==nb.next)add({k:'ntbc',key:'ntE:'+f,cage:'전체',due:f,redAfter:f,t:'NTBC 교체',sub:'',u:`전체 ${N.va} vial`});
+    const g=nextVisit(f);if(N.big&&g>T&&g<=end)add({k:'ntbc',scope:'4마리↑',key:'nbE:'+f,cage:'4마리↑',due:g,redAfter:g,t:'NTBC 4마리↑',sub:`${N.big} cage · ${N.vb} vial`})}}
   /* 규칙: 당번 끝나는 날 인수인계 */
   const W=curW();if(W&&!HOS().some(x=>x.week===W.week)){const nw=nextW(),due=addD(W.week,DUTY-4);add({k:'hoW',key:'hw:'+W.week,cage:'인수인계',due,redAfter:addD(W.week,DUTY-3),t:'인수인계 쓰기',sub:`${pairJ(W.pair)} → ${nw?pairJ(nw.pair):''}`})}
   /* 규칙: 암수분리할 때마다 동물실 LMO 관리대장 (김요한 교수님). 분리 때 체크 안 했으면 [작성함] 누를 때까지 */
@@ -2457,7 +2462,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261217012725';
+let NEWV=0;const VER='20261217012935';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
