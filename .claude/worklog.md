@@ -543,3 +543,4 @@
 - 네오현대 → LINE Seed KR (OFL, npm @kfonts/line-seed-sans-kr의 otf). `fonts/LINESeedKR-{Rg,Bd}.woff2` = 흔한 한글 2350자 + 나머지 기호, `-ext` = 드문 한글 (`unicode-range`, 그 글자가 나올 때만 받음). 글자가 버튼에서 위로 떠서 높이 값(hhea · typo)을 955 / -245로 맞춤.
 - 인수인계 탭: 이름은 한 줄에 한 쌍만. 받은 글은 쓴 당번, 지금 당번이 쓴 글은 「한결 · 유진에게」. 당번 할 일 · 인수인계 제목 옆 이름, 작성자 · 확인한 사람 이름 뺌 (수정 창에는 있음).
 - NTBC 탭 위 칸 얇게: cage 알약 대신 FAH · FRG 한 줄씩 글자로, [교체 기록].
+- 다가오는 일은 처음에 닫혀 있음 (`TUP=false`, 유진).

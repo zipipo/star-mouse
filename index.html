@@ -763,7 +763,7 @@ function hasBirthRec(c){const k=c.pups.litter,re=new RegExp('(→|->)\\s*'+reEsc
   return S.litters.some(l=>(l.hist||[]).some(h=>re.test(h.text||'')))}
 const tdv=(k,f,v)=>{TD[k]=TD[k]||{};return TD[k][f]??v};
 /* 다가오는 일 (유진 12/17: 화면이 복잡함): 왼쪽 날짜, 오른쪽 할 일. 같은 날 같은 일은 한 줄로 묶고 cage만 나란히. 누르면 cage 창 */
-let TUP=true;
+let TUP=false;
 function upH(up){const seen={},W='일월화수목금토',days_=[...new Set(up.map(x=>x.due))].sort();
   return `<div class="ul">${days_.map(D=>{const G=[];up.filter(x=>x.due===D).forEach(x=>{const g=x.c&&G.find(y=>y.t===x.t&&y.L[0].c);g?g.L.push(x):G.push({t:x.t,L:[x]})});
     return `<div class="ud1"><span class="udt">${md(D)} <small>${W[d(D).getDay()]}</small></span><div>${G.map(g=>{const x=g.L[0],A=y=>`data-c="${esc(y.c?y.c.id:'')}" data-k="${y.k}"`;
@@ -2458,7 +2458,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261217021743';
+let NEWV=0;const VER='20261217022439';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
