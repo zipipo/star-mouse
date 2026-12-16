@@ -60,7 +60,7 @@ description: 유진이 동물실에서 한 작업(물 교체, Mating 종료(수�
 | `memo` | cage, text | 메모 추가 |
 | `memoDel` | cage, match, why? | 그 cage 메모 중 match 글자가 들어간 걸 모두 지움 (예전 메모 포함), `메모 지움` 기록. 맞는 메모가 없으면 ✗ → match를 snapshot cages의 notes 글자 그대로 짧게 |
 | `litter` | litter, dob?, mom?, dad?, ended? | litter 정보 고침 (예: 엄마 litter 잘못) |
-| `delEvent` | id, why | 잘못된 기록 삭제 (id는 snapshot events 첫 칸) |
+| `delEvent` | id, why | 잘못된 기록 삭제 (id는 snapshot events 첫 칸). '케이지 교체' 기록이면 cage의 교체함 표시(`pups.chg`)도 같이 지워져 할 일에 다시 뜸 |
 | `purge` | ids:[기록 id…] | 관리자만, 붙여넣기로만 (기록 탭엔 버튼 없음). 유진이 고른 것만. 고른 기록을 지우고 `기록 정리 · N건` 한 줄만 남김 (지운 기록은 백업 `날짜-정리-시각`에). 되돌림 기록과 그 원래 기록은 같이 넣기 |
 | `editEvent` | id, date?/cage?/type?/text?, why | 기록 고침 |
 | `weight` | cage (일반 cage no), date, w | 일반 cage 체중. `w`는 개체별 객체 `{"♂①":26.4,"♂②":28.5}` 또는 cage 안 순서대로 적은 배열 `[26.4,28.5,24.2]`. 객체 키는 `♂①` 꼴, `m1` 꼴, 번호 하나, 개체 표시 글자 일부 다 됨. 같은 날짜 줄이 이미 있으면 거기에 덮어씀 |

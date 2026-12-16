@@ -1181,7 +1181,17 @@ function evSync(e,nd,st=S){
   if(e.type==='메이팅'&&c.mate&&c.mate.start===e.date)return {lab:'Mating 시작일',f:st=>{C(st,c.id).mate.start=nd}};
   if(e.type==='메이팅'&&c.wait===e.date)return {lab:'Mating 시작일 (출산 예정 계산)',f:st=>{C(st,c.id).wait=nd}};
   if(e.type==='출산'&&c.pups&&c.pups.born===e.date)return {lab:`출산일 · ${c.pups.litter} DOB`,f:st=>{const x=C(st,c.id);x.pups.born=nd;const l=lit(x.pups.litter,st);if(l&&l.dob===e.date)l.dob=nd}};
+  if(e.type==='케이지 교체'&&c.pups&&c.pups.chg===e.date&&nd>=c.pups.born)return {lab:'케이지 교체한 날',f:st=>{C(st,c.id).pups.chg=nd}};
   return null}
+/* '케이지 교체' 기록을 지우면 pups.chg(교체함 표시)도 같이 지움 → 할 일에 케이지 교체가 다시 뜸. 이번 출산 뒤 다른 교체 기록이 남아 있으면 그 날짜로 */
+function unChg(e){if(e.type!=='케이지 교체')return null;const c=S.cages.find(x=>x.id===e.cage);if(!c||!c.pups||c.pups.chg!==e.date)return null;
+  const rest=EVENTS.filter(x=>x.id!==e.id&&x.cage===c.id&&x.type==='케이지 교체'&&x.date>=c.pups.born&&!undoneOf(x)).map(x=>x.date).sort().pop();
+  return {f:st=>{const y=C(st,c.id);if(!y.pups)return;if(rest)y.pups.chg=rest;else delete y.pups.chg},log:{cage:c.id,type:'케이지 교체 취소',text:`${md(e.date)} 교체 안 함`}}}
+const delEv=e=>{const u=unChg(e);return editEv(e.id,null,u?u.f:null,u?u.log:null)};
+/* cage 창 [교체 안 했음]: 교체 기록이 있으면 기록까지 지우고, 없으면 표시만 지움 */
+async function chgUndo(id){const c=S.cages.find(x=>x.id===id);if(!c||!c.pups||!c.pups.chg)return false;
+  const e=EVENTS.find(x=>x.cage===id&&x.type==='케이지 교체'&&x.date===c.pups.chg);if(e)return delEv(e);
+  const D=c.pups.chg;return commit(st=>{delete C(st,id).pups.chg},[{cage:id,type:'케이지 교체 취소',text:`${md(D)} 교체 안 함`}])}
 /* 처음 옮겨 적은 출산·Mating 이력(litter.hist) 수정 · 삭제 */
 function histForm(key,i,back){
   const l=lit(key),h=l&&(l.hist||[])[i];if(!h||!canEdit())return;CUR=null;
@@ -1225,7 +1235,7 @@ function evForm(id,back){
     if(!ch.length&&!s){toast('바뀐 내용 없음');return}
     done(await editEv(id,p,s?s.f:null,{cage:e.cage,type:'기록 수정',text:`[${evS(e)}${e.by?' · '+e.by:''}] ${ch.join(' · ')}${s?' · '+s.lab+' 같이 바꿈':''}`}))};
   $('#eDel').onclick=()=>{$('#eQ').innerHTML=' 정말 지울까요? <button class="btn pri" id="eY">지우기</button>';
-    $('#eY').onclick=async()=>done(await editEv(id,null,null,null))};
+    $('#eY').onclick=async()=>done(await delEv(e))};
   if(!$('#dlg').open)$('#dlg').showModal();
 }
 function render(){
@@ -1338,6 +1348,7 @@ function openCage(id,act){
   $('#dB').innerHTML=`<div class="dim">${l.dob.slice(2).replace(/-/g,'.')} · D+${days(l.dob)} · Dam ${esc(l.mom)}${l.dad?' · Sire '+esc(l.dad):''}${c.mate?` · ♂ ${c.mate.n} from ${c.mate.from}${src?` (DOB ${dobS(src)})`:''}`:''}</div>${old32h(c.litter)?`<div class="dim">${esc(c.litter)} litter: ${esc(old32h(c.litter))}</div>`:''}
    ${BR&&BR.flags.length?`<div style="margin-top:4px;font-size:13px;color:var(--alert-ink)">암컷 교체 시기 · ${esc(BR.flags.join(' · '))}</div>`:''}
    <div style="margin:8px 0">${mice(c)}${s?`<span class="st${s.late?' late':''}" style="font-size:13px">${s.t}</span>`:''}</div>
+   ${c.pups&&c.pups.chg?`<div class="row" style="margin:0 0 8px;gap:8px;align-items:center"><span class="dim">케이지 교체함 <b>${md(c.pups.chg)}</b></span>${canEdit()?'<button class="btn" id="chgU">교체 안 했음</button>':''}</div>`:''}
    ${canEdit()?(()=>{const IG=[['edit','날짜 · DOB'],['rename','이름'],['relabel','cage 번호'],['sex','성별']].filter(([k])=>can(c,k)),ik=IG.map(x=>x[0]);
      return qaBar(AB.filter(x=>MAIN_A.includes(x[0])),[...AB.filter(x=>!MAIN_A.includes(x[0])&&x[0]!=='birthUndo'&&!ik.includes(x[0])),...(IG.length?[[IG[0][0],'정보 수정',3]]:[])],act,'data-a',IG)})()+'<div id="form"></div>':''}
    ${(()=>{const EV=evs.filter(e=>e.type!=='메모'),TL=[...old32(c.litter,EV).map(o=>({d:o.d,o32:1,o})),...ns.map(n=>({d:n.t||'',memo:1,n})),...EV.map(e=>({d:e.date+' '+(e.ts?.toDate?.().toTimeString().slice(0,5)||''),e}))].sort((a,b)=>(b.d||'0').localeCompare(a.d||'0'));
@@ -1347,6 +1358,7 @@ function openCage(id,act){
    ${!maleOnly&&HB_.length?`<h4 style="margin:10px 0 4px;font-size:13.5px">Birth Records</h4>${listH(HB_,hli)}`:''}
    ${HM.length?`<h4 style="margin:10px 0 4px;font-size:13.5px">Mating Records</h4>${listH(HM,hli)}`:''}
 `)})()}`;
+  if($('#chgU'))$('#chgU').onclick=()=>{const b=$('#chgU');if(!b.dataset.q){b.dataset.q=1;b.textContent='정말 지우기';b.style.color='var(--alert-ink)';return}b.disabled=true;chgUndo(c.id)};
   $$('[data-a]').forEach(b=>b.onclick=()=>openCage(c.id,b.dataset.a));bindHx(()=>openCage(c.id,act));
   $$('#dB [data-ev]').forEach(b=>b.onclick=()=>evForm(b.dataset.ev,()=>openCage(c.id)));
   $$('#dB [data-hi]').forEach(b=>b.onclick=()=>histForm(l.key,+b.dataset.hi,()=>openCage(c.id)));
@@ -2105,7 +2117,7 @@ async function applyOps(ops,note){
     if(!ch.length)continue;p.ed=nowS();p.edBy=ME.nick;const fr=h.from,tt=h.to;try{await Store.updateHandover(h.id,p);logEv({cage:'인수인계',type:'인수인계 수정',text:`[${fr} → ${tt}] ${ch.join(' · ')}${o.why?' · '+o.why:''}`})}catch(e){toast('인수인계 수정 실패');return {ok:false,rows:P.rows}}}
   for(const o of ops.filter(o=>o.op==='purge'))if(!await purgeEvents(o.ids))return {ok:false,rows:P.rows};
   for(const o of ops.filter(o=>OP_EV.includes(o.op)&&!['handoverEdit','purge'].includes(o.op))){const e=EVENTS.find(x=>x.id===o.id);if(!e)continue;
-    if(o.op==='delEvent')await editEv(e.id,null,null,null);
+    if(o.op==='delEvent')await delEv(e);
     else{const p={ed:nowS(),edBy:ME.nick};['date','cage','type','text'].forEach(k=>{if(o[k]!==undefined)p[k]=o[k]});if(!e.orig)p.orig={date:e.date,cage:e.cage,type:e.type,text:e.text||''};
       await editEv(e.id,p,null,{cage:e.cage,type:'기록 수정',text:`[${evS(e)}] ${Object.keys(p).filter(k=>!['ed','edBy','orig'].includes(k)).map(k=>`${k} ${e[k]||'-'} → ${p[k]}`).join(' · ')}${o.why?' · '+o.why:''}`})}}
   return {ok:true,rows:P.rows,undo};
@@ -2354,7 +2366,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261217004335';
+let NEWV=0;const VER='20261217004500';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
