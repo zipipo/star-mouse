@@ -197,13 +197,12 @@ details>summary.more .c,details[open]>summary.more .o{display:none}details[open]
 .td{display:flex;flex-direction:column;gap:8px;max-width:640px}
 @media (min-width:900px){.td{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;max-width:none}.td>:not(.tdi){grid-column:1/-1}}
 .ntb{font-size:13px;color:var(--sub);padding:2px 2px 0}.ntb b{color:var(--fg)}
-.tdsec{font-size:14px;font-weight:800;margin:6px 2px 0}.tdsec.late{color:var(--alert-ink)}
+.tdsec{font-size:14px;font-weight:800;margin:6px 2px 0}
 .tdi{background:var(--soft);border-radius:12px;padding:6px 10px 8px;display:flex;flex-direction:column;gap:3px;border-left:4px solid var(--acc-2)}
-.tdi.late{background:var(--alert);border-left-color:var(--alert-ink)}
 .t1{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;min-height:32px}.t1 .tb{display:flex;align-items:center;gap:6px;margin-left:auto}.t1 .k small{font-size:11.5px;font-weight:600;margin-left:3px}
 .t2{font-size:12.5px;line-height:1.4;color:var(--sub)}.t2 .uc{margin-right:7px;color:var(--fg)}.t2 .lab{font-size:13.5px;margin-right:8px}.t2.nt{font-size:14px;color:var(--fg)}
 .tdi .big{min-height:32px;font-size:13px;padding:0 11px;border-radius:9px}.tdi .big.sq{width:34px;padding:0;font-size:17px}
-.tdi .k{font-size:13.5px;font-weight:800;color:var(--acc-ink)}.tdi.late .k{color:var(--alert-ink)}
+.tdi .k{font-size:13.5px;font-weight:800;color:var(--acc-ink)}.tdi.late .k small{color:var(--alert-ink)}
 .tdi .row{gap:6px;align-items:center}
 .tdi .dim{font-size:12.5px}
 .lab{font-size:15.5px;font-weight:800;line-height:1.3}
@@ -578,7 +577,7 @@ const inds=(c,sx)=>{const n=sx==='m'?c.m:c.f,a=(c[sx==='m'?'indM':'indF']||[]).s
 /* 당번 일은 FRG · FAH만. 일반 cage는 각자 실험이라 당번 기록 · 카톡 요약에서 뺌 */
 const isGenE=e=>String(e.cage||'').startsWith('일반');
 const weekLog=evs=>{if(!evs.length)return '<div class="dim">기록 없음</div>';const g={};evs.forEach(e=>(g[e.date]=g[e.date]||[]).push(e));const W='일월화수목금토';
-  return Object.keys(g).sort().reverse().map(dt=>`<div class="wl-d">${md(dt)} (${W[d(dt).getDay()]})</div>${g[dt].map(e=>`<div class="wl"><div><b>${esc(e.cage)}</b> <span class="wl-t">${esc(typeV(e)||'기록')}</span></div><div class="wl-x">${esc(slim(evT(e)))}</div></div>`).join('')}`).join('')};
+  return Object.keys(g).sort().reverse().map(dt=>`<div class="wl-d">${md(dt)} (${W[d(dt).getDay()]})</div>${g[dt].map(e=>`<div class="wl"><div><b>${esc(e.cage)}</b> <span class="wl-t">${esc(viewT(e)||'기록')}</span></div><div class="wl-x">${esc(slim(viewX(e)))}</div></div>`).join('')}`).join('')};
 const indS=c=>{const N='①②③④⑤⑥⑦⑧⑨⑩⑪⑫',f=(arr,n,sx)=>arr.map(o=>o.ear||o.memo?`${sx}${N[o.no-1]||o.no} ${[o.ear,o.memo].filter(Boolean).join(' ')}`:'').filter(Boolean);return [...f(inds(c,'m'),0,'♂'),...f(inds(c,'f'),0,'♀')].join(' · ')};
 /* 카드에는 2주 안에 쓴 메모만 (날짜 없는 예전 메모도 숨김). cage 창에는 전부 */
 const recentN=ns=>ns.filter(n=>n.t&&days(n.t.slice(0,10))<=14);
@@ -765,7 +764,7 @@ function taskList(){
   /* 월말 현황조사: 그 달 마지막 목요일에 오늘 할 일로 (유진 12/17), 그 전에는 다가오는 일, 지나면 빨강 */
   {const R=repTask(T);add({k:'report',key:'rp:'+R.mk,cage:'보고',due:R.due,redAfter:R.due,t:'월말 현황조사',sub:`${+R.mk.slice(5)}월 일반 mouse 마리수 · cage 세기`+(S.countCheck&&S.countCheck.date>=addD(R.due,-6)?` · ${md(S.countCheck.date)} ${S.countCheck.n} cage 체크함`:'')})}
   /* 인수인계 쓰기는 맨 아래: 오늘 할 일은 칸 맨 끝, 다가오는 일은 같은 날 중 맨 끝 (유진 12/17) */
-  const ord=x=>x.c?x.c.id:'',ho=x=>x.k==='hoW'?1:0;o.sort((a,b)=>(b.late-a.late)||(ho(a)-ho(b))||a.due.localeCompare(b.due)||ord(a).localeCompare(ord(b),'ko',{numeric:true}));up.sort((a,b)=>a.due.localeCompare(b.due)||(ho(a)-ho(b)));
+  const ord=x=>x.c?x.c.id:'',ho=x=>x.k==='hoW'?1:0;o.sort((a,b)=>(ho(a)-ho(b))||(b.late-a.late)||a.due.localeCompare(b.due)||ord(a).localeCompare(ord(b),'ko',{numeric:true}));up.sort((a,b)=>a.due.localeCompare(b.due)||(ho(a)-ho(b)));
   return {o,up}}
 /* 새끼가 있는데 출산 기록(기록 탭 또는 처음 옮긴 이력)이 없으면 true가 아님 */
 function hasBirthRec(c){const k=c.pups.litter,re=new RegExp('(→|->)\\s*'+reEsc(k)+'(?![-0-9])');
@@ -787,7 +786,6 @@ const bDT=t=>esc(t).replace(/((?:20)?\d{2}\.\d{1,2}\.\d{1,2}|\d{1,2}\/\d{1,2}(?:
 const bD=t=>esc(t).replace(/(\d{1,2}\/\d{1,2}(?:\s*~\s*\d{1,2}\/\d{1,2})?)/g,'<b>$1</b>');
 function renderToday(){
   const {o,up}=taskList(),T=todayS(),ed=canEdit();
-  const late=o.filter(x=>x.late),now=o.filter(x=>!x.late);
   const dateI=x=>`<input type="date" data-tk="${esc(x.key)}" data-f="date" value="${esc(tdv(x.key,'date',T))}" max="${T}" aria-label="날짜">`;
   /* 카드 부피 줄임 (유진 12/17): 제목 줄 오른쪽에 버튼(top), 칸이 더 필요한 것만 아래(body) */
   const ctl=x=>{if(!ed)return x.k==='ho'?{body:`<div class="x" style="white-space:pre-wrap">${esc(x.ho.text)}</div>`}:{};const K=esc(x.key),bt=(a,t,c=' pri')=>`<button class="big${c}" data-do="${a}" data-tk="${K}">${t}</button>`;
@@ -811,7 +809,7 @@ function renderToday(){
     return `<div class="tdi${x.late?' late':''}"><div class="t1"><span class="k">${esc(x.t)}${x.late?` <small>${days(x.redAfter)}일 지남</small>`:''}</span>${C.top?`<span class="tb">${C.top}</span>`:''}</div>
     <div class="t2${x.k==='note'?' nt':''}">${id?`<b class="uc">${id}</b>`:''}${x.c?`<span class="lab">${labH(x.c)}</span>`:''}${bD(x.sub)}</div>${C.body||''}</div>`};
   const N=ntbc(),nb=ntbcNext();
-  $('#view').innerHTML=`<div class="td"><div class="ntb">NTBC · 전체 ${N.all} cage <b>${N.va} vial</b> · 4마리↑ ${N.big} cage <b>${N.vb} vial</b></div>${late.length?`<div class="tdsec late">지난 일 ${late.length}</div>${late.map(row).join('')}`:''}<div class="tdsec">오늘 ${md(T)} · ${now.length}</div>${now.map(row).join('')||'<div class="dim" style="padding:8px 2px">오늘 할 일 없음 🐾</div>'}
+  $('#view').innerHTML=`<div class="td"><div class="ntb">NTBC · 전체 ${N.all} cage <b>${N.va} vial</b> · 4마리↑ ${N.big} cage <b>${N.vb} vial</b></div><div class="tdsec">오늘 ${md(T)} · ${o.length}</div>${o.map(row).join('')||'<div class="dim" style="padding:8px 2px">오늘 할 일 없음 🐾</div>'}
     ${up.length?`<details class="tdup"${TUP?' open':''}><summary>다가오는 일</summary>${upH(up,T)}</details>`:''}</div>`;
   const find=k=>o.find(x=>x.key===k);
   /* 입력값은 TD에 두고 다시 그려도 유지. 숫자·누가는 칠 때 버튼 글자만 바꿈 */
@@ -1124,6 +1122,11 @@ const pupN=e=>{if(e.type!=='실사')return null;const t=String(e.text||'');let m
 const noInd=t=>String(t||'').replace(/\s*\((?:[♂♀][①-⑫0-9]+[^,()]*)(?:,\s*[♂♀][①-⑫0-9]+[^,()]*)*\)/g,'');
 const evT=e=>pupN(e)!=null?`새끼 ${pupN(e)}마리`:['사망','안락사','실험'].includes(e.type)?noInd(noRs(e.text)):noRs(e.text);
 const typeV=e=>e.type==='메모'?'':pupN(e)!=null?'새끼 마릿수 확인':!isNoteT(e.type)?TN(e.type):e.type==='당번 메모'?'할 일 메모':e.type.replace('당번 메모 ','').replace('지움','메모 지움').replace('수정','메모 수정');
+/* 화면에 보이는 기록 이름 (유진 12/17: 출산 · 출산 확인 · 새끼 마릿수 확인이 헷갈림). 한 일은 '출산' · '마릿수', [다음에]로 미룬 기록은 모두 '미룸' + 이유 */
+const isSz=e=>/^아직 (출산 안 함|작음|못 셈)/.test(e.text||'')&&/다시/.test(e.text);
+const viewT=e=>isSz(e)?'미룸':pupN(e)!=null?'마릿수':typeV(e);
+const viewX=e=>{if(!isSz(e))return evT(e);const r=String(e.text).split(' · ').slice(1).join(' · ');
+  return (/출산 안 함/.test(e.text)?'아직 출산 전':/마릿수|세기/.test(e.type)?'새끼가 작아 못 셈':'새끼가 작아 분리 안 함')+(r?' · '+r:'')};
 /* 기록 탭 보기 거르기: 전체 / 일반 cage / 입력한 사람 */
 /* 기록 탭: LK = 번식 cage('') / 일반 cage('일반') 나눠 보기, LF = 입력한 사람 */
 let LF='',LK='',LV='';
@@ -1135,7 +1138,7 @@ function renderLog(){
   const who=[...new Set(EVENTS.filter(e=>!isMeta(e)).map(e=>whoN(e.by)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
   const L=EVENTS.filter(e=>!isMeta(e)&&!isHid(e)&&!isNonCage(e)&&e.type!=='NTBC'&&(LK==='일반')===String(e.cage||'').startsWith('일반')&&(!LF||whoN(e.by)===LF));if(!LK&&!LF){L.push(...old32All());L.sort((a,b)=>String(b.date).localeCompare(String(a.date)))}
   /* 위 막대 한 줄: [번식 · 일반 · 엑셀] 보기 + 사람 거르기 + ⋯ 메뉴(파일 · Claude). 유진 12/9 '자잘한 버튼 너무 많음'. Claude 메뉴는 유진(관리자)만 */
-  $('#view').innerHTML=vBar()+`${LV==='xl'?'':`<div class="filters" style="align-items:center">${[['','FAH&FRG'],['일반','일반']].map(([k,t])=>`<button class="chip" aria-pressed="${LK===k}" data-lk="${k}">${t}</button>`).join('')}<select id="lgF" aria-label="입력한 사람" style="min-height:36px;margin-left:auto"><option value="">모든 사람</option>${who.map(n=>`<option ${LF===n?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`}<div id="bkP"></div>${LV==='xl'?'<div id="xlP"></div>':`<div class="ox"><table class="log xlog"><tr><th>날짜</th><th>cage</th><th class="tyc">구분</th><th>내용</th><th>입력</th>${canEdit()?'<th></th>':''}</tr>${L.map(e=>{const ud=undoneOf(e);return `<tr${ud?' class="undone"':''}><td>${md(e.date)}</td><td class="lc">${String(cageV(e)).replace(LK==='일반'?/^일반 /:/^$/,'').split(' ').map(w=>`<span>${esc(w)}</span>`).join(' ')}</td><td class="tyc">${chipT(typeV(e))}</td><td><span class="tyi">${chipT(typeV(e))} </span>${esc(slim(evT(e)))}${ud?` <span class="dim">(되돌림 ${esc(ud.by||'')})</span>`:''}</td><td>${esc(whoN(e.by))}</td>${canEdit()&&e.id?`<td><button class="evx" data-ev="${esc(e.id)}">수정</button></td>`:canEdit()?'<td></td>':''}</tr>`}).join('')}</table></div>`}`;
+  $('#view').innerHTML=vBar()+`${LV==='xl'?'':`<div class="filters" style="align-items:center">${[['','FAH&FRG'],['일반','일반']].map(([k,t])=>`<button class="chip" aria-pressed="${LK===k}" data-lk="${k}">${t}</button>`).join('')}<select id="lgF" aria-label="입력한 사람" style="min-height:36px;margin-left:auto"><option value="">모든 사람</option>${who.map(n=>`<option ${LF===n?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`}<div id="bkP"></div>${LV==='xl'?'<div id="xlP"></div>':`<div class="ox"><table class="log xlog"><tr><th>날짜</th><th>cage</th><th class="tyc">구분</th><th>내용</th><th>입력</th>${canEdit()?'<th></th>':''}</tr>${L.map(e=>{const ud=undoneOf(e);return `<tr${ud?' class="undone"':''}><td>${md(e.date)}</td><td class="lc">${String(cageV(e)).replace(LK==='일반'?/^일반 /:/^$/,'').split(' ').map(w=>`<span>${esc(w)}</span>`).join(' ')}</td><td class="tyc">${chipT(viewT(e))}</td><td><span class="tyi">${chipT(viewT(e))} </span>${esc(slim(viewX(e)))}${ud?` <span class="dim">(되돌림 ${esc(ud.by||'')})</span>`:''}</td><td>${esc(whoN(e.by))}</td>${canEdit()&&e.id?`<td><button class="evx" data-ev="${esc(e.id)}">수정</button></td>`:canEdit()?'<td></td>':''}</tr>`}).join('')}</table></div>`}`;
   if($('#lgF'))$('#lgF').onchange=e=>{LF=e.target.value;renderLog()};$$('[data-lk]').forEach(b=>b.onclick=()=>{LK=b.dataset.lk;renderLog()});vBind();if(LV==='xl')renderXls();
   $$('[data-ev]').forEach(b=>b.onclick=()=>evForm(b.dataset.ev));
   if(isAdmin())$('#bkB').onclick=async()=>{const P=$('#bkP');P.textContent='불러오는 중…';let L;try{L=await Store.listBackups()}catch(e){P.textContent='백업 목록 못 불러옴';return}
@@ -1442,7 +1445,7 @@ function openCage(id,act){
    ${canEdit()?(()=>{const IG=[['edit','날짜 · DOB'],['rename','이름'],['relabel','cage 번호'],['sex','성별']].filter(([k])=>can(c,k)),ik=IG.map(x=>x[0]);
      return qaBar(AB.filter(x=>MAIN_A.includes(x[0])),[...AB.filter(x=>!MAIN_A.includes(x[0])&&x[0]!=='birthUndo'&&!ik.includes(x[0])),...(IG.length?[[IG[0][0],'정보 수정',3]]:[])],act,'data-a',IG)})()+'<div id="form"></div>':''}
    ${(()=>{const EV=evs.filter(e=>e.type!=='메모'),TL=[...old32(c.litter,EV).map(o=>({d:o.d,o32:1,o})),...ns.map(n=>({d:n.t||'',memo:1,n})),...EV.map(e=>({d:e.date+' '+(e.ts?.toDate?.().toTimeString().slice(0,5)||''),e})),...hist.map(h=>({d:h.date+' '+(h.ts?.toDate?.().toTimeString().slice(0,5)||''),h}))].sort((a,b)=>(b.d||'0').localeCompare(a.d||'0'));
-     return TL.length?`<h4 style="margin:12px 0 4px;font-size:13.5px">📝 기록</h4>${listAll(TL,(x,k)=>x.h?`<li${evA(x.h)}><span class="dt">${fd(x.h.date)}</span>${chipT(x.h.kind)}<span class="tx">${esc(x.h.tx)}${byS(x.h.by)}</span></li>`:x.o32?`<li><span class="dt">${fd(x.o.d)}</span>${chipT(x.o.t)}<span class="tx">${esc(x.o.text)}</span></li>`:x.memo?`<li><span class="dt">${x.n.t?fd(x.n.t.slice(0,10)):''}</span>${chipT('메모')}<span class="tx">${esc(x.n.text)}${byS(x.n.by)}</span></li>`:`<li${evA(x.e)}${k===0&&x.e.date===todayS()?' style="background:var(--new);border-radius:6px;padding:2px 6px"':''}><span class="dt">${fd(x.e.date)}</span>${chipT(typeV(x.e))}<span class="tx">${esc(slim(evT(x.e)))}${byS(x.e.by)}</span></li>`)}`:''})()}
+     return TL.length?`<h4 style="margin:12px 0 4px;font-size:13.5px">📝 기록</h4>${listAll(TL,(x,k)=>x.h?`<li${evA(x.h)}><span class="dt">${fd(x.h.date)}</span>${chipT(x.h.kind)}<span class="tx">${esc(x.h.tx)}${byS(x.h.by)}</span></li>`:x.o32?`<li><span class="dt">${fd(x.o.d)}</span>${chipT(x.o.t)}<span class="tx">${esc(x.o.text)}</span></li>`:x.memo?`<li><span class="dt">${x.n.t?fd(x.n.t.slice(0,10)):''}</span>${chipT('메모')}<span class="tx">${esc(x.n.text)}${byS(x.n.by)}</span></li>`:`<li${evA(x.e)}${k===0&&x.e.date===todayS()?' style="background:var(--new);border-radius:6px;padding:2px 6px"':''}><span class="dt">${fd(x.e.date)}</span>${chipT(viewT(x.e))}<span class="tx">${esc(slim(viewX(x.e)))}${byS(x.e.by)}</span></li>`)}`:''})()}
    ${(()=>{const B=[...hist].sort((a,b)=>b.date.localeCompare(a.date)),HL=B.filter(h=>h.kind!=='메이팅'),HM=B.filter(h=>h.kind==='메이팅'),li=h=>`<li${evA(h)}><span class="dt">${fd(h.date)}</span>${chipT(h.kind)}<span class="tx">${esc(h.tx)}${byS(h.by)}</span></li>`,
      sec=(t,A)=>A.length?`<h4 style="margin:10px 0 4px;font-size:13.5px">${t}</h4>${listAll(A,li)}`:'';
      return hxH(B.length,sec('Birth Records',HL)+sec('Mating Records',HM))})()}`;
@@ -1850,7 +1853,7 @@ function openLitter(key){
    ${hosts.map(h=>`<p>새끼 ${pupS(h.pups)}마리, 어미와 ${h.id}에 있음</p>`).join('')}
    <div class="cards" style="margin:10px 0">${cs.map(c=>{const s=status(c);return `<button class="card ${c.line}${c.pups||c.mate||c.wait?' blue':''}"${cst(c)} data-c2="${esc(c.id)}"><span class="id">${cname(c)}</span>${s?`<span class="st${s.late?' late':''}">${s.s||s.t}</span>`:''}${mice(c)}</button>`}).join('')||(host?'':'<span class="dim">남은 cage 없음</span>')}</div>
    ${(()=>{const TL=[...old32(key,evs).map(o=>({d:o.d,o})),...evs.map(e=>({d:e.date,e})),...hist.map(h=>({d:h.date,h}))].sort((a,b)=>(b.d||'0').localeCompare(a.d||'0'));
-     return TL.length?`<h4 style="margin:10px 0 4px;font-size:13.5px">📝 기록</h4><ul class="tl rec">${TL.map(x=>x.h?`<li${HB(x.h)}><span class="dt">${fd(x.h.date)}</span>${chipT(x.h.kind)}<span class="tx">${esc(x.h.tx)}${byS(x.h.by)}</span></li>`:x.o?`<li><span class="dt">${fd(x.o.d)}</span>${chipT(x.o.t)}<span class="tx">${esc(x.o.text)}</span></li>`:`<li><span class="dt">${fd(x.e.date)}</span>${chipT(typeV(x.e))}<span class="tx">${esc(x.e.cage)} · ${esc(slim(evT(x.e)))}${byS(x.e.by)}</span></li>`).join('')}</ul>`:''})()}
+     return TL.length?`<h4 style="margin:10px 0 4px;font-size:13.5px">📝 기록</h4><ul class="tl rec">${TL.map(x=>x.h?`<li${HB(x.h)}><span class="dt">${fd(x.h.date)}</span>${chipT(x.h.kind)}<span class="tx">${esc(x.h.tx)}${byS(x.h.by)}</span></li>`:x.o?`<li><span class="dt">${fd(x.o.d)}</span>${chipT(x.o.t)}<span class="tx">${esc(x.o.text)}</span></li>`:`<li><span class="dt">${fd(x.e.date)}</span>${chipT(viewT(x.e))}<span class="tx">${esc(x.e.cage)} · ${esc(slim(viewX(x.e)))}${byS(x.e.by)}</span></li>`).join('')}</ul>`:''})()}
    ${(()=>{const B=[...hist].sort((a,b)=>b.date.localeCompare(a.date)),li=h=>`<li${HB(h)}><span class="dt">${fd(h.date)}</span>${chipT(h.kind)}<span class="tx">${esc(h.tx)}${byS(h.by)}</span></li>`,
      sec=(t,A)=>A.length?`<h4 style="margin:10px 0 4px;font-size:13.5px">${t}</h4>${listAll(A,li)}`:'';
      return sec('Birth Records',B.filter(h=>h.kind!=='메이팅'))+sec('Mating Records',B.filter(h=>h.kind==='메이팅'))})()}`;
@@ -2456,7 +2459,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261217013127';
+let NEWV=0;const VER='20261217013400';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
