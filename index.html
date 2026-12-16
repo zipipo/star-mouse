@@ -881,10 +881,13 @@ const KK=[['🍼 출산',t=>/^출산/.test(t)],['💔 사망',t=>/사망|안락�
 function kakaoText(from,to,head){
   const E=EVENTS.filter(e=>e.date>=from&&e.date<=to&&!isMeta(e)&&!isHid(e)&&!isGenE(e)&&!undoneOf(e)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   const parts=KK.map(([h,f])=>{const L=E.filter(e=>f(String(e.type||'')));if(!L.length)return '';
-    return h+'\n'+L.map(e=>{const t=String(e.type),x=slim(e.text);return `- ${md(e.date)} ${e.type==='NTBC'?(([sc,...r])=>`${sc} 교체${r.length?` (${r.join(' · ')})`:''}`)(x.split(' · ')):`${e.cage} ${/^(출산|사망|실험)$/.test(t)?'':TN(t).replace('메이팅','Mating')+' '}${x}`}`.replace(/\s+$/,'')}).join('\n')}).filter(Boolean);
-  return `[STAR Mouse] ${head}\n\n${parts.length?parts.join('\n\n'):'중요한 변동 없음'}\n\n자세한 건 사이트에서 👉 ${location.origin}${location.pathname}`}
+    return h+'\n'+L.map(e=>{const t=String(e.type),x=slim(e.text).trim(),pre=`- ${md(e.date)} ${e.cage}`;
+      /* Mating은 짝을 대괄호로: - 12/14 FAH 4-A [♂1 FAH 9-A × ♀1 FAH 4-A] */
+      if(t==='메이팅'){const [pr,...r]=x.split(' · ');return `${pre} [${pr}]${r.length?' '+r.join(' · '):''}`}
+      return `${pre} ${/^(출산|사망|실험)$/.test(t)?'':TN(t)+' '}${x}`.trim()}).join('\n')}).filter(Boolean);
+  return `${head} Mouse 상황 전달드립니다.\n\n${parts.length?parts.join('\n\n'):'중요한 변동 없음'}`}
 function kakaoForm(w){
-  CUR=null;const T=todayS(),R=[['duty',`이번 당번 (${md(w.week)}~)`,w.week,`${md(w.week)}~${md(T)} ${pairJ(w.pair)} 당번 업데이트`],['today','오늘',T,`${md(T)} 업데이트`],['week','최근 7일',addD(T,-6),`${md(addD(T,-6))}~${md(T)} 업데이트`]];
+  CUR=null;const T=todayS(),R=[['duty',`이번 당번 (${md(w.week)}~)`,w.week,w.week<T?`${md(w.week)}~${md(T)}`:md(T)],['today','오늘',T,md(T)],['week','최근 7일',addD(T,-6),`${md(addD(T,-6))}~${md(T)}`]];
   $('#dT').textContent='💬 카톡 요약';
   $('#dB').innerHTML=`<div class="frm"><div class="row" style="gap:6px">${R.map(([k,t],i)=>`<button class="chip" data-kr="${k}" aria-pressed="${i===0}">${esc(t)}</button>`).join('')}</div>
     <textarea id="kT" style="min-height:260px;font-size:14px"></textarea>
@@ -2366,7 +2369,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261217005444';
+let NEWV=0;const VER='20261217010009';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
