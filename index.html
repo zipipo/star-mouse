@@ -718,7 +718,7 @@ function labParts(c){const r=dobsOf(c),ms=[...new Set([r.m,r.mm].filter(Boolean)
   if(!r.f&&!ms.length)return r.own?[['',r.own]]:[];if(r.f&&ms.length===1&&ms[0]===r.f)return [['♀♂',r.f]];
   return [...(r.f?[['♀',r.f]]:[]),...(ms.length?[['♂',ms.join(',')]]:[])]}
 const labS=c=>labParts(c).map(([s,d])=>`${s?s+' ':''}${d.split(',').map(fd).join(', ')}`).join(' / ');
-const labH=c=>labParts(c).map(([s,d])=>`<span class="lp">${s?`<span class="${s==='♂'?'ma':'fe'}">${s}</span> `:''}${d.split(',').map(fd).join(', ')}</span>`).join('<span class="ls"> / </span>')||esc(c.id);
+const labH=c=>labParts(c).map(([s,d])=>`<span class="lp">${s?[...s].map(y=>`<span class="${y==='♂'?'ma':'fe'}">${y}</span>`).join('')+' ':''}${d.split(',').map(fd).join(', ')}</span>`).join('<span class="ls"> / </span>')||esc(c.id);
 const shown=c=>total(c)>0||c.mate||c.wait;
 /* DOB 검색: 26.04.06 · 260406 · 0406 · 4/6 · 4.6. 글자가 있으면 cage id·이름 검색 */
 function parseQ(q){q=(q||'').trim();if(!q)return null;if(/[A-Za-z가-힣]/.test(q))return {txt:q.toLowerCase()};
@@ -1093,7 +1093,7 @@ const outS=c=>S.cages.filter(x=>x.mate&&x.mate.from===c.id).map(x=>`♂${x.mate.
 /* cage 카드 (유진 12/17 배치): 모든 카드가 같은 자리
    머리 = cage 번호(왼쪽) · 지금 상태 알약(오른쪽) / 가운데 = 라벨 DOB와 쥐 / 맨 아래 = 할 일 · 짧은 정보 · 메모 */
 function cardTag(c,s){const n=c.mate?days(c.mate.start):c.pups?days(c.pups.born):0;
-  return c.mate?`<span class="ctag cmt${s&&s.late?' late':''}">Mating D${n}</span>`:c.pups?`<span class="ctag born">출산 D${n}</span>`:c.wait?'<span class="ctag wt">출산 대기</span>':''}
+  return c.mate?`<span class="ctag cmt${s&&s.late?' late':''}">Mating D${n}</span>`:c.pups?`<span class="ctag born">Birth D${n}</span>`:c.wait?'<span class="ctag wt">Expecting</span>':''}
 function cardH(c,at='data-c'){const s=status(c),out=outS(c),B=brd(c),N=recentN(notesOf(c));
   /* 알약에 있는 D는 빼고 할 일만 */
   const st=s&&!c.mate?String(s.s||s.t).replace(/^D\d+\s*·?\s*/,'').replace('케이지 분리 확인','분리 확인').replace('케이지 교체 금지','교체 금지'):s&&s.late?'Mating 종료하기':'';
@@ -2478,7 +2478,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261217013956';
+let NEWV=0;const VER='20261217014036';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
