@@ -78,7 +78,7 @@ nav.tabs{display:flex;gap:2px;margin:16px 0 12px;border-bottom:1px solid var(--l
 nav.tabs button{border:0;background:none;padding:8px 12px;font-size:14px;white-space:nowrap;border-bottom:2px solid transparent}
 nav.tabs button[aria-selected="true"]{font-weight:700;border-bottom-color:var(--acc-2)}
 nav.tabs button[aria-selected="true"]::before{content:"🐾 "}
-.filters{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;align-items:center}.filters .chip,.filters .btn{white-space:nowrap;flex:none}
+.filters{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;align-items:center}.filters .chip,.filters .btn{white-space:nowrap;flex:none}@media (max-width:379px){.filters{gap:5px}.filters .chip{padding:4px 10px}}.filters .add{margin-left:auto;width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;font-size:19px;line-height:1;display:grid;place-items:center}
 .chip{border:0;background:var(--soft);border-radius:99px;padding:4px 12px;font-size:13px}
 .chip:disabled{cursor:default;opacity:1}
 .chip[aria-pressed="true"]{background:var(--pick);color:var(--acc-ink);font-weight:700}
@@ -218,7 +218,7 @@ details>summary.more .c,details[open]>summary.more .o{display:none}details[open]
 .tdup{margin-top:6px}.tdup summary{cursor:pointer;font-weight:700;padding:8px 2px}
 .u1{display:flex;align-items:baseline;gap:8px;font-size:14px}.u1 .ud{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--acc-ink)}.u2 .uc{margin-right:7px;color:var(--fg);white-space:nowrap}.u2{display:block;margin-top:3px;font-size:12px;line-height:1.4;color:var(--sub)}.u2 .sp{margin-left:6px}
 .tdup button{display:block;width:100%;text-align:left;border:0;background:var(--soft);border-radius:10px;padding:8px 11px;margin:5px 0;font-size:13.5px;min-height:40px}
-.card .lab{font-size:16.5px}
+.card .lab{font-size:16.5px}.card .lp,.ck .lp{display:block;white-space:nowrap}.card .ls,.ck .ls{display:none}.t2 .lp{white-space:nowrap}
 .card .cid{font-size:12px;color:var(--sub)}
 .bq{width:100%;min-height:44px;font-size:15px;margin-bottom:10px}
 .ck{width:100%;border-collapse:collapse;font-size:14px}
@@ -636,6 +636,8 @@ const OFF3=21;
 /* 암수분리: 5주령이 기준이지만 작으면 분리 안 하고 더 둠 (32번 규칙 8) → 마지막 '아직 작음' 날짜 */
 const smallAt=c=>c.pups?EVENTS.filter(e=>e.cage===c.id&&e.date>=c.pups.born&&!/출산/.test(e.type)&&/아직 작음/.test(e.text||'')&&!undoneOf(e)).map(e=>e.date).sort().pop()||null:null;
 const mateOff=c=>{if(!c.wait)return null;const e=EVENTS.filter(x=>x.cage===c.id&&x.type==='수컷 빼기'&&x.date>=c.wait&&!undoneOf(x)).map(x=>x.date).sort().pop();return e||addD(c.wait,MATE_DAYS)};
+/* 나이: 38일 (5주령) */
+const ageS=dob=>{const n=days(dob);return `${n}일 (${Math.floor(n/7)}주령)`};
 const NTBC_GAP=7;
 /* 월말 현황조사 날짜 = 그 달 마지막 목요일. 지난달 것을 안 했으면 그것부터 (2026-12부터), 이번 달 했으면 다음 달 */
 const lastThu=mk=>{const x=d(mk+'-01');x.setMonth(x.getMonth()+1,0);x.setDate(x.getDate()-(x.getDay()+3)%7);return ymd(x)};
@@ -709,7 +711,7 @@ function labParts(c){const r=dobsOf(c),ms=[...new Set([r.m,r.mm].filter(Boolean)
   if(!r.f&&!ms.length)return r.own?[['',r.own]]:[];if(r.f&&ms.length===1&&ms[0]===r.f)return [['♀♂',r.f]];
   return [...(r.f?[['♀',r.f]]:[]),...(ms.length?[['♂',ms.join(',')]]:[])]}
 const labS=c=>labParts(c).map(([s,d])=>`${s?s+' ':''}${d.split(',').map(fd).join(', ')}`).join(' / ');
-const labH=c=>labParts(c).map(([s,d])=>`${s?`<span class="${s==='♂'?'ma':'fe'}">${s}</span> `:''}${d.split(',').map(fd).join(', ')}`).join(' / ')||esc(c.id);
+const labH=c=>labParts(c).map(([s,d])=>`<span class="lp">${s?`<span class="${s==='♂'?'ma':'fe'}">${s}</span> `:''}${d.split(',').map(fd).join(', ')}</span>`).join('<span class="ls"> / </span>')||esc(c.id);
 const shown=c=>total(c)>0||c.mate||c.wait;
 /* DOB 검색: 26.04.06 · 260406 · 0406 · 4/6 · 4.6. 글자가 있으면 cage id·이름 검색 */
 function parseQ(q){q=(q||'').trim();if(!q)return null;if(/[A-Za-z가-힣]/.test(q))return {txt:q.toLowerCase()};
@@ -756,7 +758,7 @@ function taskList(){
   NOTES().filter(n=>!n.done&&n.due).forEach(n=>{const c=n.cage&&S.cages.find(x=>x.id===n.cage);add({k:'note',key:'nt:'+n.id,cage:n.cage||'당번',c:c||null,due:n.due,redAfter:n.due,t:'당번 작성',sub:`${n.text} · ${n.by||''}`,note:n})});
   const hx=ME.name&&hoTo([ME.name]).find(x=>!x.read);if(hx)add({k:'ho',key:'ho:'+hx.id,cage:'인수인계',due:T,redAfter:T,t:'인수인계 확인',sub:`${hx.from} → ${hx.to}`,ho:hx});
   /* 월말 현황조사: 그 달 마지막 목요일에 오늘 할 일로 (유진 12/17), 그 전에는 다가오는 일, 지나면 빨강 */
-  {const R=repTask(T);add({k:'report',key:'rp:'+R.mk,cage:'보고',due:R.due,redAfter:R.due,t:'월말 현황조사',sub:`${+R.mk.slice(5)}월 일반 mouse 마리수 · cage 세기`})}
+  {const R=repTask(T);add({k:'report',key:'rp:'+R.mk,cage:'보고',due:R.due,redAfter:R.due,t:'월말 현황조사',sub:`${+R.mk.slice(5)}월 일반 mouse 마리수 · cage 세기`+(S.countCheck&&S.countCheck.date>=addD(R.due,-6)?` · ${md(S.countCheck.date)} ${S.countCheck.n} cage 체크함`:'')})}
   /* 인수인계 쓰기는 맨 아래: 오늘 할 일은 칸 맨 끝, 다가오는 일은 같은 날 중 맨 끝 (유진 12/17) */
   const ord=x=>x.c?x.c.id:'',ho=x=>x.k==='hoW'?1:0;o.sort((a,b)=>(b.late-a.late)||(ho(a)-ho(b))||a.due.localeCompare(b.due)||ord(a).localeCompare(ord(b),'ko',{numeric:true}));up.sort((a,b)=>a.due.localeCompare(b.due)||(ho(a)-ho(b)));
   return {o,up}}
@@ -796,7 +798,7 @@ function renderToday(){
     if(x.k==='cageChg')return {top:dateI(x)+bt('cageChg','교체함')};
     if(x.k==='hoW')return {top:bt('hoW','쓰기')};
     if(x.k==='lmo')return {top:bt('lmo','작성함')};
-    if(x.k==='report')return {top:bt('report','현황조사표')};
+    if(x.k==='report')return {top:bt('count','마릿수 체크')+bt('report','현황조사표','')};
     if(x.k==='note')return {top:bt('noteDone','했음')+(x.c?bt('open','열기',''):'')};
     if(x.k==='norec')return {top:bt('open','cage 열기')};
     return {}};
@@ -812,7 +814,7 @@ function renderToday(){
     el.onchange=()=>{set();const x=find(k);if(f==='date'&&x&&x.k==='ntbc'&&!TD[k].byT)TD[k].by=pairOn(el.value);if(f!=='by')renderToday()};
     if(f==='n'||f==='by')el.oninput=()=>{set();if(f!=='n')return;const x=find(k),b=$(`#view [data-do="${x.k}"][data-tk="${CSS.escape(k)}"]`),u=TD[k].unk,n=TD[k].n;
       if(b){b.textContent=x.k==='birth'?`출산 ${u?(n?'약 '+n:'?'):n}마리`:`${n}마리`;b.disabled=x.k==='birth'&&!n&&!u}}});
-  $$('#view .tdup [data-c]').forEach(b=>b.onclick=()=>b.dataset.k==='ntbc'?go('ntbc'):b.dataset.k==='hoW'?go('handover'):b.dataset.c&&openCage(b.dataset.c));
+  $$('#view .tdup [data-c]').forEach(b=>b.onclick=()=>b.dataset.k==='ntbc'?go('ntbc'):b.dataset.k==='hoW'?go('handover'):b.dataset.k==='report'?goCount():b.dataset.c&&openCage(b.dataset.c));
   if($('#view .tdup'))$('#view .tdup').ontoggle=e=>{TUP=e.target.open};
   $$('#view [data-do]').forEach(b=>b.onclick=()=>taskDo(find(b.dataset.tk),b.dataset.do));
 }
@@ -835,6 +837,7 @@ async function taskDo(x,a){if(!x)return;const T=todayS(),V=TD[x.key]||{},D=V.dat
   if(a==='wean')return openCage(id,'wean');
   if(a==='open')return openCage(id);
   if(a==='report')return reportForm();
+  if(a==='count')return goCount();
   if(a==='hoRead')return Store.updateHandover(x.ho.id,{read:true,readBy:ME.nick}).then(()=>{logEv({cage:'인수인계',type:'인수인계 확인',text:`${x.ho.from} → ${x.ho.to}`});toast('확인함')}).catch(()=>toast('저장 실패'));
 }
 /* op 하나를 미리 돌려보고 저장 (오늘 할 일 버튼용) */
@@ -931,9 +934,10 @@ function mice(c){
 }
 /* 케이지 탭 = 케이지 · 기록 합침 (유진 12/9): 위 막대 [케이지 | 날짜순 | 엑셀] + ⋯ 메뉴(파일 · Claude) */
 function vBar(){const v=tab==='board'?'c':LV==='xl'?'x':'d',CL=isAdmin()&&ME&&ME.name==='유진';
-  return `<div class="lbar"><div class="seg">${[['c','케이지'],['d','날짜별 기록'],['x','Mouse Info Excel']].map(([k,t])=>`<button data-vs="${k}" aria-pressed="${v===k}">${t}</button>`).join('')}</div><details class="mnu"><summary aria-label="파일 메뉴">⋯</summary><div><button id="xlsL">인수인계 엑셀 다운로드</button><button id="rpt">동물센터 월간 보고</button>${isAdmin()?'<button id="bkB">백업 · 되돌리기</button>':''}${CL?'<hr><button id="snB">Claude 현황 보내기</button><button id="opB">Claude 작업 붙여넣기</button>':''}</div></details></div>`}
+  return `<div class="lbar"><div class="seg">${[['c','케이지'],['d','날짜별 기록'],['x','Mouse Info Excel']].map(([k,t])=>`<button data-vs="${k}" aria-pressed="${v===k}">${t}</button>`).join('')}</div><details class="mnu"><summary aria-label="메뉴">⋯</summary><div>${canEdit()?'<button id="ckGo">마릿수 체크</button><button id="fqGo">실험용 찾기</button><hr>':''}<button id="xlsL">인수인계 엑셀 다운로드</button><button id="rpt">동물센터 월간 보고</button>${isAdmin()?'<button id="bkB">백업 · 되돌리기</button>':''}${CL?'<hr><button id="snB">Claude 현황 보내기</button><button id="opB">Claude 작업 붙여넣기</button>':''}</div></details></div>`}
 function vBind(){$$('[data-vs]').forEach(b=>b.onclick=()=>{const k=b.dataset.vs;if(k==='c'){go('board');return}LV=k==='x'?'xl':'';go('log')});
   $$('.mnu button').forEach(b=>b.addEventListener('click',()=>{const m=$('.mnu');if(m)m.open=false}));
+  if($('#ckGo'))$('#ckGo').onclick=goCount;if($('#fqGo'))$('#fqGo').onclick=findForm;
   $('#xlsL').onclick=legacyForm;$('#rpt').onclick=reportForm;if($('#snB'))$('#snB').onclick=snapForm;if($('#opB'))$('#opB').onclick=opsForm;
   if(tab==='board'&&$('#bkB'))$('#bkB').onclick=()=>{LV='';go('log');setTimeout(()=>$('#bkB')&&$('#bkB').click(),0)}}
 /* ===== 지난 cage (유진 12/17): 마리 0이 된 cage, 남은 cage 없는 litter, 끝난 일반 cage. 데이터는 원래 자리에 그대로 있고 모아서 보여주기만 함 ===== */
@@ -986,14 +990,12 @@ function openPastGen(id){const x=pastG().find(y=>y.id===id);if(!x)return;CUR=nul
 function renderBoard(){
   if(CKV&&canEdit())return renderCount();
   if(filt!=='전체'&&filt!=='일반'&&filt!==PASTF&&!LINES().includes(filt))filt='전체';
-  let h=vBar()+`<input type="search" class="bq" id="bq" value="${esc(BQ)}" placeholder="DOB 또는 cage 검색" aria-label="DOB 또는 cage 검색"><div class="filters">${['전체',...LINESV(),'일반',PASTF].map(x=>`<button class="chip" aria-pressed="${filt===x}" data-f="${x}">${esc(x)}</button>`).join('')}${canEdit()&&filt!==PASTF?`<button class="btn" id="fqGo" style="margin-left:auto">실험용 찾기</button><button class="btn" id="ckGo">마릿수 체크</button>`+(filt==='일반'?'<button class="btn pri" id="gAdd">+ 일반 cage</button>':'<button class="btn pri" id="newCage">+ 새 cage</button>'):''}</div>`;
+  let h=vBar()+`<input type="search" class="bq" id="bq" value="${esc(BQ)}" placeholder="DOB 또는 cage 검색" aria-label="DOB 또는 cage 검색"><div class="filters">${['전체',...LINESV(),'일반',PASTF].map(x=>`<button class="chip" aria-pressed="${filt===x}" data-f="${x}">${esc(x)}</button>`).join('')}${canEdit()&&filt!==PASTF?(filt==='일반'?'<button class="btn pri add" id="gAdd" aria-label="일반 cage 추가">+</button>':'<button class="btn pri add" id="newCage" aria-label="새 cage">+</button>'):''}</div>`;
   h+='<div id="bl"></div>';$('#view').innerHTML=h;vBind();drawBoard();if(filt===PASTF)loadOldEv();
   $('#bq').oninput=()=>{BQ=$('#bq').value;drawBoard()};
   $$('[data-f]').forEach(b=>b.onclick=()=>{filt=b.dataset.f;saveView();render()});
   if($('#newCage'))$('#newCage').onclick=newCageForm;
-  if($('#ckGo'))$('#ckGo').onclick=()=>{CKV=true;CK=ckLoad();render();scrollTo(0,0)};
   if($('#gAdd'))$('#gAdd').onclick=()=>generalForm(-1);
-  if($('#fqGo'))$('#fqGo').onclick=findForm;
 }
 /* 실험용 마우스 찾기: 계통 · 성별 · 주령 범위 · 기준일로 쓸 수 있는 개체 (기본은 Mating · 출산 대기 · 새끼 cage 뺌) */
 function findForm(){
@@ -1022,6 +1024,8 @@ function findForm(){
 }
 /* ===== 마릿수 체크: 당번이 cage마다 ♂·♀·새끼를 표에서 맞음(✓)/고침 → 이 폰에 임시 저장 → [반영]으로 한 번에 실사 저장 ===== */
 let CKV=false,CK=null;
+/* 마릿수 체크 화면 열기 (⋯ 메뉴 · 월말 현황조사 카드) */
+function goCount(){if(!canEdit())return;CKV=true;CK=ckLoad();filt='전체';go('board');scrollTo(0,0)}
 const ckLoad=()=>{try{const x=JSON.parse(localStorage.getItem('smCount')||'null');return x&&x.r?x:{d:todayS(),r:{}}}catch(e){return {d:todayS(),r:{}}}};
 const ckSave=()=>{try{localStorage.setItem('smCount',JSON.stringify(CK))}catch(e){}};
 function ckRows(){const R=[];
@@ -1066,14 +1070,14 @@ async function ckApply(){const R=ckRows(),{ok,ch}=ckSum(R),T=todayS();if(!ok.len
 const outS=c=>S.cages.filter(x=>x.mate&&x.mate.from===c.id).map(x=>`Mating 나감 ♂${x.mate.n} → ${x.id}`).join(' · ');
 function cardH(c){const s=status(c),out=outS(c),src=c.mate&&S.cages.find(x=>x.id===c.mate.from);
   const B=brd(c);
-  return `<button class="card ${c.line}${c.pups||c.mate?' blue':c.wait?' wait':''}${c.mate?' mating':''}"${cst(c)} data-c="${esc(c.id)}">${c.mate?[12,38,64,86].map((x,k)=>`<i class="hrt" style="left:${x}%;animation-delay:${k*0.9}s">♥</i>`).join(''):''}<span class="lab">${labH(c)}</span><span class="cid">${c.name?esc(c.name)+' · ':''}${c.id}</span>${c.pups?'<span class="ctag born">🍼 출산</span>':c.wait&&!c.mate?'<span class="ctag wt">⏳ 출산 대기</span>':''}${s?`<span class="st${s.late?' late':''}">${s.s||s.t}</span>`:''}${B&&B.flags.length?`<span class="brd">${B.flags.join(' · ')}</span>`:''}${c.wait&&!c.mate&&pairS(c)?`<span class="dim">아빠 ${pairS(c).split(' × ')[0]}</span>`:''}${c.purpose?`<span class="dim">${esc(c.purpose)}</span>`:''}${(N=>N.length?`<span class="memo">📝 ${esc(N[0].text)}</span>`:'')(recentN(notesOf(c)))}${c.mate?mateImg(c)+`<span class="dim"><b class="ma">♂ ${c.mate.n}</b> (from ${esc(c.mate.from)}${src?' · DOB '+dobS(src):''})</span>`:mice(c)}${out?`<span class="dim" style="font-size:11.5px">${esc(out)}</span>`:''}</button>`}
+  return `<button class="card ${c.line}${c.pups||c.mate?' blue':c.wait?' wait':''}${c.mate?' mating':''}"${cst(c)} data-c="${esc(c.id)}">${c.mate?[12,38,64,86].map((x,k)=>`<i class="hrt" style="left:${x}%;animation-delay:${k*0.9}s">♥</i>`).join(''):''}<span class="lab">${labH(c)}</span><span class="cid">${c.name?esc(c.name)+' · ':''}${c.id}</span>${c.pups?'<span class="ctag born">🍼 출산</span>':c.wait&&!c.mate?'<span class="ctag wt">⏳ 출산 대기</span>':''}${s?`<span class="st${s.late?' late':''}">${s.s||s.t}</span>`:''}${B&&B.flags.length?`<span class="brd">${B.flags.join(' · ')}</span>`:''}${c.wait&&!c.mate&&pairS(c)?`<span class="dim">아빠 ${pairS(c).split(' × ')[0]}</span>`:''}${c.purpose?`<span class="dim">${esc(c.purpose)}</span>`:''}${(N=>N.length?`<span class="memo">📝 ${esc(N[0].text)}</span>`:'')(recentN(notesOf(c)))}${c.mate?mateImg(c)+`<span class="dim" style="white-space:nowrap">♂${c.mate.n>1?' '+c.mate.n+'마리':''} ${esc(c.mate.from)}에서</span>`:mice(c)}${out?`<span class="dim" style="font-size:11.5px">${esc(out)}</span>`:''}</button>`}
 function drawBoard(){const Q=parseQ(BQ);let h='';
   if(filt===PASTF){$('#bl').innerHTML=pastH(Q);bindPast();return}
   if(Q){const cs=S.cages.filter(c=>shown(c)&&(filt==='전체'||c.line===filt)&&cageHit(c,Q)).sort((a,b)=>a.id.localeCompare(b.id,'ko',{numeric:true}));
     h=`<div class="dim" style="margin-bottom:6px">${esc(BQ)} · ${cs.length} cage</div><div class="cards">${cs.map(cardH).join('')}</div>`}
   else (filt==='전체'?LINESV():filt==='일반'?[]:[filt]).forEach(L=>S.litters.filter(l=>l.line===L&&!l.ended).forEach(l=>{
     const cs=S.cages.filter(c=>c.litter===l.key&&(total(c)>0||c.mate||c.wait));if(!cs.length)return;
-    h+=`<div class="litter"><h3>${l.key}<span>${l.dob.slice(2).replace(/-/g,'.')} · ${days(l.dob)}일</span></h3><div class="cards">${cs.map(cardH).join('')}</div></div>`;
+    h+=`<div class="litter"><h3>${l.key}<span>${l.dob.slice(2).replace(/-/g,'.')} · ${ageS(l.dob)}</span></h3><div class="cards">${cs.map(cardH).join('')}</div></div>`;
   }));
   if(!Q&&(filt==='전체'||filt==='일반'))h+=genHTML();
   $('#bl').innerHTML=h;
@@ -1316,6 +1320,8 @@ function render(){
   const pc=MEMBERS.filter(m=>m.role==='pending').length;
   $('#tabMembers').innerHTML=pc?`멤버 <span style="color:var(--alert-ink);font-weight:700">승인 대기 ${pc}</span>`:'멤버';
   if(!S){renderEmpty();return}
+  /* cage는 늘 이름순 (A, B, C). 저장 순서는 안 바꿈: 화면에 쓰는 S만 정렬 */
+  S.cages.sort((a,b)=>a.id.localeCompare(b.id,'ko',{numeric:true}));
   const ae=document.activeElement,aid=ae&&ae.id&&$('#view').contains(ae)?ae.id:null,sel=aid&&typeof ae.selectionStart==='number'?[ae.selectionStart,ae.selectionEnd]:null;
   renderTop();
   ({ntbc:renderNtbc,today:renderToday,board:renderBoard,tree:renderTree,general:renderBoard,log:renderLog,handover:renderHandover,rules:renderRules,members:renderMembers})[tab]();
@@ -1417,7 +1423,7 @@ function openCage(id,act){
   const BR=brd(c),ns=notesOf(c),ORD=ACTG.flatMap(g=>g[1]),gi=k=>ACTG.findIndex(g=>g[1].includes(k))+1,
     AB=ACTS.filter(([k])=>can(c,k)).sort((x,y)=>ORD.indexOf(x[0])-ORD.indexOf(y[0])).map(([k,t])=>[k,t,gi(k)]);
   const src=c.mate&&S.cages.find(x=>x.id===c.mate.from),evA=x=>canEdit()&&x.id?` class="tap" data-ev="${esc(x.id)}"`:canEdit()&&x.hi!=null?` class="tap" data-hi="${x.hi}"`:'';
-  $('#dB').innerHTML=`<div class="dim">${l.dob.slice(2).replace(/-/g,'.')} · D+${days(l.dob)} · Dam ${esc(l.mom)}${l.dad?' · Sire '+esc(l.dad):''}${c.mate?` · ♂ ${c.mate.from}${src?` (${dobS(src)})`:''}`:''}</div>${old32h(c.litter)?`<div class="dim">${esc(c.litter)} litter: ${esc(old32h(c.litter))}</div>`:''}
+  $('#dB').innerHTML=`<div class="dim">${l.dob.slice(2).replace(/-/g,'.')} · ${ageS(l.dob)} · Dam ${esc(l.mom)}${l.dad?' · Sire '+esc(l.dad):''}${c.mate?` · ♂ ${c.mate.from}${src?` (${dobS(src)})`:''}`:''}</div>${old32h(c.litter)?`<div class="dim">${esc(c.litter)} litter: ${esc(old32h(c.litter))}</div>`:''}
    ${BR&&BR.flags.length?`<div style="margin-top:4px;font-size:13px;color:var(--alert-ink)">암컷 교체 시기 · ${esc(BR.flags.join(' · '))}</div>`:''}
    <div style="margin:8px 0">${mice(c)}${s?`<span class="st${s.late?' late':''}" style="font-size:13px">${s.w||s.t}</span>`:''}</div>${PASTK===id&&!shown(c)?reviveH():''}
    ${c.pups&&c.pups.chg?`<div class="row" style="margin:0 0 8px;gap:8px;align-items:center"><span class="dim">케이지 교체함 <b>${md(c.pups.chg)}</b></span>${canEdit()?'<button class="btn" id="chgU">교체 안 했음</button>':''}</div>`:''}
@@ -1690,7 +1696,7 @@ function genHTML(){
   if(!G.length)return filt==='일반'?'<p class="dim">아직 없음</p>':'';
   return `<div class="litter"><h3>일반<span>${G.reduce((a,g)=>a+(+g.m||0)+(+g.f||0),0)}마리 · ${G.length} cage</span></h3></div>`+Object.keys(by).sort((a,b)=>a.localeCompare(b,'ko')).map(o=>`<div class="litter"><h3 style="font-size:14px;display:flex;align-items:center;gap:6px">${esc(ownerL(o))}<span>${by[o].length} cage</span>${canEdit()&&by[o].some(g=>(+g.m||0)+(+g.f||0)>0)?`<button class="btn" data-gbulk="${esc(o)}" style="margin-left:auto;font-size:12.5px;padding:3px 10px">여러 cage 한번에 실험·사망</button>`:''}</h3><div class="cards">${by[o].map(g=>{const ns=recentN(gNotes(g)),last=(g.gone||[]).slice(-1)[0],tg=indS(gC(g));
     return `<button class="card" style="background:var(--gen)" data-g="${g.i}"><span class="id">${esc(g.no||'번호 없음')}</span>
-     <span class="dim">${esc(g.strain||'')}${g.dob?' · DOB '+fd(g.dob):''}</span>${mice({m:+g.m||0,f:+g.f||0})}${tg?`<span class="memo">🏷 ${esc(tg)}</span>`:''}${last?`<span class="memo">✂ ${esc(goneS(last))}${g.gone.length>1?` (+${g.gone.length-1})`:''}</span>`:''}${injBadge(g)}${wtBadge(g)}${ns.length?`<span class="memo">📝 ${esc(ns[0].text)}${ns.length>1?` (+${ns.length-1})`:''}</span>`:''}</button>`}).join('')}</div></div>`).join('')}
+     <span class="dim">${esc(g.strain||'')}</span>${g.dob?`<span class="dim">${fd(g.dob)} · ${ageS(g.dob)}</span>`:''}${mice({m:+g.m||0,f:+g.f||0})}${tg?`<span class="memo">🏷 ${esc(tg)}</span>`:''}${last?`<span class="memo">✂ ${esc(goneS(last))}${g.gone.length>1?` (+${g.gone.length-1})`:''}</span>`:''}${injBadge(g)}${wtBadge(g)}${ns.length?`<span class="memo">📝 ${esc(ns[0].text)}${ns.length>1?` (+${ns.length-1})`:''}</span>`:''}</button>`}).join('')}</div></div>`).join('')}
 /* 화면에 보이는 연구자 이름 (저장값 owner는 그대로) */
 const OWNER_L={'한결':'한결 & 유진'};
 const ownerL=o=>OWNER_L[o]||o;
@@ -1715,7 +1721,7 @@ function openGen(i,act){
   $('#dT').textContent=g.no?`${g.no} · 일반`:'일반 cage';
   const c=gC(g),ns=gNotes(g),gone=(g.gone||[]).map((x,k)=>({...x,k})).reverse(),tag=gTag(g),evs=g.no?EVENTS.filter(e=>e.cage===tag&&!isHid(e)).slice(0,40):[];
   const alive=c.m+c.f>0,GM=[...(alive?[['exp','실험',2],['death','폐사 · 안락사',2]]:[]),['memo','기록',3],...(alive?[['wt','체중',3]]:[])],GG=[['info','라벨 · 마리수'],...(alive?[['sex','성별'],['ind','개체 표시']]:[])],GR=[['info','정보 수정',3]],marked=['m','f'].some(sx=>inds(c,sx).some(o=>labI(o)));
-  $('#dB').innerHTML=`<div class="dim">${[g.strain,g.dob&&`DOB ${fd(g.dob)} · D+${days(g.dob)}`,g.owner&&ownerL(g.owner)].filter(Boolean).map(esc).join(' · ')}</div>
+  $('#dB').innerHTML=`<div class="dim">${[g.strain,g.dob&&`DOB ${fd(g.dob)} · ${ageS(g.dob)}`,g.owner&&ownerL(g.owner)].filter(Boolean).map(esc).join(' · ')}</div>
    <div style="margin:8px 0">${mice(c)}</div>${PASTK==='g'+i&&!alive?reviveH():''}
    ${canEdit()?qaBar(GM,GR,act,'data-ga',GG)+'<div id="form"></div>':''}
    ${wtTable(g)}
@@ -1829,7 +1835,7 @@ function openLitter(key){
   const hist=[...lm,...(l.hist||[]).map((h,i)=>({date:h.date,hi:i,kind:h.text.startsWith('메이팅')?'메이팅':'출산',tx:slim(h.text).replace(/^(메이팅|출산)\s*/,'')}))];
   const HB=h=>canEdit()&&h.hi!=null?` class="tap" data-hi="${h.hi}"`:'';
   $('#dT').textContent=key;
-  $('#dB').innerHTML=`<div class="dim">${l.dob.slice(2).replace(/-/g,'.')} · D+${days(l.dob)} · Dam ${esc(l.mom)}${l.dad?' · Sire '+esc(l.dad):''}</div>${old32h(key)?`<div class="dim">${esc(old32h(key))}</div>`:''}
+  $('#dB').innerHTML=`<div class="dim">${l.dob.slice(2).replace(/-/g,'.')} · ${ageS(l.dob)} · Dam ${esc(l.mom)}${l.dad?' · Sire '+esc(l.dad):''}</div>${old32h(key)?`<div class="dim">${esc(old32h(key))}</div>`:''}
    ${hosts.map(h=>`<p>새끼 ${pupS(h.pups)}마리, 어미와 ${h.id}에 있음</p>`).join('')}
    <div class="cards" style="margin:10px 0">${cs.map(c=>{const s=status(c);return `<button class="card ${c.line}${c.pups||c.mate||c.wait?' blue':''}"${cst(c)} data-c2="${esc(c.id)}"><span class="id">${cname(c)}</span>${s?`<span class="st${s.late?' late':''}">${s.s||s.t}</span>`:''}${mice(c)}</button>`}).join('')||(host?'':'<span class="dim">남은 cage 없음</span>')}</div>
    ${(()=>{const TL=[...old32(key,evs).map(o=>({d:o.d,o})),...evs.map(e=>({d:e.date,e})),...hist.map(h=>({d:h.date,h}))].sort((a,b)=>(b.d||'0').localeCompare(a.d||'0'));
@@ -2439,7 +2445,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261217011821';
+let NEWV=0;const VER='20261217012322';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
