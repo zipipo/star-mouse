@@ -233,7 +233,7 @@ details>summary.more .c,details[open]>summary.more .o{display:none}details[open]
 .ck input.p{color:var(--fg)}
 .ck th.m{color:var(--male);font-weight:800}.ck th.f{color:var(--female);font-weight:800}
 .ck tr.lit td{text-align:left;font-size:12px;color:var(--sub);font-weight:700;padding:10px 3px 2px;border-bottom:0}
-.ck td.cd .lab{font-size:14.5px}
+.ck td.cd .lab{font-size:14.5px}.ck td.cd{cursor:pointer}.ck .cgo{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}.ck .re{color:var(--alert-ink)!important;font-weight:700}.ckc{display:block;width:100%;margin-bottom:10px}
 .ck .ok{width:38px;height:36px;border:0;border-radius:8px;background:var(--soft);font-size:17px;color:var(--sub)}
 .ck tr.y td{background:#e7f5ea}.ck tr.y .ok{background:#3f9a72;color:#fff}
 .ck tr.x td{background:var(--alert)}.ck tr.x .ok{background:var(--alert-ink);color:#fff}
@@ -798,7 +798,7 @@ function renderToday(){
     if(x.k==='cageChg')return {top:dateI(x)+bt('cageChg','교체함')};
     if(x.k==='hoW')return {top:bt('hoW','쓰기')};
     if(x.k==='lmo')return {top:bt('lmo','작성함')};
-    if(x.k==='report')return {top:bt('count','마릿수 체크')+bt('report','현황조사표','')};
+    if(x.k==='report')return {top:bt('count',(q=>q?`이어서 체크 ${q.ok}/${q.n}`:'마릿수 체크')(ckProg()))+bt('report','현황조사표','')};
     if(x.k==='note')return {top:bt('noteDone','했음')+(x.c?bt('open','열기',''):'')};
     if(x.k==='norec')return {top:bt('open','cage 열기')};
     return {}};
@@ -991,7 +991,8 @@ function renderBoard(){
   if(CKV&&canEdit())return renderCount();
   if(filt!=='전체'&&filt!=='일반'&&filt!==PASTF&&!LINES().includes(filt))filt='전체';
   let h=vBar()+`<input type="search" class="bq" id="bq" value="${esc(BQ)}" placeholder="DOB 또는 cage 검색" aria-label="DOB 또는 cage 검색"><div class="filters">${['전체',...LINESV(),'일반',PASTF].map(x=>`<button class="chip" aria-pressed="${filt===x}" data-f="${x}">${esc(x)}</button>`).join('')}${canEdit()&&filt!==PASTF?(filt==='일반'?'<button class="btn pri add" id="gAdd" aria-label="일반 cage 추가">+</button>':'<button class="btn pri add" id="newCage" aria-label="새 cage">+</button>'):''}</div>`;
-  h+='<div id="bl"></div>';$('#view').innerHTML=h;vBind();drawBoard();if(filt===PASTF)loadOldEv();
+  const pg=filt===PASTF?null:ckProg();if(pg)h+=`<button class="btn ckc" id="ckC">마릿수 체크 이어서 <b>${pg.ok}/${pg.n}</b></button>`;
+  h+='<div id="bl"></div>';$('#view').innerHTML=h;vBind();if($('#ckC'))$('#ckC').onclick=goCount;drawBoard();if(filt===PASTF)loadOldEv();
   $('#bq').oninput=()=>{BQ=$('#bq').value;drawBoard()};
   $$('[data-f]').forEach(b=>b.onclick=()=>{filt=b.dataset.f;saveView();render()});
   if($('#newCage'))$('#newCage').onclick=newCageForm;
@@ -1025,25 +1026,34 @@ function findForm(){
 /* ===== 마릿수 체크: 당번이 cage마다 ♂·♀·새끼를 표에서 맞음(✓)/고침 → 이 폰에 임시 저장 → [반영]으로 한 번에 실사 저장 ===== */
 let CKV=false,CK=null;
 /* 마릿수 체크 화면 열기 (⋯ 메뉴 · 월말 현황조사 카드) */
-function goCount(){if(!canEdit())return;CKV=true;CK=ckLoad();filt='전체';go('board');scrollTo(0,0)}
-const ckLoad=()=>{try{const x=JSON.parse(localStorage.getItem('smCount')||'null');return x&&x.r?x:{d:todayS(),r:{}}}catch(e){return {d:todayS(),r:{}}}};
-const ckSave=()=>{try{localStorage.setItem('smCount',JSON.stringify(CK))}catch(e){}};
+function goCount(){if(!canEdit())return;CKV=true;CK=ckLoad();filt='전체';go('board');
+  /* 하던 중이면 아직 안 센 첫 줄로 */
+  const n=ckSum(ckRows()).ok.length,t=n&&$('.ck tr[data-row]:not(.y):not(.x)');if(t)t.scrollIntoView({block:'center'});else scrollTo(0,0)}
+/* 하다 만 체크가 있으면 {ok,n}. 케이지 탭과 월말 카드에 「이어서」로 보임 */
+const ckProg=()=>{if(!canEdit())return null;const o=CK;CK=CKV&&CK?CK:ckLoad();const x=ckSum(ckRows());CK=o;return x.ok.length?{ok:x.ok.length,n:x.n}:null};
+const ckLoad=()=>{try{const x=JSON.parse(localStorage.getItem('smCount')||'null');return x&&x.r&&days(x.t||x.d)<=14?x:{d:todayS(),r:{}}}catch(e){return {d:todayS(),r:{}}}};
+const ckSave=()=>{CK.t=todayS();try{localStorage.setItem('smCount',JSON.stringify(CK))}catch(e){}};
 function ckRows(){const R=[];
   LINESV().forEach(L=>S.litters.filter(l=>l.line===L&&!l.ended).forEach(l=>S.cages.filter(c=>c.litter===l.key&&shown(c)).forEach(c=>R.push({k:'c:'+c.id,c,sec:L,lab:labS(c),id:c.id,m:c.m,f:c.f,p:c.pups?c.pups.n:null}))));
   S.cages.filter(c=>shown(c)&&!R.some(r=>r.c===c)).forEach(c=>R.push({k:'c:'+c.id,c,sec:c.line,lab:labS(c),id:c.id,m:c.m,f:c.f,p:c.pups?c.pups.n:null}));
   (S.general||[]).forEach((g,i)=>{if((+g.m||0)+(+g.f||0)>0)R.push({k:'g:'+(g.no||i),gi:i,g,sec:'일반',lab:(g.owner||'')+(g.dob?' '+fd(g.dob):''),id:g.no||'번호 없음',m:+g.m||0,f:+g.f||0,p:null})});
   return R}
 /* 지금 값(v)이 사이트 값(r)과 다른 칸 */
-const ckV=(r,f)=>{const v=(CK.r[r.k]||{})[f];return v==null?r[f]:v};
+/* b = 셀 때의 사이트 값. 그때 값과 같게 셌으면 그 뒤 기록(실험 · 이동 등)으로 바뀐 사이트 값을 따라감 */
+const ckV=(r,f)=>{const x=CK.r[r.k]||{},v=x[f];return v==null||(x.b&&x.b[f]===v)?r[f]:v};
+const ckMark=r=>{CK.r[r.k]=CK.r[r.k]||{};const x=CK.r[r.k];delete x.re;x.b={m:r.m,f:r.f,p:r.p};return x};
+/* 다르게 센 cage에 그 뒤 기록이 들어와 사이트 값이 또 바뀌었으면, 예전에 센 숫자로 덮지 않고 다시 세게 함 */
+function ckFresh(R){let ch=false;R.forEach(r=>{const x=CK.r[r.k];if(!x||!x.ok||!x.b)return;
+  if(['m','f','p'].some(f=>x[f]!=null&&x[f]!==x.b[f]&&r[f]!==x.b[f]&&r[f]!==x[f])){CK.r[r.k]={re:1};ch=true}});if(ch)ckSave()}
 const ckDif=r=>['m','f','p'].filter(f=>r[f]!=null&&ckV(r,f)!==r[f]);
 function ckSum(R){const ok=R.filter(r=>(CK.r[r.k]||{}).ok),ch=ok.filter(r=>ckDif(r).length);return {ok,ch,n:R.length}}
 function renderCount(){
-  const R=ckRows(),{ok,ch,n}=ckSum(R);let sec='';
+  const R=ckRows();ckFresh(R);const {ok,ch,n}=ckSum(R);let sec='';
   const inp=(r,f,lab)=>r[f]==null?'<td class="dim">–</td>':`<td><input type="number" min="0" inputmode="numeric" id="ck_${esc(r.k)}_${f}" data-k="${esc(r.k)}" data-f="${f}" value="${ckV(r,f)}" class="${f}${ckV(r,f)!==r[f]?' dif':''}${!ckV(r,f)?' z':''}" aria-label="${esc(r.id)} ${lab}"></td>`;
   let lt='';
   const rows=R.map(r=>{const o=(CK.r[r.k]||{}).ok,d=ckDif(r).length;let h=r.sec!==sec?`<tr class="sec"><td colspan="5">${esc(r.sec)}</td></tr>`:'';sec=r.sec;
     const L=r.c?lit(r.c.litter):null,lk=L?L.key:r.sec;if(L&&lk!==lt)h+=`<tr class="lit"><td colspan="5">${esc(L.key)} · DOB ${fd(L.dob)}</td></tr>`;lt=lk;
-    return h+`<tr class="${o?(d?'x':'y'):''}" data-row="${esc(r.k)}"><td class="cd"><b class="lab">${r.c?labH(r.c):esc(r.lab||'-')}</b><span>${esc(r.id)}</span></td>${inp(r,'m','수컷')}${inp(r,'f','암컷')}${inp(r,'p','새끼')}<td><button class="ok" data-ok="${esc(r.k)}" aria-label="맞음">✓</button></td></tr>`}).join('');
+    return h+`<tr class="${o?(d?'x':'y'):''}" data-row="${esc(r.k)}"><td class="cd" data-cg="${esc(r.k)}"><b class="lab">${r.c?labH(r.c):esc(r.lab||'-')}</b><span class="cgo">${esc(r.id)}</span>${(CK.r[r.k]||{}).re?'<span class="re">기록 바뀜, 다시 세기</span>':''}</td>${inp(r,'m','수컷')}${inp(r,'f','암컷')}${inp(r,'p','새끼')}<td><button class="ok" data-ok="${esc(r.k)}" aria-label="맞음">✓</button></td></tr>`}).join('');
   $('#view').innerHTML=`<div class="ckh"><span class="n" id="ckN">${ok.length}/${n} 확인${ch.length?` · <span style="color:var(--alert-ink)">${ch.length} 고침</span>`:''}</span><button class="btn pri" id="ckA" ${ok.length?'':'disabled'}>반영</button><button class="btn" id="ckR">처음부터</button><button class="btn" id="ckX">닫기</button></div>
     <div class="dim" style="font-size:12px;margin-bottom:4px">${fd(CK.d)} 체크 중</div>
     <table class="ck"><tr><th style="text-align:left">DOB · cage</th><th class="m">♂ 수컷</th><th class="f">♀ 암컷</th><th>새끼</th><th>맞음</th></tr>${rows}</table>`;
@@ -1051,13 +1061,15 @@ function renderCount(){
   const paint=k=>{const r=byK(k),tr=$(`[data-row="${CSS.escape(k)}"]`);if(!r||!tr)return;const o=(CK.r[k]||{}).ok,d=ckDif(r).length;tr.className=o?(d?'x':'y'):'';
     tr.querySelectorAll('input').forEach(i=>{i.classList.toggle('dif',ckV(r,i.dataset.f)!==r[i.dataset.f]);i.classList.toggle('z',!ckV(r,i.dataset.f))});
     const S2=ckSum(R);$('#ckN').innerHTML=`${S2.ok.length}/${S2.n} 확인${S2.ch.length?` · <span style="color:var(--alert-ink)">${S2.ch.length} 고침</span>`:''}`;$('#ckA').disabled=!S2.ok.length};
-  $$('.ck input').forEach(i=>i.oninput=()=>{const k=i.dataset.k,r=byK(k);CK.r[k]=CK.r[k]||{};if(i.value==='')return;CK.r[k][i.dataset.f]=Math.max(0,parseInt(i.value)||0);CK.r[k].ok=true;ckSave();paint(k)});
-  $$('[data-ok]').forEach(b=>b.onclick=()=>{const k=b.dataset.ok;CK.r[k]=CK.r[k]||{};CK.r[k].ok=!CK.r[k].ok;if(!CK.r[k].ok)CK.r[k]={};ckSave();renderCount()});
+  $$('.ck input').forEach(i=>i.oninput=()=>{const k=i.dataset.k,r=byK(k);if(i.value==='')return;ckMark(r);CK.r[k][i.dataset.f]=Math.max(0,parseInt(i.value)||0);CK.r[k].ok=true;ckSave();paint(k)});
+  $$('[data-ok]').forEach(b=>b.onclick=()=>{const k=b.dataset.ok;const x=ckMark(byK(k));x.ok=!x.ok;if(!x.ok)CK.r[k]={};ckSave();renderCount()});
+  /* cage 이름을 누르면 체크 화면 위에 그 cage 창이 열림. 기록하고 닫으면 하던 자리 그대로 */
+  $$('[data-cg]').forEach(b=>b.onclick=()=>{const x=byK(b.dataset.cg);if(x.c)openCage(x.c.id);else openGen(x.gi)});
   $('#ckX').onclick=()=>{CKV=false;render()};
   $('#ckR').onclick=()=>{const b=$('#ckR');if(!b.dataset.q){b.dataset.q=1;b.textContent='정말 처음부터';return}CK={d:todayS(),r:{}};ckSave();renderCount()};
   $('#ckA').onclick=ckApply;
 }
-async function ckApply(){const R=ckRows(),{ok,ch}=ckSum(R),T=todayS();if(!ok.length)return;
+async function ckApply(){const R=ckRows();ckFresh(R);const {ok,ch}=ckSum(R),T=todayS();if(!ok.length)return;
   const cOps=ch.filter(r=>r.c).map(r=>{const d=ckDif(r),o={op:'census',cage:r.id,date:T,text:'· 마릿수 체크'};if(d.includes('m'))o.m=ckV(r,'m');if(d.includes('f'))o.f=ckV(r,'f');if(d.includes('p'))o.pups=ckV(r,'p');return o});
   const P=planOps(cOps);if(P.bad){toast(P.rows.find(x=>!x.ok).line);return}
   const gs=ch.filter(r=>r.g).map(r=>({r,m:ckV(r,'m'),f:ckV(r,'f')}));
@@ -2445,7 +2457,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261217012322';
+let NEWV=0;const VER='20261217012725';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
