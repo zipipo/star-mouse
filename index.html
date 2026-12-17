@@ -120,10 +120,12 @@ nav.tabs button.dot{position:relative}nav.tabs button.dot::after{content:"";posi
 
 .pups{display:flex;flex-wrap:wrap;gap:3px;align-items:center;font-size:12.5px}
 .pups i{width:18px;height:18px;background:url(baby.png) center/contain no-repeat;display:inline-block}
-.tree ul{list-style:none;margin:0;padding-left:22px;border-left:1px solid var(--line)}
-.tree>ul{border-left:0;padding-left:0}
+.tree ul{list-style:none;margin:0;padding-left:20px}.tree>ul{padding-left:0!important}
 .tree li{position:relative;padding:3px 0}
-.tree ul ul li::before{content:"";position:absolute;left:-22px;top:14px;width:16px;border-top:1px solid var(--line)}
+/* 이음선: 형제 사이는 세로로 잇고, 마지막 형제에서 끝남 */
+.tree ul ul>li::before{content:"";position:absolute;left:-12px;top:0;width:10px;height:18px;border-left:1px solid var(--tl);border-bottom:1px solid var(--tl);border-bottom-left-radius:6px}
+.tree ul ul>li:not(:last-child)::after{content:"";position:absolute;left:-12px;top:0;bottom:0;border-left:1px solid var(--tl)}
+.tree{--tl:color-mix(in srgb,var(--fg) 26%,var(--bg))}.tree .pp b,.tree .mt b{font-weight:400}
 .node{display:inline-flex;gap:2px 7px;align-items:center;padding:3px 9px;border-radius:8px;font-size:13px;flex-wrap:wrap;max-width:100%}
 .node.FRG{background:var(--frg)}.node.FAH{background:var(--fah)}.node.end{background:var(--soft)}
 .log{width:100%;border-collapse:collapse;font-size:13px}
@@ -191,7 +193,7 @@ details>summary.more .c,details[open]>summary.more .o{display:none}details[open]
 .evx{border:0;background:none;color:var(--sub);font-size:12px;padding:0 4px;text-decoration:underline;cursor:pointer}
 .rules h4{margin:14px 0 4px;font-size:14px}.rules ul{margin:0;padding-left:18px}.rules li{margin:2px 0}
 .node.mt{display:flex;height:auto;margin-left:0;background:var(--bg);border:1.5px dashed #f2a7c3;cursor:pointer;padding:5px 9px}.node.mt .dim{flex-basis:100%}
-@media (max-width:480px){.tree ul{padding-left:14px}.tree ul ul li::before{left:-14px;width:10px}}.node .pp{font-size:12px;background:#fff9;border-radius:6px;padding:0 5px}
+.node .pp{font-size:12px;background:#fff9;border-radius:6px;padding:0 5px}
 /* 오늘 할 일 · 되돌리기 · DOB 라벨 */
 #toast{display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 24px)}#toast span{flex:1;min-width:0}
 #toast button{border:0;border-radius:99px;background:var(--pick);color:var(--acc-ink);font-weight:700;font-size:14px;padding:0 16px;min-height:44px;white-space:nowrap;flex:none}
@@ -1101,15 +1103,19 @@ function drawBoard(){const Q=parseQ(BQ);let h='';
   $$('[data-gbulk]').forEach(b=>b.onclick=()=>genBulk(b.dataset.gbulk));
   $$('.card[data-c]').forEach(b=>b.onclick=()=>openCage(b.dataset.c));
 }
+/* litter별 진짜 마릿수: Mating 중인 cage에 빌려 간 ♂은 원래 litter로 셈 (예: FAH 5-C 안의 ♂ FAH 6 → FAH 6) */
+function litN(k){let m=0,f=0;S.cages.forEach(c=>{const b=c.mate?Math.min(c.mate.n||0,c.m||0):0,sc=b&&S.cages.find(x=>x.id===c.mate.from),dl=b?(sc?sc.litter:c.dad||c.litter):null;
+  if(c.litter===k){m+=(c.m||0)-b;f+=c.f||0}if(b&&dl===k)m+=b});return {m,f}}
 function renderTree(){
-  const node=l=>{const cs=S.cages.filter(c=>c.litter===l.key),m=cs.reduce((a,c)=>a+c.m,0),f=cs.reduce((a,c)=>a+c.f,0);
+  const seen=new Set();
+  const node=l=>{if(seen.has(l.key))return '';seen.add(l.key);const {m,f}=litN(l.key);
     const hosts=S.cages.filter(c=>c.pups&&c.pups.litter===l.key),host=hosts[0], kids=S.litters.filter(k=>k.mom===l.key);
-    const zero=l.ended||(!host&&m+f===0);
-    const pn=hosts.reduce((a,x)=>a+(x.pups.n||0),0),info=zero?'0마리':host?`새끼 ${hosts.length>1?pn:pupS(host.pups)}마리${m+f?` · ♂${m} ♀${f}`:''}`:`♂${m} ♀${f}`;
+    const zero=l.ended||(!host&&m+f===0),mf=[m&&`♂${m}`,f&&`♀${f}`].filter(Boolean).join(' ');
+    const pn=hosts.reduce((a,x)=>a+(x.pups.n||0),0),info=zero?'0마리':host?`새끼 ${hosts.length>1?pn:pupS(host.pups)}마리${m+f?` · ${mf}`:''}`:mf;
     const mt=S.cages.filter(c=>c.litter===l.key&&(c.mate||c.wait)).map(c=>{const sc=c.mate&&S.cages.find(x=>x.id===c.mate.from),dl=sc?sc.litter:c.dad,st=status(c);return `<li><span class="node mt" role="button" data-mc="${esc(c.id)}">💕 <b class="fe">♀ ${esc(l.key)}</b> × <b class="ma">♂ ${esc(dl||'?')}</b><span class="dim">${esc(c.id)}${st?' · '+esc(st.t):''}</span></span></li>`});
     const par=l.mom&&S.litters.some(p=>p.key===l.mom)?`<span class="pp"><b class="fe">♀${esc(l.mom.split(' ').pop())}</b>×<b class="ma">♂${esc(l.dad?l.dad.split(' ').pop():'?')}</b></span>`:'';
     return `<li><span class="node ${zero?'end':l.line}"${!zero&&lcol(l.line)?` style="background:${lcol(l.line)};cursor:pointer"`:''} role="button" tabindex="0" data-lit="${esc(l.key)}" style="cursor:pointer"><b>${l.key}</b><span>${l.dob.slice(2).replace(/-/g,'.')}</span><span>${info}</span>${par}</span>${kids.length||mt.length?'<ul>'+mt.join('')+kids.map(node).join('')+'</ul>':''}</li>`};
-  $('#view').innerHTML='<div class="tree">'+LINESV().map(L=>`<h3 style="font-size:14px;margin:12px 0 6px">${L}</h3><ul>${S.litters.filter(l=>l.line===L&&!S.litters.some(p=>p.key===l.mom)).map(node).join('')}</ul>`).join('')+'</div>';
+  $('#view').innerHTML='<div class="tree">'+LINESV().map(L=>`<h3 style="font-size:14px;margin:12px 0 6px">${L}</h3><ul>${S.litters.filter(l=>l.line===L&&!S.litters.some(p=>p.key===l.mom)).map(node).join('')+S.litters.filter(l=>l.line===L&&!seen.has(l.key)&&!S.litters.some(p=>p.key===l.mom&&p.line!==L)).map(node).join('')}</ul>`).join('')+'</div>';
   $$('[data-lit]').forEach(b=>b.onclick=()=>openLitter(b.dataset.lit));$$('[data-mc]').forEach(b=>b.onclick=()=>openCage(b.dataset.mc));
 }
 /* 기록 탭에 보이는 이름: 당번 메모는 '당번 / 당번 메모 했음' 대신 '했음', '메모 수정' 등으로 짧게 (저장된 값은 그대로) */
@@ -2079,7 +2085,7 @@ async function exportXlsx(){
     [...G].sort((a,b)=>(a.owner||'').localeCompare(b.owner||'','ko')).forEach(g=>{const r=ws.addRow(GF.map(([k])=>k==='memo'?[...gNotes(g).reverse().map(n=>n.text),...(g.gone||[]).map(goneS)].join(' / '):g[k]??''));sx(r,7,8);r.getCell(10).alignment={wrapText:true,vertical:'top'}})}
   // 계보
   const lt=sheet('계보',[['Litter',11],['DOB',11],['엄마',10],['아빠',10],['♂ 수컷',8],['♀ 암컷',8],['상태',10]]);
-  LINES().forEach(L=>S.litters.filter(l=>l.line===L).forEach(l=>{const cs=S.cages.filter(c=>c.litter===l.key);const r=lt.addRow([l.key,l.dob,l.mom||'',l.dad||'',cs.reduce((a,c)=>a+c.m,0),cs.reduce((a,c)=>a+c.f,0),l.ended?'종료':'']);r.getCell(1).fill=F(lc(L));sx(r,5,6)}));
+  LINES().forEach(L=>S.litters.filter(l=>l.line===L).forEach(l=>{const n=litN(l.key),r=lt.addRow([l.key,l.dob,l.mom||'',l.dad||'',n.m,n.f,l.ended?'종료':'']);r.getCell(1).fill=F(lc(L));sx(r,5,6)}));
   // 기록
   const ev=sheet('기록',[['날짜',11],['Cage',13],['구분',13],['내용',60],['입력',8]]);
   EVENTS.filter(e=>!isMeta(e)).forEach(e=>{const r=ev.addRow([e.date,e.cage,TN(e.type),e.text,e.by]);r.getCell(4).alignment={wrapText:true,vertical:'top'}});
@@ -2470,7 +2476,7 @@ function drawPres(){
 }
 /* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
    새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
-const VER='20261217094358';let vIdle=Date.now();
+const VER='20261217094550';let vIdle=Date.now();
 ['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
 async function vCheck(){try{
   const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
