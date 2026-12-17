@@ -2290,7 +2290,9 @@ function legRows(L){
        사이트 메모 · 개체 표시는 날짜 상관없이 전부 (32번에 똑같은 글이 있으면 뺌) */
     const O=LEG_OLD[l.key],oT=O?(O.i+'\n'+O.p).replace(/\s+/g,''):'',after=e=>!O||e.date>OLD_TO||(e.ts?.toMillis?.()||0)>OLD_TS,inO=t=>O&&oT.includes(String(t).replace(/\s+/g,''));
     const sx=c=>cs.length>1?` (${c.id.slice(l.key.length+1)})`:'';
-    const born=EVENTS.find(e=>e.type==='출산'&&new RegExp('→ '+reEsc(l.key)+'$').test(e.text||''));
+    /* 이 litter의 출산 기록 모두. 같은 날 두 cage에서 낳은 litter(FAH 10 = 2-B, 2-C)는 둘 다: 글의 번호가 같거나, 지금 그 새끼가 있는 cage의 출산이거나, 합쳐져 없어진 번호(FAH 11)로 적힌 같은 엄마 · 같은 날 출산 */
+    const borns=EVENTS.filter(e=>{if(e.type!=='출산'||undoneOf(e))return false;const k=(String(e.text||'').match(/→ (\S+ [\d-]+)/)||[])[1];
+      return k===l.key||host.some(c=>c.id===e.cage&&c.pups.born===e.date)||(e.date===l.dob&&!!k&&!lit(k)&&litOf(e.cage)===l.mom)}).sort((a,b)=>String(a.cage).localeCompare(String(b.cage))),born=borns[0];
     /* Information = 이미 한 일 전부 (32번 Information + 32번 Plan 중 지난 줄 + 사이트 기록, 날짜 순). Plan = 진행 중 · 앞으로 할 일만 (유진 12/9) */
     const DK=t=>{let m=String(t).match(/^\s*(?:20)?(\d{2})\.(\d{1,2})\.(\d{1,2})/);if(m)return `20${m[1]}.${m[2].padStart(2,'0')}.${m[3].padStart(2,'0')}`;
       m=String(t).match(/^\s*(\d{1,2})\/(\d{1,2})(?!\d)/);if(!m)return '';const y=+todayS().slice(0,4)-(+m[1]>+todayS().slice(5,7)?1:0);return `${y}.${m[1].padStart(2,'0')}.${m[2].padStart(2,'0')}`};
@@ -2298,15 +2300,15 @@ function legRows(L){
     const ent=t=>{const o=[];String(t||'').split('\n').map(x=>x.trim()).filter(Boolean).forEach(x=>{if(DK(x)||!o.length||x.startsWith('*'))o.push(x);else o[o.length-1]+='\n'+x});return o};
     const oldE=O?[...ent(O.i),...ent(O.p)]:[],guide=oldE.filter(x=>x.startsWith('*')),todayK=dotD(todayS());
     /* 새끼 litter (유진 12/9): 총 새끼수 한 줄, 출산 cage 기록은 짧게 = 출산 (다시 센 수가 최종) · 케이지 교체 · 새끼 폐사만. 메모 · 「아직 작음」 미루기 · 마릿수 확인 줄은 뺌 */
-    const bc=born&&born.cage,nb=born&&EVENTS.filter(e=>e.type==='출산'&&e.cage===bc&&e.date>born.date&&!undoneOf(e)).map(e=>e.date).sort()[0];
-    const bEv=born?EVENTS.filter(e=>e.cage===bc&&e.date>=born.date&&(!nb||e.date<nb)&&!undoneOf(e)&&!isHid(e)&&!isMeta(e)&&after(e)):[];
     const pn=t=>{const m=String(t||'').match(/새끼\s*(\d+)/);return m?+m[1]:NaN},why=t=>((String(t||'').match(/사유\s*(.+)$/)||[])[1]||'').replace(/^새끼\s*/,'').replace(/으?로 추정$/,' 추정');
-    const chk=bEv.filter(e=>typeV(e)==='새끼 마릿수 확인'&&!isNaN(pn(e.text))).sort((a,b)=>a.date.localeCompare(b.date)).pop();
-    const bN=born?parseInt(born.text):NaN,fin=chk?pn(chk.text):bN;
-    const bornL=bEv.filter(e=>e===born||e.type==='케이지 교체'||(/사망|안락사|실험/.test(e.type)&&!isNaN(pn(e.text)))).map(e=>`${dotD(e.date)} ${bc} `+(e===born?(isNaN(fin)?'출산모 출산':`출산모 ${fin}마리 출산${chk?` (${md(chk.date)} 확인)`:''}`)
-      :e.type==='케이지 교체'?`${(String(e.text).match(/출산 D\d+/)||['출산 후'])[0]}에 케이지 교체 진행`:`새끼 ${pn(e.text)}마리 ${typeV(e)}${why(e.text)?` (${why(e.text).trim()})`:''}`));
+    const BI=borns.map(b=>{const bc=b.cage,nb=EVENTS.filter(e=>e.type==='출산'&&e.cage===bc&&e.date>b.date&&!undoneOf(e)).map(e=>e.date).sort()[0];
+      const bEv=EVENTS.filter(e=>e.cage===bc&&e.date>=b.date&&(!nb||e.date<nb)&&!undoneOf(e)&&!isHid(e)&&!isMeta(e)&&(e===b||after(e)));
+      const chk=bEv.filter(e=>typeV(e)==='새끼 마릿수 확인'&&!isNaN(pn(e.text))).sort((a,b)=>a.date.localeCompare(b.date)).pop(),fin=chk?pn(chk.text):parseInt(b.text);
+      return {fin,L:bEv.filter(e=>e===b||e.type==='케이지 교체'||(/사망|안락사|실험/.test(e.type)&&!isNaN(pn(e.text)))).map(e=>`${dotD(e.date)} ${bc} `+(e===b?(isNaN(fin)?'출산모 출산':`출산모 ${fin}마리 출산${chk?` (${md(chk.date)} 확인)`:''}`)
+        :e.type==='케이지 교체'?`${(String(e.text).match(/출산 D\d+/)||['출산 후'])[0]}에 케이지 교체 진행`:`새끼 ${pn(e.text)}마리 ${typeV(e)}${why(e.text)?` (${why(e.text).trim()})`:''}`))}});
+    const bornL=BI.flatMap(x=>x.L),fin=BI.length?BI.reduce((a,x)=>a+x.fin,0):NaN; // 한 cage라도 못 셌으면 NaN
     const pl=p||host.some(c=>c.pups.unk),pS=host.map(c=>pupS(c.pups)).join('+'),hs=host.map(c=>c.id).join(', ');
-    const top=born&&!(O&&/총 새끼수/.test(O.i))?[`총 새끼수 ${isNaN(fin)?'?마리 (못 셈)':fin+'마리'}${pl?` · ${p===fin?'':`지금 ${pS}마리 `}암수 분리 전 (${hs} 출산모와)`:''}`]
+    const top=born&&!(O&&/총 새끼수/.test(O.i))&&!(isNaN(fin)&&!pl&&m+f===0)?[`총 새끼수 ${isNaN(fin)?'?마리 (못 셈)':fin+'마리'}${pl?` · ${p===fin?'':`지금 ${pS}마리 `}암수 분리 전 (${hs} 출산모와)`:''}`]
       :pl?[`새끼 ${pS}마리 암수 분리 전 (${hs}에 어미와)${host.some(c=>c.pups.unk)?' (마릿수 미확인)':''}`]:[];
     const histD=new Set((l.hist||[]).map(h=>h.date));
     /* 사이트 메모: 같은 글을 여러 cage에 남겼으면 한 줄 (C, D, E). '예정' 들어간 메모는 Plan으로 */
@@ -2314,6 +2316,7 @@ function legRows(L){
       return [...g].map(([k,v])=>k+(v.length?` (${v.join(', ')})`:''))})();
     const done=[...oldE.filter(x=>!x.startsWith('*')&&(!DK(x)||DK(x)<=todayK)),
       ...(O?[]:(l.hist||[]).map(h=>`${dotD(h.date)} ${h.text}`)),
+      ...(O||born?[]:S.litters.flatMap(x=>x.hist||[]).filter(h=>new RegExp('→ '+reEsc(l.key)+'(?![-\\d])').test(h.text||'')).map(h=>`${dotD(h.date)} ${h.text.replace(/ → [^,]+/,'')}`)),
       ...evs.filter(e=>LEG_INFO.includes(e.type)&&after(e)).map(line),
       ...evs.filter(e=>LEG_PLAN.includes(e.type)&&after(e)&&!(histD.has(e.date)&&/메이팅|출산/.test(e.type))).map(e=>line({...e,date:mateDate(e)})),
       ...EVENTS.filter(e=>e.type==='새끼 암수 분리'&&after(e)&&litOf(e.cage)!==l.key&&String(e.text).includes(l.key+'-')).map(e=>`${dotD(e.date)} 암수 분리 ${legTxt(e.text).split(' / ').filter(t=>t.startsWith(l.key+'-')).map(t=>t.slice(l.key.length+1)).join(' / ')}`),
@@ -2412,7 +2415,10 @@ async function buildLegacy(now){
       x.rows.forEach((c,k)=>{const r=ws.addRow(k?['',c.cid,'',c.m,c.f,c.t,'','','','']:[x.no,c.cid,dob,c.m,c.f,c.t,x.par,rich(x.info,!x.t),x.mate,rich(x.plan,!x.t)]);
         r.eachCell({includeEmpty:true},(z,i)=>{z.border=k?BOX:{...BOX,top:{style:'medium',color:{argb:'FF8A8A8A'}}};z.alignment=i===8||i===10?TOP:CEN;z.font={...(!x.t?{...FN,color:{argb:'FF'+GR}}:FN),bold:i===1||i===3}});
         r.getCell(3).numFmt='yyyy.mm.dd';if(x.now)r.getCell(9).fill=FILL(MATE)});
-      if(x.rows.length>1)[1,3,7,8,9,10].forEach(col=>ws.mergeCells(r0,col,r0+x.rows.length-1,col))})});
+      if(x.rows.length>1)[1,3,7,8,9,10].forEach(col=>ws.mergeCells(r0,col,r0+x.rows.length-1,col));
+      /* 합친 칸은 엑셀이 높이를 안 맞춰 줘서 글이 잘림 → 글 줄 수(칸 너비에서 꺾이는 것까지)만큼 cage 줄에 나눠 높이를 줌 */
+      const nl=(t,w)=>String(t||'').split('\n').reduce((a,y)=>a+Math.max(1,Math.ceil([...y].reduce((u,ch)=>u+(ch.charCodeAt(0)>0x10ff?1.9:1.05),0)/w)),0),need=(Math.max(nl(x.info,66),nl(x.plan,71))*16+4)/x.rows.length;
+      x.rows.forEach((_,k)=>{ws.getRow(r0+k).height=Math.min(400,Math.max(17,Math.round(need*10)/10))})})});
   // 일반
   /* 일반 mice 시트는 안 넣음 (유진 12/8). 마리수 시트의 일반 칸은 그대로 */
   const G=[];if(G.length){const ws=wb.addWorksheet('일반 mice',{views:[{state:'frozen',ySplit:1}]});ws.columns=GF.map(([k,l])=>({header:l==='♂'?'Male':l==='♀'?'Female':l,width:k==='memo'?60:k==='m'||k==='f'?8:13}));head(ws,[1],'E6F0E0');
@@ -2482,7 +2488,7 @@ function drawPres(){
 }
 /* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
    새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
-const VER='20261217110117';let vIdle=Date.now();
+const VER='20261217110616';let vIdle=Date.now();
 ['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
 async function vCheck(){try{
   const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
