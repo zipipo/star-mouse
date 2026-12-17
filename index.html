@@ -2456,11 +2456,19 @@ function drawPres(){
   const col=u=>cmap[u];
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
-/* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261217093324';
-setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
-  if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
-document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
+/* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
+   새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
+const VER='20261217093757';let vIdle=Date.now();
+['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
+async function vCheck(){try{
+  const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
+  if($('#dlg').open||CKV||NADD||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||''))return;
+  let [tv,tt]=[];try{[tv,tt]=(sessionStorage.getItem('vTry')||'').split('|')}catch(e){}
+  if(tv===v&&Date.now()-tt<60000)return; // 방금 받아 봤는데 아직 예전 것이면 1분 뒤에 다시
+  try{sessionStorage.setItem('vTry',v+'|'+Date.now())}catch(e){return}
+  const u=new URL(location.href);u.searchParams.set('v',v);location.replace(u)}catch(e){}}
+vCheck();setInterval(()=>{if(Date.now()-vIdle>60000)vCheck()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)vCheck()});addEventListener('pageshow',e=>{if(e.persisted)vCheck()});
 /* 화면 표기: 메이팅 → Mating (데이터 값은 그대로) */
 const fixMT=n=>{const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);let t;while(t=w.nextNode())if(t.data.includes('메이팅'))t.data=t.data.replace(/메이팅/g,'Mating')};
 new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===3){if(n.data.includes('메이팅'))n.data=n.data.replace(/메이팅/g,'Mating')}else if(n.nodeType===1)fixMT(n)}))).observe(document.body,{childList:true,subtree:true});
