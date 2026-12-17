@@ -212,6 +212,9 @@ button.big{min-height:38px;border:0;border-radius:10px;padding:0 12px;font-size:
 .big.sq{width:38px;padding:0;font-size:18px}
 .big.no{color:var(--alert-ink);box-shadow:inset 0 0 0 1.5px var(--alert-ink)}
 .big:disabled{opacity:.45}
+.lgd{max-width:760px;margin-top:14px}.lgd h4{display:flex;align-items:baseline;gap:5px;margin:0 2px 5px;font-size:14px}.lgd h4 small{font-weight:400;color:var(--sub);font-size:12px}.lgd .who{margin-left:auto;flex:none}
+.lgc{display:grid;grid-template-columns:62px 1fr;gap:8px;padding:7px 0;font-size:13.5px}.lgc.gl{grid-template-columns:1fr;gap:2px}.lgc+.lgc{border-top:1px solid var(--line)}.lgn{line-height:24px;overflow-wrap:anywhere}
+.lgr{display:flex;align-items:flex-start;gap:7px;width:100%;border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;line-height:1.5}.lgr+.lgr{margin-top:5px}button.lgr{cursor:pointer}.lgr .tk{flex:none;font-size:12px;padding:1px 8px;line-height:20px;box-shadow:none;margin:1px 0}.lgx{min-width:0;flex:1;overflow-wrap:anywhere;word-break:keep-all;padding-top:1px}.lgr small{flex:none;color:var(--sub);font-size:12px;line-height:23px}.lgr.undone{opacity:.5}.lgr.undone .lgx{text-decoration:line-through}
 .tdup{margin-top:12px}.tdup summary{cursor:pointer;font-weight:400;padding:8px 2px}
 .card .lab{font-size:16px}.card .lp,.ck .lp{display:block;white-space:nowrap}.card .ls,.ck .ls{display:none}.t2 .lp{white-space:nowrap}
 .card{gap:3px;padding:8px 10px;border-radius:12px;justify-content:flex-start}.cards{gap:6px;align-items:start}.litter{margin-bottom:10px}.litter h3{margin-bottom:4px}
@@ -1125,7 +1128,7 @@ const isSz=e=>/^아직 (출산 안 함|작음|못 셈)/.test(e.text||'')&&/다�
 const SHT={'새끼 암수 분리':'분리','케이지 교체 금지 카드':'금지 카드','성별 수정':'성별','개체 표시':'개체'},shT=t=>SHT[t]||t;
 const viewT=e=>isSz(e)?'미룸':pupN(e)!=null?'마릿수':shT(typeV(e));
 const viewX=e=>{if(!isSz(e))return evT(e);const r=String(e.text).split(' · ').slice(1).join(' · ');
-  return (/출산 안 함/.test(e.text)?'아직 출산 전':/마릿수|세기/.test(e.type)?'새끼가 작아 못 셈':'새끼가 작아 분리 안 함')+(r?' · '+r:'')};
+  return (/출산 안 함/.test(e.text)?'아직 출산 전':/마릿수|세기/.test(e.type)?'새끼가 작아 못 셈':'새끼 작음')+(r?' · '+r:'')};
 /* 기록 탭 보기 거르기: 전체 / 일반 cage / 입력한 사람 */
 /* 기록 탭: LK = 번식 cage('') / 일반 cage('일반') 나눠 보기, LF = 입력한 사람 */
 let LF='',LK='',LV='';
@@ -1133,11 +1136,20 @@ let LF='',LK='',LV='';
 const tkC=t=>{t=String(t||'');return /사망|안락사|폐사/.test(t)?'t-d':/실험/.test(t)?'t-x':/금지 카드/.test(t)?'t-b':/케이지 교체|이동|새 cage|합사|반입/.test(t)?'t-c':/메이팅|Mating|수컷|교배/.test(t)?'t-mt':/분리|이유/.test(t)?'t-wn':/출산|새끼/.test(t)?'t-b':/실사|성별|마릿수|개체/.test(t)?'t-n':/체중/.test(t)?'t-w':/메모|기록|당번|인수인계/.test(t)?'t-m':/수정|이름|DOB|라벨/.test(t)?'t-i':'t-m'};
 /* 버튼(액션 키) → 같은 기능 색 */
 const BC={mate:'t-mt',mateEnd:'t-mt',birth:'t-b',noBirth:'t-b',birthUndo:'t-b',wean:'t-wn',move:'t-c',death:'t-d',exp:'t-x',census:'t-n',sex:'t-n',ind:'t-n',wt:'t-w',memo:'t-m',edit:'t-i',rename:'t-i',relabel:'t-i',info:'t-i'};
+/* 날짜별 기록 (유진 12/17: 표 디자인 아쉬움): 날짜 제목 아래 흰 종이 한 장, cage마다 한 번만 이름. 그날 입력한 사람이 한 명이면 날짜 옆에 한 번.
+   되돌린 기록은 줄 그은 한 줄로만 (되돌림 줄 따로 안 냄). 줄을 누르면 수정 */
+function logH(L){const W='일월화수목금토',Y=todayS().slice(0,4),G=new Map(),tg=new Set(EVENTS.map(ugrp));
+  L.filter(e=>!(e.undoOf&&tg.has(e.undoOf))).forEach(e=>{const k=String(e.date||'');if(!G.has(k))G.set(k,[]);G.get(k).push(e)});
+  if(!G.size)return '<div class="dim">아직 없음</div>';
+  return [...G].map(([D,E])=>{const ok=/^\d{4}-\d{2}-\d{2}$/.test(D),ps=[...new Set(E.map(e=>whoN(e.by)))],one=ps.length===1,C=[...new Set(E.map(cageV))];
+    return `<section class="lgd"><h4>${ok?`${D.slice(0,4)===Y?md(D):D.slice(2).replace(/-/g,'.')} <small>${W[d(D).getDay()]}</small>`:esc(D||'-')}${one&&ps[0]?`<small class="who">${esc(ps[0])}</small>`:''}</h4><div class="ts">${C.map(c=>`<div class="lgc${LK==='일반'?' gl':''}"><span class="lgn">${esc(LK==='일반'?String(c).replace(/^일반 /,''):c)}</span><div>${E.filter(e=>cageV(e)===c).map(e=>{const ud=undoneOf(e),t=canEdit()&&e.id?'button':'div';
+      let x=slim(viewX(e));const own=` × ♀1 ${e.cage}`;if(x.endsWith(own))x=x.slice(0,-own.length); // 암컷이 제자리면 수컷만
+      return `<${t} class="lgr${ud?' undone':''}"${t==='button'?` data-ev="${esc(e.id)}"`:''}>${chipT(viewT(e))}<span class="lgx">${esc(x)}</span>${ud?`<small>되돌림</small>`:''}${!one&&e.by?`<small class="who">${esc(whoN(e.by))}</small>`:''}</${t}>`}).join('')}</div></div>`).join('')}</div></section>`}).join('')}
 function renderLog(){
   const who=[...new Set(EVENTS.filter(e=>!isMeta(e)).map(e=>whoN(e.by)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
   const L=EVENTS.filter(e=>!isMeta(e)&&!isHid(e)&&!isNonCage(e)&&e.type!=='NTBC'&&(LK==='일반')===String(e.cage||'').startsWith('일반')&&(!LF||whoN(e.by)===LF));if(!LK&&!LF){L.push(...old32All());L.sort((a,b)=>String(b.date).localeCompare(String(a.date)))}
   /* 위 막대 한 줄: [번식 · 일반 · 엑셀] 보기 + 사람 거르기 + ⋯ 메뉴(파일 · Claude). 유진 12/9 '자잘한 버튼 너무 많음'. Claude 메뉴는 유진(관리자)만 */
-  $('#view').innerHTML=vBar()+`${LV==='xl'?'':`<div class="filters" style="align-items:center">${[['','FAH&FRG'],['일반','일반']].map(([k,t])=>`<button class="chip" aria-pressed="${LK===k}" data-lk="${k}">${t}</button>`).join('')}<select id="lgF" aria-label="입력한 사람" style="min-height:36px;margin-left:auto"><option value="">모든 사람</option>${who.map(n=>`<option ${LF===n?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`}<div id="bkP"></div>${LV==='xl'?'<div id="xlP"></div>':`<div class="ox"><table class="log xlog"><tr><th>날짜</th><th>cage</th><th class="tyc">구분</th><th>내용</th><th>입력</th>${canEdit()?'<th></th>':''}</tr>${L.map(e=>{const ud=undoneOf(e);return `<tr${ud?' class="undone"':''}><td>${md(e.date)}</td><td class="lc">${String(cageV(e)).replace(LK==='일반'?/^일반 /:/^$/,'').split(' ').map(w=>`<span>${esc(w)}</span>`).join(' ')}</td><td class="tyc">${chipT(viewT(e))}</td><td><span class="tyi">${chipT(viewT(e))} </span>${esc(slim(viewX(e)))}${ud?` <span class="dim">(되돌림 ${esc(ud.by||'')})</span>`:''}</td><td>${esc(whoN(e.by))}</td>${canEdit()&&e.id?`<td><button class="evx" data-ev="${esc(e.id)}">수정</button></td>`:canEdit()?'<td></td>':''}</tr>`}).join('')}</table></div>`}`;
+  $('#view').innerHTML=vBar()+`${LV==='xl'?'':`<div class="filters" style="align-items:center">${[['','FAH&FRG'],['일반','일반']].map(([k,t])=>`<button class="chip" aria-pressed="${LK===k}" data-lk="${k}">${t}</button>`).join('')}<select id="lgF" aria-label="입력한 사람" style="min-height:36px;margin-left:auto"><option value="">모든 사람</option>${who.map(n=>`<option ${LF===n?'selected':''}>${esc(n)}</option>`).join('')}</select></div>`}<div id="bkP"></div>${LV==='xl'?'<div id="xlP"></div>':logH(L)}`;
   if($('#lgF'))$('#lgF').onchange=e=>{LF=e.target.value;renderLog()};$$('[data-lk]').forEach(b=>b.onclick=()=>{LK=b.dataset.lk;renderLog()});vBind();if(LV==='xl')renderXls();
   $$('[data-ev]').forEach(b=>b.onclick=()=>evForm(b.dataset.ev));
   if(isAdmin())$('#bkB').onclick=async()=>{const P=$('#bkP');P.textContent='불러오는 중…';let L;try{L=await Store.listBackups()}catch(e){P.textContent='백업 목록 못 불러옴';return}
@@ -2458,7 +2470,7 @@ function drawPres(){
 }
 /* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
    새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
-const VER='20261217094010';let vIdle=Date.now();
+const VER='20261217094358';let vIdle=Date.now();
 ['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
 async function vCheck(){try{
   const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
