@@ -192,7 +192,7 @@ details>summary.more .c,details[open]>summary.more .o{display:none}details[open]
 .log td:nth-last-child(-n+2),.log th:nth-last-child(-n+2){white-space:nowrap}
 .evx{border:0;background:none;color:var(--sub);font-size:12px;padding:0 4px;text-decoration:underline;cursor:pointer}
 .rules h4{margin:14px 0 4px;font-size:14px}.rules ul{margin:0;padding-left:18px}.rules li{margin:2px 0}
-.node.mt{display:flex;height:auto;margin-left:0;background:var(--bg);border:1.5px dashed #f2a7c3;cursor:pointer;padding:5px 9px}.node.mt .dim{flex-basis:100%}
+.node.mt{display:flex;width:fit-content;height:auto;margin-left:0;background:var(--bg);border:1.5px dashed #f2a7c3;cursor:pointer;padding:5px 9px}.node.mt .dim{flex-basis:100%}
 .node .pp{font-size:12px;background:#fff9;border-radius:6px;padding:0 5px}
 /* 오늘 할 일 · 되돌리기 · DOB 라벨 */
 #toast{display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 24px)}#toast span{flex:1;min-width:0}
@@ -1112,8 +1112,8 @@ function renderTree(){
     const hosts=S.cages.filter(c=>c.pups&&c.pups.litter===l.key),host=hosts[0], kids=S.litters.filter(k=>k.mom===l.key);
     const zero=l.ended||(!host&&m+f===0),mf=[m&&`♂${m}`,f&&`♀${f}`].filter(Boolean).join(' ');
     const pn=hosts.reduce((a,x)=>a+(x.pups.n||0),0),info=zero?'0마리':host?`새끼 ${hosts.length>1?pn:pupS(host.pups)}마리${m+f?` · ${mf}`:''}`:mf;
-    const mt=S.cages.filter(c=>c.litter===l.key&&(c.mate||c.wait)).map(c=>{const sc=c.mate&&S.cages.find(x=>x.id===c.mate.from),dl=sc?sc.litter:c.dad,st=status(c);return `<li><span class="node mt" role="button" data-mc="${esc(c.id)}">💕 <b class="fe">♀ ${esc(l.key)}</b> × <b class="ma">♂ ${esc(dl||'?')}</b><span class="dim">${esc(c.id)}${st?' · '+esc(st.t):''}</span></span></li>`});
-    const par=l.mom&&S.litters.some(p=>p.key===l.mom)?`<span class="pp"><b class="fe">♀${esc(l.mom.split(' ').pop())}</b>×<b class="ma">♂${esc(l.dad?l.dad.split(' ').pop():'?')}</b></span>`:'';
+    const mt=S.cages.filter(c=>c.litter===l.key&&(c.mate||c.wait)).map(c=>{const sc=c.mate&&S.cages.find(x=>x.id===c.mate.from),dl=sc?sc.litter:c.dad,st=status(c);return `<li><span class="node mt" role="button" data-mc="${esc(c.id)}">💕 <b class="fe">♀ ${esc(l.key)}</b>${dl?` × <b class="ma">♂ ${esc(dl)}</b>`:''}<span class="dim">${esc(c.id)}${st?' · '+esc(st.t):''}</span></span></li>`});
+    const par=l.dad&&l.mom&&S.litters.some(p=>p.key===l.mom)?`<span class="pp"><b class="fe">♀${esc(l.mom.split(' ').pop())}</b>×<b class="ma">♂${esc(l.dad.split(' ').pop())}</b></span>`:'';
     return `<li><span class="node ${zero?'end':l.line}"${!zero&&lcol(l.line)?` style="background:${lcol(l.line)};cursor:pointer"`:''} role="button" tabindex="0" data-lit="${esc(l.key)}" style="cursor:pointer"><b>${l.key}</b><span>${l.dob.slice(2).replace(/-/g,'.')}</span><span>${info}</span>${par}</span>${kids.length||mt.length?'<ul>'+mt.join('')+kids.map(node).join('')+'</ul>':''}</li>`};
   $('#view').innerHTML='<div class="tree">'+LINESV().map(L=>`<h3 style="font-size:14px;margin:12px 0 6px">${L}</h3><ul>${S.litters.filter(l=>l.line===L&&!S.litters.some(p=>p.key===l.mom)).map(node).join('')+S.litters.filter(l=>l.line===L&&!seen.has(l.key)&&!S.litters.some(p=>p.key===l.mom&&p.line!==L)).map(node).join('')}</ul>`).join('')+'</div>';
   $$('[data-lit]').forEach(b=>b.onclick=()=>openLitter(b.dataset.lit));$$('[data-mc]').forEach(b=>b.onclick=()=>openCage(b.dataset.mc));
@@ -2502,7 +2502,7 @@ function drawPres(){
 }
 /* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
    새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
-const VER='20261217121534';let vIdle=Date.now();
+const VER='20261217121828';let vIdle=Date.now();
 ['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
 async function vCheck(){try{
   const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
