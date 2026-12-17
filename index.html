@@ -78,9 +78,8 @@ select,input{font:inherit;color:var(--fg);background:var(--bg);border:1px solid 
 .todo.mat button{background:var(--blue);color:var(--fg)}
 nav.tabs{display:flex;gap:2px;margin:10px 0 10px;border-bottom:1px solid var(--line);overflow-x:auto}
 nav.tabs button{border:0;background:none;padding:8px 12px;font-size:14px;white-space:nowrap;border-bottom:2px solid transparent}
-nav.tabs button[aria-selected="true"]{font-weight:400;border-bottom-color:var(--acc-2)}
+nav.tabs button[aria-selected="true"]{font-weight:400;color:var(--acc-ink);border-bottom-color:var(--acc-ink)}
 nav.tabs button.dot{position:relative}nav.tabs button.dot::after{content:"";position:absolute;top:8px;left:4px;width:7px;height:7px;border-radius:50%;background:var(--alert-ink)}
-nav.tabs button[aria-selected="true"]::before{content:"🐾 "}
 .filters{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;align-items:center}.filters .chip,.filters .btn{white-space:nowrap;flex:none}@media (max-width:379px){.filters{gap:5px}.filters .chip{padding:4px 10px}}.filters .add{margin-left:auto;width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;font-size:19px;line-height:1;display:grid;place-items:center}
 .chip{border:0;background:var(--soft);border-radius:99px;padding:4px 12px;font-size:13px}
 .chip:disabled{cursor:default;opacity:1}
@@ -2458,7 +2457,7 @@ function drawPres(){
   $('#pres').innerHTML=on.map(p=>`<span title="${esc(p.nick)}${p.self?' (나)':' 접속 중'}" style="background:${col(p.uid)[0]};color:${col(p.uid)[1]}${p.self?';outline:2px solid var(--acc-2)':''}">${esc([...p.nick].slice(0,2).join(''))}</span>`).join('');
 }
 /* 새 버전: 앱을 벗어났을 때 조용히 새로고침 */
-let NEWV=0;const VER='20261217093205';
+let NEWV=0;const VER='20261217093324';
 setInterval(async()=>{try{const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
   if(v&&v!==VER&&!NEWV){NEWV=1;if(document.hidden)location.reload()}}catch(e){}},60000);
 document.addEventListener('visibilitychange',()=>{if(NEWV&&document.hidden)location.reload()});
