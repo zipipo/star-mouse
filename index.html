@@ -313,7 +313,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 
 let PRES=[];
 /* LIVEV: 실시간 최근 400개, OLDEV: 그보다 오래된 기록 (지난 cage 볼 때 불러옴). EVENTS = 둘을 합친 것 */
-let LIVEV=[],OLDEV=[],OLDOK=false,OLDING=false,EVOK=false; // EVOK: 기록이 한 번이라도 도착했는지
+let LIVEV=[],OLDEV=[],OLDOK=false,OLDING=false,EVOK=false,SOK=false; // EVOK: 기록, SOK: cage 정보가 한 번이라도 도착했는지
 const mergeEv=()=>{const ids=new Set(LIVEV.map(x=>x.id));EVENTS=sortEv([...LIVEV,...OLDEV.filter(x=>!ids.has(x.id))])};
 async function loadOldEv(){if(OLDOK||OLDING)return;OLDING=true;try{const L=await Store.loadOld();OLDOK=true;if(L.length){OLDEV=L;mergeEv();render()}}catch(e){console.warn('예전 기록 못 불러옴',e);toast('예전 기록을 못 불러왔어요')}OLDING=false}
 let S=null, EVENTS=[], HANDOVERS=[], MEMBERS=[], ME=null, AUTH=null, started=false;
@@ -380,7 +380,7 @@ function fbStore(){
     watchMember:(uid,cb)=>db.doc('members/'+uid).onSnapshot(s=>cb(s.exists?s.data():null),()=>cb(null)),
     saveMember:(uid,data)=>db.doc('members/'+uid).set(data,{merge:true}),
     watchData(){
-      let bk=0;db.doc('colony/main').onSnapshot(s=>{S=s.exists?s.data():null;render();if(S&&!bk&&canEdit()){bk=1;setTimeout(()=>this.backup(),8000)}},e=>toast('읽기 권한 없음'));
+      let bk=0;db.doc('colony/main').onSnapshot(s=>{SOK=true;S=s.exists?s.data():null;render();if(S&&!bk&&canEdit()){bk=1;setTimeout(()=>this.backup(),8000)}},e=>toast('읽기 권한 없음'));
       db.collection('events').orderBy('ts','desc').limit(400).onSnapshot(q=>{const L=q.docs.map(x=>({id:x.id,...x.data()})),ids=new Set(L.map(x=>x.id)),min=L.length&&L[L.length-1].ts;
         /* 예전 기록을 불러온 뒤에는, 400개 밖으로 밀려난 기록도 계속 보이게 */
         if(OLDOK&&L.length>=400&&min)OLDEV.push(...LIVEV.filter(x=>!ids.has(x.id)&&x.ts&&x.ts.toMillis()<min.toMillis()));
@@ -450,7 +450,7 @@ function demoStore(){
     login(){},logout(){toast('데모 모드')},
     watchMember:(uid,cb)=>{cb(me)},
     saveMember(uid,data){if(uid==='demo'){Object.assign(me,data);ME={uid,...me}}else Object.assign(MEMBERS.find(m=>m.uid===uid),data);render()},
-    watchData(){EVOK=true;S=seedState();EVENTS=SEED_EVENTS.map((e,i)=>({id:'s'+i,...e}));HANDOVERS=[];
+    watchData(){EVOK=true;SOK=true;S=seedState();EVENTS=SEED_EVENTS.map((e,i)=>({id:'s'+i,...e}));HANDOVERS=[];
       MEMBERS=[{uid:'demo',...me},{uid:'p1',nick:'재혁',name:'재혁',email:'example@gmail.com',role:'pending'}];render()},
     async loadOld(){return []},
     async commit(mut,evs,marks){const b=clone(S),st=clone(S);mut(st);const r=prepEvs(b,st,evs);S=clone(st);const ids=r.evs.map(()=>'d'+(++DID)),grp=ids[0]||null;
@@ -1281,8 +1281,9 @@ function renderMembers(){
 function renderEmpty(){
   $('#duty').innerHTML='';$('#stat').innerHTML='';$('#todo').innerHTML='';$('#mat').innerHTML='';
   $('#meBtn').innerHTML=`🐾<span class="mn"> ${esc(ME.nick)}</span>`;
+  if(!SOK){$('#view').innerHTML='<p class="dim">불러오는 중…</p>';return}
   $('#view').innerHTML=isAdmin()?`<div class="frm"><div>아직 데이터 없음</div><button class="btn pri" id="seed">2026.10.27 엑셀 기준 데이터로 시작</button></div>`:'<p>아직 데이터 없음</p>';
-  if(isAdmin())$('#seed').onclick=async()=>{await Store.seed(seedState(),SEED_EVENTS);toast('시작')};
+  if(isAdmin())$('#seed').onclick=async()=>{if(!SOK||S)return;await Store.seed(seedState(),SEED_EVENTS);toast('시작')};
 }
 function refreshDlg(){
   if(!CUR||!$('#dlg').open)return;
