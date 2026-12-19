@@ -313,7 +313,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 
 let PRES=[];
 /* LIVEV: 실시간 최근 400개, OLDEV: 그보다 오래된 기록 (지난 cage 볼 때 불러옴). EVENTS = 둘을 합친 것 */
-let LIVEV=[],OLDEV=[],OLDOK=false,OLDING=false;
+let LIVEV=[],OLDEV=[],OLDOK=false,OLDING=false,EVOK=false; // EVOK: 기록이 한 번이라도 도착했는지
 const mergeEv=()=>{const ids=new Set(LIVEV.map(x=>x.id));EVENTS=sortEv([...LIVEV,...OLDEV.filter(x=>!ids.has(x.id))])};
 async function loadOldEv(){if(OLDOK||OLDING)return;OLDING=true;try{const L=await Store.loadOld();OLDOK=true;if(L.length){OLDEV=L;mergeEv();render()}}catch(e){console.warn('예전 기록 못 불러옴',e);toast('예전 기록을 못 불러왔어요')}OLDING=false}
 let S=null, EVENTS=[], HANDOVERS=[], MEMBERS=[], ME=null, AUTH=null, started=false;
@@ -384,7 +384,7 @@ function fbStore(){
       db.collection('events').orderBy('ts','desc').limit(400).onSnapshot(q=>{const L=q.docs.map(x=>({id:x.id,...x.data()})),ids=new Set(L.map(x=>x.id)),min=L.length&&L[L.length-1].ts;
         /* 예전 기록을 불러온 뒤에는, 400개 밖으로 밀려난 기록도 계속 보이게 */
         if(OLDOK&&L.length>=400&&min)OLDEV.push(...LIVEV.filter(x=>!ids.has(x.id)&&x.ts&&x.ts.toMillis()<min.toMillis()));
-        LIVEV=L;mergeEv();render()});
+        LIVEV=L;EVOK=true;mergeEv();render()});
       db.collection('handovers').orderBy('ts','desc').limit(30).onSnapshot(q=>{HANDOVERS=q.docs.map(x=>({id:x.id,...x.data()}));render()});
       if(isAdmin())db.collection('members').onSnapshot(q=>{MEMBERS=q.docs.map(x=>({uid:x.id,...x.data()}));render()});
     },
@@ -450,7 +450,7 @@ function demoStore(){
     login(){},logout(){toast('데모 모드')},
     watchMember:(uid,cb)=>{cb(me)},
     saveMember(uid,data){if(uid==='demo'){Object.assign(me,data);ME={uid,...me}}else Object.assign(MEMBERS.find(m=>m.uid===uid),data);render()},
-    watchData(){S=seedState();EVENTS=SEED_EVENTS.map((e,i)=>({id:'s'+i,...e}));HANDOVERS=[];
+    watchData(){EVOK=true;S=seedState();EVENTS=SEED_EVENTS.map((e,i)=>({id:'s'+i,...e}));HANDOVERS=[];
       MEMBERS=[{uid:'demo',...me},{uid:'p1',nick:'재혁',name:'재혁',email:'example@gmail.com',role:'pending'}];render()},
     async loadOld(){return []},
     async commit(mut,evs,marks){const b=clone(S),st=clone(S);mut(st);const r=prepEvs(b,st,evs);S=clone(st);const ids=r.evs.map(()=>'d'+(++DID)),grp=ids[0]||null;
@@ -751,7 +751,7 @@ function taskList(){
       /* 규칙: 출산 후 2주 케이지 교체 금지 → 2주 뒤 교체 (3주 지나면 빨강) */
       if(!c.pups.chg&&p<b){const cd=addD(c.pups.born,NO_TOUCH);add({k:'cageChg',key:'cc:'+c.id+':'+c.pups.born,c,due:cd,redAfter:addD(cd,7),t:'케이지 교체',sub:`출산 ${md(c.pups.born)}`})}
       const due=addD(c.pups.born,a),end=addD(c.pups.born,b);add({k:'wean',key:'wn:'+c.id+':'+c.pups.born,c,due,redAfter:end,t:'케이지 분리 확인',sub:`새끼 ${pupS(c.pups)}`});
-      if(!hasBirthRec(c))add({k:'norec',key:'nr:'+c.id+':'+c.pups.litter,c,due:T,redAfter:addD(T,-1),t:'출산 기록 없음',sub:`${c.pups.litter} 새끼 ${pupS(c.pups)}`})}
+      if(EVOK&&!hasBirthRec(c))add({k:'norec',key:'nr:'+c.id+':'+c.pups.litter,c,due:T,redAfter:addD(T,-1),t:'출산 기록 없음',sub:`${c.pups.litter} 새끼 ${pupS(c.pups)}`})}
   });
   NOTES().filter(n=>!n.done&&n.due).forEach(n=>{const c=n.cage&&S.cages.find(x=>x.id===n.cage);add({k:'note',key:'nt:'+n.id,cage:n.cage||'당번',c:c||null,due:n.due,redAfter:n.due,t:'당번 할 일',sub:`${n.text} · ${n.by||''}`,note:n})});
   const hx=ME.name&&hoTo([ME.name]).find(x=>!x.read);if(hx)add({k:'ho',key:'ho:'+hx.id,cage:'인수인계',due:T,redAfter:T,t:'인수인계 확인',sub:`${hx.from} → ${hx.to}`,ho:hx});
