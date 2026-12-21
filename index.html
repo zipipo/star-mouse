@@ -417,6 +417,10 @@ function fbStore(){
         if(patch===null)tx.delete(er);else tx.update(er,patch);if(mut)tx.set(ref,clone(st));
         if(L)tx.set(db.collection('events').doc(),{...L,ts:FV.serverTimestamp()})});
     },
+    /* 되돌리기: 상태만 되돌리고 원래 기록은 지움(ids)·고침(patches). 되돌림 기록은 안 남김 (유진 12/21) */
+    async revertDel(mut,ids=[],patches=[]){const ref=db.doc('colony/main');
+      await db.runTransaction(async tx=>{const s=await tx.get(ref);const st=clone(s.data()||{});mut(st);tx.set(ref,clone(st));
+        ids.forEach(id=>tx.delete(db.doc('events/'+id)));patches.forEach(p=>tx.update(db.doc('events/'+p.id),p.patch))})},
     log:e=>db.collection('events').add({...e,ts:FV.serverTimestamp()}),
     async purge(E){const n=new Date(),id=`${ymd(n)}-정리-${String(n.getHours()).padStart(2,'0')}${String(n.getMinutes()).padStart(2,'0')}`;
       await db.doc('backups/'+id).set({t:FV.serverTimestamp(),by:ME.nick,purge:true,main:clone(S),events:clone(E.map(e=>({...e,ts:e.ts?.toMillis?.()||null}))),handovers:[]}).catch(e=>console.warn('정리 백업 실패',e));
@@ -461,6 +465,8 @@ function demoStore(){
     async commit(mut,evs,marks){const b=clone(S),st=clone(S);mut(st);const r=prepEvs(b,st,evs);S=clone(st);const ids=r.evs.map(()=>'d'+(++DID)),grp=ids[0]||null;
       (marks||[]).forEach(m=>{const e=EVENTS.find(x=>x.id===m.id);if(e)Object.assign(e,m.patch)});
       EVENTS=sortEv([...r.evs.map((e,i)=>({id:ids[i],grp,...e})),...EVENTS]);render();return {grp,chg:r.chg,ids}},
+    async revertDel(mut,ids=[],patches=[]){const st=clone(S);mut(st);S=st;
+      EVENTS=EVENTS.filter(e=>!ids.includes(e.id)).map(e=>{const p=patches.find(x=>x.id===e.id);return p?{...e,...p.patch}:e});render()},
     async editEvent(id,patch,mut,log){let L=log;if(mut){const b=clone(S),st=clone(S);mut(st);L=prepEvs(b,st,log?[log]:[]).evs[0]||null;S=st}
       EVENTS=patch===null?EVENTS.filter(e=>e.id!==id):sortEv(EVENTS.map(e=>e.id===id?{...e,...patch}:e));if(L)EVENTS=sortEv([{id:'d'+(++DID),...L},...EVENTS]);render()},
     async log(e){EVENTS=sortEv([{id:'d'+Date.now(),...e},...EVENTS]);render()},
@@ -541,8 +547,15 @@ async function undoSave(id){
   if(!chg){toast('되돌릴 수 있는 저장이 아님');return false}
   if((u&&u.done)||(h&&undoneOf(h))){toast('이미 되돌림');return false}
   const ids=[...new Set([...(u?u.ids:[]),...evs.map(x=>x.id)])];
-  const r=await commit(st=>revertChg(st,chg),[{cage:h?h.cage:'전체',type:'되돌림',text:`${h?evS(h):u.sum}${ids.length>1?` 외 ${ids.length-1}건`:''}`,undoOf:g}]);
+  /* 되돌린 저장은 기록째 지움 (되돌림 줄 안 남김, 유진 12/21). 기록 지우기 권한이 없으면 예전처럼 되돌림 기록 */
+  const r=await revertDel(st=>revertChg(st,chg),ids,[],()=>commit(st=>revertChg(st,chg),[{cage:h?h.cage:'전체',type:'되돌림',text:`${h?evS(h):u.sum}${ids.length>1?` 외 ${ids.length-1}건`:''}`,undoOf:g}]));
   if(r&&u)u.done=1;return r}
+async function revertDel(mut,ids,patches,fallback){
+  try{await Store.revertDel(mut,ids,patches);
+    if(OLDEV.some(x=>ids.includes(x.id)||patches.some(p=>p.id===x.id))){OLDEV=OLDEV.filter(x=>!ids.includes(x.id)).map(x=>{const p=patches.find(y=>y.id===x.id);return p?{...x,...p.patch}:x});mergeEv();render()}
+    toast('되돌림');return true}
+  catch(e){if(fallback&&/permission|insufficient/i.test((e.code||'')+' '+(e.message||''))){console.warn('기록 지우기 권한 없음, 되돌림 기록으로',e);return fallback()}
+    toast(e.message&&e.message.length<60?e.message:'되돌리기 실패, 다시 시도');console.error(e);return false}}
 /* 기록은 날짜 순(같은 날은 입력 순). 지난 날짜로 넣은 기록도 제자리에 보이게 */
 function sortEv(a){return a.sort((x,y)=>String(y.date||'').localeCompare(String(x.date||'')))}
 /* 화면 밖 작업(인수인계·멤버·내보내기)도 기록에 남김. 실패해도 본 작업은 그대로 */
@@ -1768,6 +1781,20 @@ async function gOut(picks,type,text,D){
       g[sx==='m'?'indM':'indF']=a.filter((_,k)=>!pk.includes(k)).map(o=>({no:o.no,memo:labI(o)}));
       g[sx]=Math.max(0,(+g[sx]||0)-pk.length)})}),evs)}
 const gAlive=g=>(+g.m||0)+(+g.f||0)>0;
+/* 나간 개체 하나를 cage로 되돌림 (gone에서 빼고 개체 표시·마리수 복구) */
+function indBack(G,x){const j=(G.gone||[]).findIndex(y=>y.sx===x.sx&&y.no===x.no&&y.date===x.date&&y.type===x.type);if(j<0)return false;
+  const key=x.sx==='m'?'indM':'indF';G[key]=[...inds(gC(G),x.sx).map(o=>({no:o.no,memo:labI(o)})),{no:x.no,memo:x.mark||''}].sort((a,b)=>a.no-b.no);G[x.sx]=(+G[x.sx]||0)+1;G.gone=G.gone.filter((_,k)=>k!==j);return true}
+/* 일반 cage 개체 되돌리기: 되돌림 기록 대신 원래 실험·사망 기록에서 그 개체를 빼고, 그 개체뿐이면 기록째 지움 (유진 12/21) */
+async function gBack(tag,no,x,mut){
+  const s=nmI(x.sx,x.no)+(x.mark?' '+x.mark:''),hit=t=>t.startsWith(s+', ')||t.includes(', '+s)||t===s||t.startsWith(s+' · ');
+  const e=EVENTS.find(e=>e.cage===tag&&e.type===x.type&&e.date===x.date&&!undoneOf(e)&&hit(String(e.text||'')));
+  const old=()=>commit(mut,[{cage:tag,type:'되돌림',text:`${s} (${fd(x.date)} ${x.type} 취소)`}]);
+  if(!e)return revertDel(mut,[],[],old);
+  const t=String(e.text||''),nt=t.startsWith(s+', ')?t.slice(s.length+2):t.includes(', '+s)?t.replace(', '+s,''):null;
+  if(nt===null)return revertDel(mut,[e.id],[],old);
+  const patch={text:nt,n:Math.max(1,(+e.n||2)-1)},G=e.chg&&!e.chg.big&&e.chg.keys&&e.chg.keys.general;
+  if(G&&Array.isArray(G.a)){const a=clone(G.a),c=a.find(y=>y&&(y.no||'')===no);if(c&&indBack(c,x))patch.chg={...e.chg,keys:{...e.chg.keys,general:{...G,a}}}}
+  return revertDel(mut,[],[{id:e.id,patch}],old)}
 function genHTML(){
   const G=(S.general||[]).map((g,i)=>({...g,i})).filter(gAlive),by={};G.forEach(g=>(by[g.owner||'기타']=by[g.owner||'기타']||[]).push(g));
   if(!G.length)return filt==='일반'?'<p class="dim">아직 없음</p>':'';
@@ -1812,9 +1839,8 @@ function openGen(i,act){
   const bindWtv=()=>$$('[data-wtv]').forEach(b=>b.onclick=()=>{WTV=b.dataset.wtv;$('.wtc').outerHTML=wtChart(g);bindWtv()});bindWtv();
   $$('[data-ga]').forEach(b=>b.onclick=()=>openGen(i,b.dataset.ga));bindHx(()=>openGen(i,act));
   $$('[data-gback]').forEach(b=>b.onclick=async()=>{const k=+b.dataset.gback,x=g.gone[k],no=g.no||'';
-    if(await commit(st=>{const G=st.general[i];if(!G||(G.no||'')!==no)throw new Error('cage 목록이 바뀜, 다시 열어주세요');
-      const key=x.sx==='m'?'indM':'indF';G[key]=[...inds(gC(G),x.sx).map(o=>({no:o.no,memo:labI(o)})),{no:x.no,memo:x.mark||''}].sort((a,b)=>a.no-b.no);G[x.sx]=(+G[x.sx]||0)+1;G.gone=G.gone.filter((_,j)=>j!==k)},
-      [{cage:tag,type:'되돌림',text:`${nmI(x.sx,x.no)}${x.mark?' '+x.mark:''} (${fd(x.date)} ${x.type} 취소)`}]))openGen(i)});
+    const mut=st=>{const G=(st.general||[])[i];if(!G||(G.no||'')!==no)throw new Error('cage 목록이 바뀜, 다시 열어주세요');indBack(G,x)};
+    if(await gBack(tag,no,x,mut))openGen(i)});
   if(act&&canEdit())genAct(i,act);
   if(!$('#dlg').open)$('#dlg').showModal();
 }
@@ -2550,7 +2576,7 @@ function drawPres(){
 }
 /* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
    새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
-const VER='20261221133437';let vIdle=Date.now();
+const VER='20261221161820';let vIdle=Date.now();
 ['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
 async function vCheck(){try{
   const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
