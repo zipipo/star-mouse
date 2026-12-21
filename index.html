@@ -232,7 +232,7 @@ button.big{min-height:38px;border:0;border-radius:10px;padding:0 12px;font-size:
 .mg{display:flex;align-items:center;gap:3px;flex:none;margin-left:auto}.mg img{height:30px;width:auto;display:block}.mg small{font-size:11px;color:var(--sub);white-space:nowrap}
 .cf{display:flex;flex-direction:column;gap:1px;margin-top:2px;padding-top:4px;border-top:1px solid color-mix(in srgb,var(--fg) 9%,transparent);font-size:12px;line-height:1.35;color:var(--sub)}.cf>span{min-width:0;word-break:keep-all}
 .card .memo{display:block;font-size:12px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bq{width:100%;min-height:44px;font-size:15px;margin-bottom:10px}
+.bq{width:100%;min-height:44px;font-size:15px;margin-bottom:10px}.lbar .bq{flex:1;min-width:0;width:auto;margin:0}.lbar .bq+.mnu{margin-left:0;flex:none}
 .ck{width:100%;border-collapse:collapse;font-size:14px}
 .ck td,.ck th{padding:4px 3px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle}
 .ck th{font-size:12px;color:var(--sub);font-weight:600;position:sticky;top:46px;background:var(--glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);z-index:1}
@@ -283,6 +283,7 @@ ul.rec>li>.tk{justify-self:start}ul.rec .tx{min-width:0;word-break:keep-all;over
 <nav class="tabs" role="tablist" id="tabs">
   <button role="tab" data-tab="today" aria-selected="true">오늘 할 일</button>
   <button role="tab" data-tab="board" aria-selected="false">케이지</button>
+  <button role="tab" data-tab="log" aria-selected="false">기록</button>
   <button role="tab" data-tab="tree" aria-selected="false">계보</button>
   <button role="tab" data-tab="ntbc" aria-selected="false">NTBC</button>
   <button role="tab" data-tab="handover" aria-selected="false">인수인계</button>
@@ -942,10 +943,10 @@ function mice(c){
   if(c.pups)h+=`<div class="pups">${'<i></i>'.repeat(Math.max(c.pups.unk&&!c.pups.n?1:0,Math.min(c.pups.n,24)))}<span>&nbsp;${c.pups.unk?`<span class="st late" style="font-size:12px">출산 / ${c.pups.n?'약 '+c.pups.n+'마리 · ':''}마릿수 미확인</span>`:pupS(c.pups)}</span></div>`;
   return `<div class="mice">${h||'<span class="dim">빈 cage</span>'}</div>`;
 }
-/* 케이지 탭 = 케이지 · 기록 합침 (유진 12/9): 위 막대 [케이지 | 날짜순 | 엑셀] + ⋯ 메뉴(파일 · Claude) */
-function vBar(){const v=tab==='board'?'c':LV==='xl'?'x':'d',CL=isAdmin()&&ME&&ME.name==='유진';
-  return `<div class="lbar"><div class="seg">${[['c','케이지'],['d','날짜별 기록'],['x','Mouse Info Excel']].map(([k,t])=>`<button data-vs="${k}" aria-pressed="${v===k}">${t}</button>`).join('')}</div><details class="mnu"><summary aria-label="메뉴">⋯</summary><div>${canEdit()?'<button id="ckGo">마릿수 체크</button><button id="fqGo">실험용 찾기</button>':''}<button id="stGo">마리수 현황표</button><hr><button id="xlsL">인수인계 엑셀 다운로드</button><button id="rpt">동물센터 월간 보고</button>${isAdmin()?'<button id="bkB">백업 · 되돌리기</button>':''}${CL?'<hr><button id="snB">Claude 현황 보내기</button><button id="opB">Claude 작업 붙여넣기</button>':''}</div></details></div>`}
-function vBind(){$$('[data-vs]').forEach(b=>b.onclick=()=>{const k=b.dataset.vs;if(k==='c'){go('board');return}LV=k==='x'?'xl':'';go('log')});
+/* 기록 탭 따로 (유진 12/21): 케이지 탭 = 검색 칸 + ⋯ 메뉴, 기록 탭 = [날짜별 기록 | Mouse Info Excel] + ⋯ 메뉴. ⋯ 메뉴(파일 · Claude)는 두 탭이 같음 */
+function vBar(){const v=LV==='xl'?'x':'d',CL=isAdmin()&&ME&&ME.name==='유진';
+  return `<div class="lbar">${tab==='board'?`<input type="search" class="bq" id="bq" value="${esc(BQ)}" placeholder="DOB 또는 cage 검색" aria-label="DOB 또는 cage 검색">`:`<div class="seg">${[['d','날짜별 기록'],['x','Mouse Info Excel']].map(([k,t])=>`<button data-vs="${k}" aria-pressed="${v===k}">${t}</button>`).join('')}</div>`}<details class="mnu"><summary aria-label="메뉴">⋯</summary><div>${canEdit()?'<button id="ckGo">마릿수 체크</button><button id="fqGo">실험용 찾기</button>':''}<button id="stGo">마리수 현황표</button><hr><button id="xlsL">인수인계 엑셀 다운로드</button><button id="rpt">동물센터 월간 보고</button>${isAdmin()?'<button id="bkB">백업 · 되돌리기</button>':''}${CL?'<hr><button id="snB">Claude 현황 보내기</button><button id="opB">Claude 작업 붙여넣기</button>':''}</div></details></div>`}
+function vBind(){$$('[data-vs]').forEach(b=>b.onclick=()=>{LV=b.dataset.vs==='x'?'xl':'';go('log')});
   $$('.mnu button').forEach(b=>b.addEventListener('click',()=>{const m=$('.mnu');if(m)m.open=false}));
   if($('#ckGo'))$('#ckGo').onclick=goCount;if($('#fqGo'))$('#fqGo').onclick=findForm;$('#stGo').onclick=()=>{STX=!STX;if(tab!=='board')STX=true;go('board');scrollTo(0,0)};
   $('#xlsL').onclick=legacyForm;$('#rpt').onclick=reportForm;if($('#snB'))$('#snB').onclick=snapForm;if($('#opB'))$('#opB').onclick=opsForm;
@@ -1000,7 +1001,7 @@ function openPastGen(id){const x=pastG().find(y=>y.id===id);if(!x)return;CUR=nul
 function renderBoard(){
   if(CKV&&canEdit())return renderCount();
   if(filt!=='전체'&&filt!=='일반'&&filt!==PASTF&&!LINES().includes(filt))filt='전체';
-  let h=vBar()+`<input type="search" class="bq" id="bq" value="${esc(BQ)}" placeholder="DOB 또는 cage 검색" aria-label="DOB 또는 cage 검색"><div class="filters">${['전체',...LINESV(),'일반',PASTF].map(x=>`<button class="chip" aria-pressed="${filt===x}" data-f="${x}">${esc(x)}</button>`).join('')}${canEdit()&&filt!==PASTF?(filt==='일반'?'<button class="btn pri add" id="gAdd" aria-label="일반 cage 추가">+</button>':'<button class="btn pri add" id="newCage" aria-label="새 cage">+</button>'):''}</div>`;
+  let h=vBar()+`<div class="filters">${['전체',...LINESV(),'일반',PASTF].map(x=>`<button class="chip" aria-pressed="${filt===x}" data-f="${x}">${esc(x)}</button>`).join('')}${canEdit()&&filt!==PASTF?(filt==='일반'?'<button class="btn pri add" id="gAdd" aria-label="일반 cage 추가">+</button>':'<button class="btn pri add" id="newCage" aria-label="새 cage">+</button>'):''}</div>`;
   const pg=filt===PASTF?null:ckProg();if(pg)h+=`<button class="btn ckc" id="ckC">마릿수 체크 이어서 <b>${pg.ok}/${pg.n}</b></button>`;
   h+='<div id="bl"></div>';$('#view').innerHTML=h;vBind();if($('#ckC'))$('#ckC').onclick=goCount;drawBoard();if(filt===PASTF)loadOldEv();
   $('#bq').oninput=()=>{BQ=$('#bq').value;drawBoard()};
@@ -2574,7 +2575,7 @@ function drawPres(){
 }
 /* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
    새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
-const VER='20261221162120';let vIdle=Date.now();
+const VER='20261221163409';let vIdle=Date.now();
 ['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
 async function vCheck(){try{
   const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
@@ -2590,7 +2591,7 @@ const fixMT=n=>{const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);let t;
 new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===3){if(n.data.includes('메이팅'))n.data=n.data.replace(/메이팅/g,'Mating')}else if(n.nodeType===1)fixMT(n)}))).observe(document.body,{childList:true,subtree:true});
 function show(which){['login','pending','app'].forEach(k=>$('#'+k).hidden=k!==which)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&!b.closest('#dB')){e.preventDefault();go(b.dataset.go);scrollTo(0,0)}});
-function go(t){tab=t;saveView();$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t||(t==='log'&&b.dataset.tab==='board')));render()}
+function go(t){tab=t;saveView();$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));render()}
 $$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
 $$('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
 $('#dX').onclick=()=>$('#dlg').close();
