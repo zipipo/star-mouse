@@ -1700,7 +1700,7 @@ const GFI=GF.filter(([k])=>k!=='memo');
 const gTag=g=>'일반 '+(g.no||'');
 /* 체중: g.wt=[{date,by,r:{f1:{w}}}] (키 = 성별+개체 번호). 체중 경고(WT_DROP)는 보류 (유진 12/7), 표시는 g · % 만 */
 const WT_DROP=20;
-function wtStat(g){const W=(g.wt||[]).slice().sort((a,b)=>a.date.localeCompare(b.date)),keys=[...new Set(W.flatMap(x=>Object.keys(x.r||{})))],o={};
+function wtStat(g){const W=(g.wt||[]).slice().sort((a,b)=>a.date.localeCompare(b.date)),keys=[...new Set(W.flatMap(x=>Object.keys(x.r||{})))].sort((a,b)=>a[0]===b[0]?a.slice(1)-b.slice(1):a[0]==='m'?-1:1),o={};
   keys.forEach(k=>{const ws=W.filter(x=>x.r[k]&&x.r[k].w).map(x=>({date:x.date,w:+x.r[k].w}));if(!ws.length)return;const f=ws[0].w,l=ws[ws.length-1].w;o[k]={base:f,last:l,dg:Math.round((l-f)*10)/10,pct:Math.round((l-f)/f*1000)/10}});
   return {W,keys,o,bad:keys.filter(k=>o[k]&&o[k].pct<=-WT_DROP)}}
 const wtKey=k=>nmI(k[0],+k.slice(1));
@@ -2550,7 +2550,7 @@ function drawPres(){
 }
 /* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
    새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
-const VER='20261221133137';let vIdle=Date.now();
+const VER='20261221133437';let vIdle=Date.now();
 ['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
 async function vCheck(){try{
   const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
