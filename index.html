@@ -1801,7 +1801,7 @@ function openGen(i,act){
   $('#dB').innerHTML=`<div class="dim">${[g.strain,g.dob&&`DOB ${fd(g.dob)} · ${ageS(g.dob)}`,g.owner&&ownerL(g.owner)].filter(Boolean).map(esc).join(' · ')}</div>
    <div style="margin:8px 0">${mice(c)}</div>${PASTK==='g'+i&&!alive?reviveH():''}
    ${canEdit()?qaBar(GM,GR,act,'data-ga',GG)+'<div id="form"></div>':''}
-   ${wtTable(g)}
+   ${/* 체중 버튼을 눌렀을 때만. 버튼이 없는 화면(보기 전용 · 빈 cage)은 늘 */act==='wt'||!canEdit()||!alive?wtTable(g):''}
    ${alive&&marked?`<h4 style="margin:10px 0 4px;font-size:13.5px">🏷 남은 개체</h4><div style="background:var(--soft);border-radius:8px;padding:8px 10px;font-size:13.5px">${['m','f'].flatMap(sx=>inds(c,sx).map(o=>`<b class="${sx==='m'?'ma':'fe'}">${nmI(sx,o.no)}</b> ${esc(labI(o))||'<span class="dim">표시 없음</span>'}`)).join('<br>')}</div>`:''}
    ${(lab=>{/* 일반 cage: 기록 · 체중 · 개체 표시 · 나간 개체를 한 목록으로 (날짜 · 칩 · 내용 · (이름)), 최근 것 위 */
      const L=[...ns.map(n=>({d:n.t?n.t.slice(0,10):'',h:`${chipT('메모')} <span style="white-space:pre-wrap">${esc(n.text)}</span>${n.by?byS(n.by):''}`})),
@@ -1861,9 +1861,9 @@ function genAct(i,a){
       $$('.wv').forEach(e=>{const v=parseFloat(e.value);if(!(v>0))return;(r[e.dataset.k]=r[e.dataset.k]||{})[e.dataset.f]=v});
       if(!Object.keys(r).length){toast('체중을 넣어주세요');return}
       const txt=Object.keys(r).map(k=>`${wtKey(k)} ${r[k].w}g`).join(' · ');
-      after(await commit(st=>{const x=G(st),W=(x.wt||[]).map(y=>({...y,r:{...y.r}})),o=W.find(y=>y.date===D);
+      const okd=await commit(st=>{const x=G(st),W=(x.wt||[]).map(y=>({...y,r:{...y.r}})),o=W.find(y=>y.date===D);
         if(o){Object.keys(r).forEach(k=>o.r[k]={...(o.r[k]||{}),...r[k]});o.by=ME.nick}else W.push({date:D,by:ME.nick,r});
-        x.wt=W.sort((p,q)=>p.date.localeCompare(q.date))},[{cage:tag,date:D,type:'체중',text:txt}]))};
+        x.wt=W.sort((p,q)=>p.date.localeCompare(q.date))},[{cage:tag,date:D,type:'체중',text:txt}]);if(okd)openGen(i,'wt')};
   }
   if(a==='info'){generalForm(i);return}
   F.innerHTML=`<div class="frm">${h}${['exp','death','sex','wt'].includes(a)?dateIn():''}<div class="row"><button class="btn pri" id="fOk">저장</button></div></div>`;
@@ -2550,7 +2550,7 @@ function drawPres(){
 }
 /* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
    새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
-const VER='20261221132915';let vIdle=Date.now();
+const VER='20261221133137';let vIdle=Date.now();
 ['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
 async function vCheck(){try{
   const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
