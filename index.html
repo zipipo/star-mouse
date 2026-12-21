@@ -213,6 +213,7 @@ details>summary.more .c,details[open]>summary.more .o{display:none}details[open]
 .ud1{display:grid;grid-template-columns:62px 1fr;gap:6px;padding:7px 0;font-size:13.5px}.ud1+.ud1{border-top:1px solid var(--line)}.udt{white-space:nowrap;font-weight:400;font-variant-numeric:tabular-nums;line-height:1.75}.udt small{font-weight:400;color:var(--sub);font-size:12px}
 .ug{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 9px;line-height:1.75}.ug small{color:var(--sub);font-size:12.5px}.ud1 button{white-space:nowrap;border:0;background:none;padding:0;font:inherit;color:var(--sub);cursor:pointer;text-align:left}.ud1 button.ug{color:var(--fg);width:100%}
 .nd summary{cursor:pointer;font-size:12.5px;color:var(--sub);list-style:none;padding:2px 0}.nd summary::-webkit-details-marker{display:none}.nd summary .dim{text-decoration:underline;text-underline-offset:2px;margin-left:4px}
+.dm{background:var(--acc);color:var(--acc-ink);border-radius:12px;padding:8px 11px;margin:4px 0 10px;cursor:pointer;display:flex;flex-direction:column;gap:3px;font-size:14px}.dm>div{display:flex;gap:6px;align-items:baseline}.dm span{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}.dm small{font-size:12px;color:var(--sub);white-space:nowrap}.nu{display:inline-flex;align-items:center;gap:3px}
 .tdsec{font-size:14px;font-weight:400;color:var(--sub);margin:6px 2px 0}
 button.big{min-height:38px;border:0;border-radius:10px;padding:0 12px;font-size:14px;font-weight:400;background:var(--bg);color:var(--fg);box-shadow:inset 0 0 0 1.5px var(--line)}
 .big.pri{background:var(--pick);color:var(--acc-ink);box-shadow:none}
@@ -810,7 +811,6 @@ function taskList(){
       const due=addD(c.pups.born,a),end=addD(c.pups.born,b);add({k:'wean',key:'wn:'+c.id+':'+c.pups.born,c,due,redAfter:end,t:'케이지 분리 확인',sub:`새끼 ${pupS(c.pups)}`});
       if(EVOK&&!hasBirthRec(c))add({k:'norec',key:'nr:'+c.id+':'+c.pups.litter,c,due:T,redAfter:addD(T,-1),t:'출산 기록 없음',sub:`${c.pups.litter} 새끼 ${pupS(c.pups)}`})}
   });
-  NOTES().filter(n=>!n.done&&n.due).forEach(n=>{const c=n.cage&&S.cages.find(x=>x.id===n.cage);add({k:'note',key:'nt:'+n.id,cage:n.cage||'당번',c:c||null,due:n.due,redAfter:n.due,t:'당번 할 일',sub:`${n.text} · ${n.by||''}`,note:n})});
   const hx=ME.name&&hoTo([ME.name]).find(x=>!x.read);if(hx)add({k:'ho',key:'ho:'+hx.id,cage:'인수인계',due:T,redAfter:T,t:'인수인계 확인',sub:`${hx.from} → ${hx.to}`,ho:hx});
   /* 월말 현황조사: 그 달 마지막 목요일에 오늘 할 일로 (유진 12/17), 그 전에는 다가오는 일, 지나면 빨강 */
   {const R=repTask(T);add({k:'report',key:'rp:'+R.mk,cage:'보고',due:R.due,redAfter:R.due,t:'월말 현황조사',sub:`${+R.mk.slice(5)}월 일반 mouse 마리수 · cage 세기`+(S.countCheck&&S.countCheck.date>=addD(R.due,-6)?` · ${md(S.countCheck.date)} ${S.countCheck.n} cage 체크함`:'')})}
@@ -828,13 +828,13 @@ let TUP=false;
 function upH(up){const seen={},W='일월화수목금토',days_=[...new Set(up.map(x=>x.due))].sort();
   return `<div class="ul">${days_.map(D=>{const G=[];up.filter(x=>x.due===D).forEach(x=>{const g=x.c&&G.find(y=>y.t===x.t&&y.L[0].c);g?g.L.push(x):G.push({t:x.t,L:[x]})});
     return `<div class="ud1"><span class="udt">${md(D)} <small>${W[d(D).getDay()]}</small></span><div>${G.map(g=>{const x=g.L[0],A=y=>`data-c="${esc(y.c?y.c.id:'')}" data-k="${y.k}"`;
-      return x.c?`<div class="ug"><span>${esc(g.t)}</span>${g.L.map(y=>`<button ${A(y)}>${esc(y.c.id)}</button>`).join('')}</div>`:`<button class="ug" ${A(x)}><span>${esc(g.t)}</span>${x.k==='ntbc'&&!seen[x.t]&&(seen[x.t]=1)?`<small>${esc(String(x.u||x.sub).split(' · ').pop().replace('전체 ',''))}</small>`:x.k==='note'?`<small>${esc(x.note.text)}</small>`:''}</button>`}).join('')}</div></div>`}).join('')}</div>`}
+      return x.c?`<div class="ug"><span>${esc(g.t)}</span>${g.L.map(y=>`<button ${A(y)}>${esc(y.c.id)}</button>`).join('')}</div>`:`<button class="ug" ${A(x)}><span>${esc(g.t)}</span>${x.k==='ntbc'&&!seen[x.t]&&(seen[x.t]=1)?`<small>${esc(String(x.u||x.sub).split(' · ').pop().replace('전체 ',''))}</small>`:''}</button>`}).join('')}</div></div>`}).join('')}</div>`}
 /* 할 일 설명 글의 날짜(12/9, 11/21~11/23)는 굵게 */
 /* 긴 글(인수인계 등) 안 날짜: 2026.11.27 · 11/30 굵게 */
 const bDT=t=>esc(t).replace(/((?:20)?\d{2}\.\d{1,2}\.\d{1,2}|\d{1,2}\/\d{1,2}(?:\s*~\s*\d{1,2}\/\d{1,2})?)/g,'<b>$1</b>');
 const bD=t=>esc(t).replace(/(\d{1,2}\/\d{1,2}(?:\s*~\s*\d{1,2}\/\d{1,2})?)/g,'<b>$1</b>');
 /* 오늘 할 일을 하나라도 했으면 (오늘 날짜로 했거나 오늘 입력) '없음' 대신 '다 했음' (유진 12/21) */
-const TD_T=['수컷 빼기','출산','출산 없음','실사','새끼 암수 분리','NTBC','케이지 교체 금지 카드','케이지 교체','인수인계','인수인계 확인','당번 메모 했음','월간 현황조사표','마릿수 체크'];
+const TD_T=['수컷 빼기','출산','출산 없음','실사','새끼 암수 분리','NTBC','케이지 교체 금지 카드','케이지 교체','인수인계','인수인계 확인','월간 현황조사표','마릿수 체크'];
 const didToday=()=>{const T=todayS();return EVENTS.some(e=>(TD_T.includes(e.type)||isSz(e))&&(e.date===T||(e.ts?.toDate&&ymd(e.ts.toDate())===T))&&!undoneOf(e))};
 function renderToday(){
   const {o,up}=taskList(),T=todayS(),ed=canEdit();
@@ -855,20 +855,20 @@ function renderToday(){
     if(x.k==='hoW')return {top:bt('hoW','쓰기')};
     if(x.k==='lmo')return {top:bt('lmo','작성함')}; // 묶은 cage 모두 한 번에
     if(x.k==='report')return {top:bt('count',(q=>q?`이어서 체크 ${q.ok}/${q.n}`:'마릿수 체크')(ckProg()))+bt('report','현황조사표','')};
-    if(x.k==='note')return {top:bt('noteDone','했음')+(x.c?bt('open','열기',''):'')};
     if(x.k==='norec')return {top:bt('open','cage 열기')};
     return {}};
   /* 같은 일끼리 묶음: 제목 한 번, 그 아래 cage 한 줄씩. 상자 없이 얇은 줄로만 나눔 (유진 12/17) */
-  const G=[];o.forEach(x=>{const g=(x.c||x.k==='lmo'||x.k==='note')&&G.find(y=>y.k===x.k&&y.t===x.t);g?g.L.push(x):G.push({k:x.k,t:x.t,L:[x]})});
+  const G=[];o.forEach(x=>{const g=(x.c||x.k==='lmo')&&G.find(y=>y.k===x.k&&y.t===x.t);g?g.L.push(x):G.push({k:x.k,t:x.t,L:[x]})});
   const lateS=x=>x.late?`<small class="lt">${days(x.redAfter)}일 지남</small>`:'';
-  const grp=g=>{const x0=g.L[0],one=!x0.c&&!['lmo','note'].includes(g.k),same=g.L.every(x=>lateS(x)===lateS(x0));
+  const grp=g=>{const x0=g.L[0],one=!x0.c&&g.k!=='lmo',same=g.L.every(x=>lateS(x)===lateS(x0));
     const head=(sm,top)=>`<div class="th"><b>${esc(g.t)}</b>${sm}${top?`<span class="tb">${top}</span>`:''}</div>`;
     if(one){const C=ctl(x0);return `<div class="tg">${head((g.k==='ntbc'?`<small>${esc(x0.sub.split(' · ').pop())}</small>`:'')+lateS(x0),C.top)}${C.body||''}</div>`}
     /* LMO 관리대장은 한 번에 적으니 cage를 모아 버튼 하나 */
     if(g.k==='lmo')return `<div class="tg">${head(lateS(x0),ctl(x0).top)}<div class="tw">${[...new Set(g.L.map(x=>x.sub))].map(d=>`<span><b>${g.L.filter(x=>x.sub===d).map(x=>esc(x.cage)).join(', ')}</b> ${esc(d)}</span>`).join('')}</div></div>`;
-    return `<div class="tg">${head(same?lateS(x0):'','')}${g.L.map(x=>{const C=ctl(x);return `<div class="tr"><span class="tw">${x.c?`<b>${cname(x.c)}</b><span class="lab">${labH(x.c)}</span>`:''}${x.k==='note'?`<span class="nt">${esc(x.note.text)}</span>`:`<span>${esc(x.sub)}</span>`}${same?'':lateS(x)}</span>${C.top?`<span class="tb">${C.top}</span>`:''}</div>${C.body||''}`}).join('')}</div>`};
-  $('#view').innerHTML=`<div class="td"><div class="tdsec">오늘 ${md(T)}</div>${o.length?`<div class="ts">${G.map(grp).join('')}</div>`:`<div class="dim" style="padding:8px 2px">${didToday()?'오늘 할 일 다 했음':'오늘 할 일 없음'} 🐾</div>`}
+    return `<div class="tg">${head(same?lateS(x0):'','')}${g.L.map(x=>{const C=ctl(x);return `<div class="tr"><span class="tw">${x.c?`<b>${cname(x.c)}</b><span class="lab">${labH(x.c)}</span>`:''}<span>${esc(x.sub)}</span>${same?'':lateS(x)}</span>${C.top?`<span class="tb">${C.top}</span>`:''}</div>${C.body||''}`}).join('')}</div>`};
+  $('#view').innerHTML=`<div class="td">${noteBox()}<div class="tdsec">오늘 ${md(T)}</div>${o.length?`<div class="ts">${G.map(grp).join('')}</div>`:`<div class="dim" style="padding:8px 2px">${didToday()?'오늘 할 일 다 했음':'오늘 할 일 없음'} 🐾</div>`}
     ${up.length?`<details class="tdup"${TUP?' open':''}><summary>다가오는 일</summary>${upH(up)}</details>`:''}</div>`;
+  if($('#view .dm'))$('#view .dm').onclick=()=>go('handover');
   $$('#view .dc input').forEach(e=>e.onclick=()=>{try{e.showPicker()}catch(_){}});
   const find=k=>o.find(x=>x.key===k);
   /* 입력값은 TD에 두고 다시 그려도 유지. 숫자·누가는 칠 때 버튼 글자만 바꿈 */
@@ -896,7 +896,6 @@ async function taskDo(x,a){if(!x)return;const T=todayS(),V=TD[x.key]||{},D=V.dat
   if(a==='lmo')return done(await commit(()=>{},taskList().o.filter(y=>y.k==='lmo').map(y=>({cage:y.ev.cage,type:'LMO 작성',text:`${y.ev.date} 암수분리`}))));
   if(a==='ntbc')return done(await doOp({op:'ntbc',date:D,scope:V.scope||x.scope||'전체',by:(V.by??pairOn(D)).trim()||ME.nick}));
   if(a==='snooze'){const U=nextVisit(T);return done(await commit(st=>{const z={};Object.entries(st.snoozeTo||{}).forEach(([k,v])=>{if(v>T)z[k]=v});z[x.key]=U;st.snoozeTo=z;delete st.snooze},[{cage:id||x.cage,date:T,type:x.t,text:`${x.k==='birth'?'아직 출산 안 함':'아직 작음'} · ${md(U)}에 다시`}]))}
-  if(a==='noteDone')return done(await commit(st=>{noteDone(st,x.note.id)},[{cage:x.note.cage||'당번',type:'당번 메모 했음',text:x.note.text}]));
   if(a==='wean')return openCage(id,'wean');
   if(a==='open')return openCage(id);
   if(a==='report')return reportForm();
@@ -915,15 +914,19 @@ const HOS=()=>HANDOVERS.filter(x=>!x.moved);
 /* 이 당번(pair)이 받은 인수인계: to에 둘 중 한 명이라도 들어간 것, 최근 것부터 */
 const hoTo=pair=>HOS().filter(x=>pair.some(n=>n&&String(x.to||'').includes(n)));
 const NOTES=(st=S)=>st.dutyNotes||[];
-const noteS=n=>`${n.text}${n.due?` (${md(n.due)})`:''}${n.cage?` · ${n.cage}`:''}`;
+/* 당번 메모 (유진 12/21: 할 일이 아니라 그 기간 동안 올려두는 메모). until까지 오늘 할 일 탭 맨 위와 인수인계 탭에 보이고, 지나면 저절로 사라짐 (적은 기록은 남음).
+   until 기본값 = 이번 당번 끝나는 날. 예전 '당번 할 일'(due · done)은 due나 그 당번 끝나는 날까지 보이고, 했음 누른 것은 안 보임 */
+const noteEnd=wk=>{const e=addD(wk,DUTY-3);return e>=todayS()?e:addD(wk,DUTY-1)};
+const noteUntil=n=>n.until||[n.due||'',addD(n.week,DUTY-3)].sort().pop();
+const noteLive=n=>!n.done&&noteUntil(n)>=todayS();
+const noteS=n=>`${n.text}${n.cage?` · ${n.cage}`:''} (~${md(noteUntil(n))})`;
+const noteBox=()=>{const L=NOTES().filter(noteLive);return L.length?`<div class="dm" role="button" tabindex="0">${L.map(n=>`<div><i class="pen" aria-hidden="true">✎</i><span>${esc(n.text)}${n.cage?` <b>${esc(n.cage)}</b>`:''} <small>${n.t?md(n.t.slice(0,10))+' ':''}${esc(whoN(n.by||''))}</small></span></div>`).join('')}</div>`:''};
 const newId=()=>'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function noteAdd(st,o){const t=String(o.text||'').trim();if(!t)throw new Error('text 필요');
-  if(o.due&&!/^\d{4}-\d\d-\d\d$/.test(o.due))throw new Error('due는 YYYY-MM-DD');
+  const wk=o.week||curW().week,until=o.until||noteEnd(wk);if(!/^\d{4}-\d\d-\d\d$/.test(until)||ymd(d(until))!==until)throw new Error('until은 YYYY-MM-DD');if(until<todayS())throw new Error('끝나는 날이 지났음');
   if(o.cage&&!st.cages.some(c=>c.id===o.cage))throw new Error(o.cage+' 없음');
-  const n={id:o.id||newId(),text:t,due:o.due||'',cage:o.cage||'',done:false,by:o.by||ME.nick,t:nowS(),week:o.week||curW().week};
-  st.dutyNotes=[...NOTES(st),n];return n}
-function noteDone(st,id,on=true){const n=NOTES(st).find(x=>x.id===id);if(!n)throw new Error('메모 없음');
-  if(on){n.done=true;n.doneBy=ME.nick;n.doneAt=nowS()}else{n.done=false;delete n.doneBy;delete n.doneAt}return n}
+  const n={id:o.id||newId(),text:t,until,cage:o.cage||'',by:o.by||ME.nick,t:nowS(),week:wk};
+  st.dutyNotes=[...NOTES(st).filter(noteLive),n];return n}
 /* 인수인계 기본 from → to: 이번 당번 → 다음 당번. 내가 지난 당번이면 지난 → 이번 */
 function hoDefault(){const W=sched(3,-1),me=ME.name;
   if(me&&W[0]&&W[0].pair.includes(me)&&!W[1].pair.includes(me))return {week:W[0].week,from:pairJ(W[0].pair),to:pairJ(W[1].pair)};
@@ -1194,7 +1197,7 @@ const isNonCage=e=>['인수인계','엑셀','보고','멤버','당번','백업']
 const pupN=e=>{if(e.type!=='실사')return null;const t=String(e.text||'');let m=t.match(/^새끼 (?:\d+ → )?(\d+)마리/);if(m)return +m[1];if(/다시 세기|새끼 마릿수 확인/.test(t)&&(m=t.match(/→ ♂\d+♀\d+ 새끼(\d+)/)))return +m[1];return null};
 const noInd=t=>String(t||'').replace(/\s*\((?:[♂♀][①-⑫0-9]+[^,()]*)(?:,\s*[♂♀][①-⑫0-9]+[^,()]*)*\)/g,'');
 const evT=e=>pupN(e)!=null?`새끼 ${pupN(e)}마리`:['사망','안락사','실험'].includes(e.type)?noInd(noRs(e.text)):noRs(e.text);
-const typeV=e=>e.type==='메모'?'':pupN(e)!=null?'새끼 마릿수 확인':!isNoteT(e.type)?TN(e.type):e.type==='당번 메모'?'할 일 메모':e.type.replace('당번 메모 ','').replace('지움','메모 지움').replace('수정','메모 수정');
+const typeV=e=>e.type==='메모'?'':pupN(e)!=null?'새끼 마릿수 확인':!isNoteT(e.type)?TN(e.type):e.type.replace('당번 메모 ','').replace('지움','메모 지움').replace('수정','메모 수정');
 /* 화면에 보이는 기록 이름 (유진 12/17: 출산 · 출산 확인 · 새끼 마릿수 확인이 헷갈림). 한 일은 '출산' · '마릿수', [다음에]로 미룬 기록은 모두 '미룸' + 이유 */
 const isSz=e=>/^아직 (출산 안 함|작음|못 셈)/.test(e.text||'')&&/다시/.test(e.text);
 const SHT={'새끼 암수 분리':'분리','케이지 교체 금지 카드':'금지 카드','성별 수정':'성별','개체 표시':'개체'},shT=t=>SHT[t]||t;
@@ -1250,47 +1253,43 @@ function renderNtbc(){
 let NADD=false,STX=false;
 function renderHandover(){
   const w=curW(),evs=EVENTS.filter(e=>e.date>=w.week&&!isMeta(e)&&!isHid(e)&&!isGenE(e)),ed=canEdit();
-  const mine=NOTES().filter(x=>x.week===w.week).sort((a,b)=>(a.done-b.done)||String(a.due||'9').localeCompare(String(b.due||'9'))),
-    old=NOTES().filter(x=>x.week<w.week&&!x.done);
-  const nRow=x=>`<div class="wl nr" data-nrow="${x.id}"${x.done?' style="opacity:.6"':''}>
-    <div style="flex:1;min-width:0"><div${x.done?' style="text-decoration:line-through"':''}>${esc(x.text)}</div><div class="dim">${[x.due?`<b>${md(x.due)}</b>${!x.done&&x.due<=todayS()?' <b style="color:var(--alert-ink)">오늘 할 일</b>':''}`:'',x.cage?esc(x.cage):'',x.done?`✓ ${esc(whoN(x.doneBy||''))}`:''].filter(Boolean).join(' · ')}</div></div>
-    ${ed?`<button class="btn${x.done?'':' pri'}" data-ndone="${x.id}">${x.done?'되살리기':'했음'}</button><button class="btn" data-nedit="${x.id}">수정</button>`:''}</div>`;
+  const mine=NOTES().filter(noteLive);
+  const nRow=x=>`<div class="wl nr" data-nrow="${x.id}">
+    <div style="flex:1;min-width:0"><div>${esc(x.text)}</div><div class="dim">${[x.t?md(x.t.slice(0,10)):'',esc(whoN(x.by||'')),x.cage?esc(x.cage):'',`${md(noteUntil(x))}까지`].filter(Boolean).join(' · ')}</div></div>
+    ${ed?`<button class="btn" data-nedit="${x.id}">수정</button>`:''}</div>`;
   const cageOpts=v=>`<option value="">cage 없음</option>${S.cages.filter(shown).map(c=>`<option value="${esc(c.id)}" ${c.id===v?'selected':''}>${esc(c.id)} · ${esc(labS(c))}</option>`).join('')}`;
-  /* 두 칸 구별 (유진 12/17): ✎ 당번 할 일 = 이번 당번이 직접 할 것, 날짜가 되면 오늘 할 일에 뜸 / 📮 인수인계 = 다음 당번에게 넘기는 글 */
+  /* 두 칸 구별 (유진 12/17): ✎ 당번 메모 = 이번 당번 동안 올려두는 메모 / 📮 인수인계 = 다음 당번에게 넘기는 글 */
   const hoc=x=>`<div class="hoc"><div class="hoh"><b>${x.ts?.toDate?md(ymd(x.ts.toDate()))+' ':''}${esc(x.from===pairJ(w.pair)?x.to+'에게':x.from)}</b>${x.read?'':'<small><b style="color:var(--alert-ink)">미확인</b></small>'}${ed?`<button class="evx" data-hoed="${x.id}">수정</button>`:''}</div><div style="white-space:pre-wrap">${bDT(x.text)}</div>${!x.read&&ME.name&&String(x.to).includes(ME.name)?`<button class="btn pri" data-read="${x.id}">확인</button>`:''}</div>`,
     HL=HOS(),top=HL.filter((x,k)=>k===0||!x.read),rest=HL.filter(x=>!top.includes(x));
-  $('#view').innerHTML=`<section class="hs hsd"><div class="hsh"><b><i class="pen" aria-hidden="true">✎</i> 당번 할 일</b>${ed?`<button class="btn" id="nTog" aria-expanded="${NADD}">${NADD?'닫기':'+ 추가'}</button>`:''}</div>
-    ${ed&&NADD?`<div class="nf"><input id="nT" placeholder="할 일 (예: FAH 2-B 출산 확인)"><div class="row"><input type="date" id="nDue" aria-label="할 날짜" value="${todayS()}"><select id="nC" aria-label="cage">${cageOpts('')}</select><button class="btn pri" id="nAdd">저장</button></div></div>`:''}
-    ${mine.map(nRow).join('')||(NADD?'':'<div class="dim">없음</div>')}
-    ${old.length?`<details><summary class="dim more"><span class="o">▸ 지난 당번이 체크 안 한 것 ${old.length}</span><span class="c">▾ 접기</span></summary>${old.map(nRow).join('')}</details>`:''}</section>
+  $('#view').innerHTML=`<section class="hs hsd"><div class="hsh"><b><i class="pen" aria-hidden="true">✎</i> 당번 메모</b>${ed?`<button class="btn" id="nTog" aria-expanded="${NADD}">${NADD?'닫기':'+ 추가'}</button>`:''}</div>
+    ${ed&&NADD?`<div class="nf"><input id="nT" placeholder="메모 (예: 남은 NTBC 18 vial)"><div class="row"><label class="nu"><input type="date" id="nDue" aria-label="언제까지 보일지" min="${todayS()}" value="${noteEnd(w.week)}">까지</label><select id="nC" aria-label="cage">${cageOpts('')}</select><button class="btn pri" id="nAdd">저장</button></div></div>`:''}
+    ${mine.map(nRow).join('')||(NADD?'':'<div class="dim">없음</div>')}</section>
    <section class="hs"><div class="hsh"><b>📮 인수인계</b>${ed?'<button class="btn pri" id="hoW">쓰기</button>':''}</div>
     ${top.map(hoc).join('')||'<div class="dim">없음</div>'}
     ${rest.length?`<details><summary class="dim more"><span class="o">▸ 지난 인수인계 ${rest.length}</span><span class="c">▾ 접기</span></summary>${rest.map(hoc).join('')}</details>`:''}</section>
    ${evs.length?`<details><summary class="dim more"><span class="o">▸ 이번 당번 기록 ${evs.length}</span><span class="c">▾ 접기</span></summary>${weekLog(evs)}</details>`:''}`;
   if($('#nTog'))$('#nTog').onclick=()=>{NADD=!NADD;renderHandover();if(NADD)$('#nT').focus()};
-  if($('#nAdd'))$('#nAdd').onclick=async()=>{const o={text:$('#nT').value.trim(),due:$('#nDue').value,cage:$('#nC').value};if(!o.text){toast('할 일을 써주세요');return}
-    if(await commit(st=>{noteAdd(st,o)},[{cage:o.cage||'당번',type:'당번 메모',text:noteS(o)}])){NADD=false;render()}};
-  $$('[data-ndone]').forEach(b=>b.onclick=async()=>{const x=NOTES().find(y=>y.id===b.dataset.ndone);if(!x)return;
-    await commit(st=>{noteDone(st,x.id,!x.done)},[{cage:x.cage||'당번',type:x.done?'당번 메모 되살림':'당번 메모 했음',text:x.text}])});
+  if($('#nAdd'))$('#nAdd').onclick=async()=>{const o={text:$('#nT').value.trim(),until:$('#nDue').value,cage:$('#nC').value};if(!o.text){toast('메모를 써주세요');return}
+    if(await commit(st=>{noteAdd(st,o)},[{cage:o.cage||'당번',type:'당번 메모',text:noteS({...o,until:o.until||noteEnd(w.week)})}])){NADD=false;render()}};
   $$('[data-nedit]').forEach(b=>b.onclick=()=>{const x=NOTES().find(y=>y.id===b.dataset.nedit),r=$(`[data-nrow="${CSS.escape(x.id)}"]`);
-    r.style.flexWrap='wrap';r.innerHTML=`<input class="ne-t" value="${esc(x.text)}" style="flex:1 1 100%;min-height:40px"><input type="date" class="ne-d" value="${esc(x.due||'')}"><select class="ne-c" style="flex:1;min-width:0">${cageOpts(x.cage)}</select><button class="btn pri ne-s">저장</button><button class="btn ne-x" style="color:var(--alert-ink)">지우기</button>`;
-    r.querySelector('.ne-s').onclick=async()=>{const v={text:r.querySelector('.ne-t').value.trim(),due:r.querySelector('.ne-d').value,cage:r.querySelector('.ne-c').value};if(!v.text)return;
-      await commit(st=>{const y=NOTES(st).find(z=>z.id===x.id);if(!y)throw new Error('메모 없음');Object.assign(y,v,{ed:nowS(),edBy:ME.nick})},[{cage:v.cage||'당번',type:'당번 메모 수정',text:`${noteS(x)} → ${noteS(v)}`}])};
+    r.style.flexWrap='wrap';r.innerHTML=`<input class="ne-t" value="${esc(x.text)}" style="flex:1 1 100%;min-height:40px"><label class="nu"><input type="date" class="ne-d" aria-label="언제까지 보일지" min="${todayS()}" value="${esc(noteUntil(x))}">까지</label><select class="ne-c" style="flex:1;min-width:0">${cageOpts(x.cage)}</select><button class="btn pri ne-s">저장</button><button class="btn ne-x" style="color:var(--alert-ink)">지우기</button>`;
+    r.querySelector('.ne-s').onclick=async()=>{const v={text:r.querySelector('.ne-t').value.trim(),until:r.querySelector('.ne-d').value||noteUntil(x),cage:r.querySelector('.ne-c').value};if(!v.text)return;
+      await commit(st=>{const y=NOTES(st).find(z=>z.id===x.id);if(!y)throw new Error('메모 없음');Object.assign(y,v,{ed:nowS(),edBy:ME.nick});delete y.due},[{cage:v.cage||'당번',type:'당번 메모 수정',text:`${noteS(x)} → ${noteS(v)}`}])};
     r.querySelector('.ne-x').onclick=async()=>{await commit(st=>{st.dutyNotes=NOTES(st).filter(z=>z.id!==x.id)},[{cage:x.cage||'당번',type:'당번 메모 지움',text:noteS(x)}])}});
   if($('#hoW'))$('#hoW').onclick=hoForm;
   $$('[data-hoed]').forEach(b=>b.onclick=()=>hoEditForm(b.dataset.hoed));
   $$('[data-read]').forEach(b=>b.onclick=()=>Store.updateHandover(b.dataset.read,{read:true,readBy:ME.nick}).then(()=>logEv({cage:'인수인계',type:'인수인계 확인',text:(x=>x?`${x.from} → ${x.to}`:'')(HANDOVERS.find(x=>x.id===b.dataset.read))})));
 }
-/* 인수인계 쓰기: from → to 크게, 체크 안 된 당번 메모를 초안으로 */
+/* 인수인계 쓰기: from → to 크게, 그 당번 때 적은 메모를 초안으로 */
 function hoForm(){
-  CUR=null;const D=hoDefault(),left=NOTES().filter(x=>!x.done&&x.week<=D.week);
+  CUR=null;const D=hoDefault(),left=NOTES().filter(x=>!x.done&&x.week===D.week);
   $('#dT').textContent='인수인계 쓰기';
   $('#dB').innerHTML=`<div class="frm">
    <div style="font-size:19px;font-weight:800;text-align:center;padding:6px 0"><span id="hoF">${esc(D.from)}</span> → <span id="hoTo">${esc(D.to)}</span></div>
    <label>보내는 당번 <input id="hoFi" value="${esc(D.from)}" style="flex:1;min-width:0"></label>
    <label>받는 당번 <input id="hoToi" value="${esc(D.to)}" style="flex:1;min-width:0"></label>
    
-   <textarea id="hoT" style="min-height:160px" aria-label="인수인계">${esc(left.map(x=>'- '+noteS(x)).join('\n'))}</textarea>
+   <textarea id="hoT" style="min-height:160px" aria-label="인수인계">${esc(left.map(x=>`- ${x.text}${x.cage?' · '+x.cage:''}`).join('\n'))}</textarea>
    
    <div class="row"><label for="hoA">NTBC aliquot</label><input id="hoA" placeholder="남은 vial" style="width:90px">${LMO_ON?'<label><input type="checkbox" id="hoL"> LMO 작성 완료</label>':''}</div>
    <div class="row"><button class="btn pri" id="hoS" style="min-height:44px">보내기</button></div></div>`;
@@ -1309,7 +1308,7 @@ function hoEditForm(id){
    <label>받는 당번 <input id="heT" value="${esc(x.to||'')}" style="flex:1;min-width:0"></label>
    <label>당번 기간 시작 <input type="date" id="heW" value="${esc(x.week||'')}"></label>
    <textarea id="heX" style="min-height:120px">${esc(x.text||'')}</textarea>
-   <div class="row"><button class="btn pri" id="heS">저장</button><button class="btn" id="heN">당번 할 일로 옮기기</button></div></div>`;
+   <div class="row"><button class="btn pri" id="heS">저장</button><button class="btn" id="heN">당번 메모로 옮기기</button></div></div>`;
   $('#heS').onclick=async()=>{const r=await applyOps([{op:'handoverEdit',id,from:$('#heF').value.trim(),to:$('#heT').value.trim(),week:$('#heW').value,text:$('#heX').value}]);
     if(r.ok){toast('인수인계 수정됨');$('#dlg').close()}else toast(r.rows.find(z=>!z.ok)?.line||'저장 안 됨')};
   $('#heN').onclick=async()=>{const r=await applyOps([{op:'handoverToNote',id}]);if(r.ok)$('#dlg').close();else toast(r.rows.find(z=>!z.ok)?.line||'저장 안 됨')};
@@ -2248,7 +2247,7 @@ function snapshot(){
     general:(S.general||[]).map(g=>{const o={no:g.no,owner:g.owner,strain:g.strain,dob:g.dob,m:+g.m||0,f:+g.f||0};
       const t=indS(gC(g));if(t)o.ind=t;const W=g.wt||[];if(W.length)o.wt=W[W.length-1].date;return o}),
     handovers:HOS().map(x=>({id:x.id,week:x.week||'',from:x.from||'',to:x.to||'',by:x.by||'',read:!!x.read,text:String(x.text||'').slice(0,80)})),
-    dutyNotes:NOTES().filter(x=>!x.done||x.week===curW().week).map(x=>({id:x.id,text:x.text,due:x.due||'',cage:x.cage||'',done:!!x.done,by:x.by||'',week:x.week})),
+    dutyNotes:NOTES().filter(noteLive).map(x=>({id:x.id,text:x.text,until:noteUntil(x),cage:x.cage||'',by:x.by||'',week:x.week})),
     duty:{now:curW(),next:nextW()},
     events:EVENTS.slice(0,120).map(e=>[e.id,e.date,e.cage,e.type,e.text||'',e.by||'',undoneOf(e)?'되돌림됨':''])};
 }
@@ -2336,12 +2335,14 @@ const OPS={
       g[sx]=Math.max(0,(+g[sx]||0)-ks.length)});
     return {cage:gTag(g),type,n:pick.length,text:[pick.map(x=>x.nm+(x.lab?' '+x.lab:'')).join(', '),o.text].filter(Boolean).join(' · ')}},
   log:(st,o)=>({type:o.type||'기록',text:o.text||''}),
-  dutyNote:(st,o)=>{const n=noteAdd(st,{text:o.text,due:o.due,cage:o.cage});return {cage:n.cage||'당번',type:'당번 메모',text:noteS(n)}},
-  dutyNoteDone:(st,o)=>{const m=String(o.match||'').trim();if(!m)throw new Error('match 필요');const L=NOTES(st).filter(x=>!x.done&&x.text.includes(m));
-    if(!L.length)throw new Error(`'${m}' 들어간 체크 안 된 당번 메모 없음`);if(L.length>1)throw new Error(`${L.length}개가 맞음 · match를 더 길게`);noteDone(st,L[0].id);return {cage:L[0].cage||'당번',type:'당번 메모 했음',text:L[0].text}},
+  dutyNote:(st,o)=>{const n=noteAdd(st,{text:o.text,until:o.until,cage:o.cage});return {cage:n.cage||'당번',type:'당번 메모',text:noteS(n)}},
+  /* 기간 전에 내릴 때 (예전 이름 dutyNoteDone도 됨) */
+  dutyNoteDel:(st,o)=>{const m=String(o.match||'').trim();if(!m)throw new Error('match 필요');const L=NOTES(st).filter(x=>noteLive(x)&&x.text.includes(m));
+    if(!L.length)throw new Error(`'${m}' 들어간 당번 메모 없음`);if(L.length>1)throw new Error(`${L.length}개가 맞음 · match를 더 길게`);st.dutyNotes=NOTES(st).filter(x=>x.id!==L[0].id);return {cage:L[0].cage||'당번',type:'당번 메모 지움',text:noteS(L[0])}},
+  dutyNoteDone:(st,o)=>OPS.dutyNoteDel(st,o),
   /* 인수인계를 당번 메모로: 메모 추가 + (저장 뒤) 원래 인수인계 지움 */
   handoverToNote:(st,o)=>{const h=HANDOVERS.find(x=>x.id===o.id&&!x.moved);if(!h)throw new Error('인수인계 id 없음');
-    noteAdd(st,{text:h.text,week:h.week||curW().week,by:h.by});return {cage:'인수인계',type:'인수인계 → 당번 메모',text:`${h.from} → ${h.to} · ${h.text}`}},
+    noteAdd(st,{text:h.text,by:h.by});return {cage:'인수인계',type:'인수인계 → 당번 메모',text:`${h.from} → ${h.to} · ${h.text}`}},
 };
 const OP_EV=['delEvent','editEvent','handoverEdit','purge'];
 const HO_F=['from','to','week','text'];
@@ -2649,7 +2650,7 @@ function drawPres(){
 }
 /* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
    새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
-const VER='20261221230137';let vIdle=Date.now();
+const VER='20261221231455';let vIdle=Date.now();
 ['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
 async function vCheck(){try{
   const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
