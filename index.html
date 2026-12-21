@@ -322,6 +322,7 @@ let PRES=[];
 /* LIVEV: 실시간 최근 400개, OLDEV: 그보다 오래된 기록 (지난 cage 볼 때 불러옴). EVENTS = 둘을 합친 것 */
 let LIVEV=[],OLDEV=[],OLDOK=false,OLDING=false,EVOK=false,SOK=false; // EVOK: 기록, SOK: cage 정보가 한 번이라도 도착했는지
 const bkEvents=L=>clone(L.map(e=>{const x={...e,ts:e.ts?.toMillis?.()||null};if(x.chg&&x.chg.keys&&x.chg.keys.general)x.chg={...x.chg,keys:{...x.chg.keys,general:slimGen(x.chg.keys.general)}};return x}));
+const BK_KEEP=30;
 const mergeEv=()=>{const ids=new Set(LIVEV.map(x=>x.id));EVENTS=sortEv([...LIVEV,...OLDEV.filter(x=>!ids.has(x.id))])};
 async function loadOldEv(){if(OLDOK||OLDING)return;OLDING=true;try{const L=await Store.loadOld();OLDOK=true;if(L.length){OLDEV=L;mergeEv();render()}}catch(e){console.warn('예전 기록 못 불러옴',e);toast('예전 기록을 못 불러왔어요')}OLDING=false}
 let S=null, EVENTS=[], HANDOVERS=[], MEMBERS=[], ME=null, AUTH=null, started=false;
@@ -431,6 +432,7 @@ function fbStore(){
 const evs=bkEvents(E);
       /* 따로 남기는 게 막히면 오늘 백업 문서에 넣고, 둘 다 안 되면 지우지 않음 */
       await db.doc('backups/'+id).set({t:FV.serverTimestamp(),by:ME.nick,purge:true,main:clone(S),events:evs,handovers:[]}).catch(()=>db.doc('backups/'+ymd(n)).set({purged:{[id.slice(-4)]:evs}},{merge:true}));
+      await db.doc('colony/report').set({bk:FV.arrayUnion(id)},{merge:true}).catch(()=>{});
       for(let i=0;i<E.length;i+=400){const b=db.batch();E.slice(i,i+400).forEach(e=>b.delete(db.doc('events/'+e.id)));await b.commit()}
       await db.collection('events').add({date:todayS(),by:ME.nick,cage:'전체',type:'기록 정리',text:`${E.length}건 지움 · 백업 ${id}`,ts:FV.serverTimestamp()})},
     async seed(st,evs){
@@ -451,8 +453,16 @@ const evs=bkEvents(E);
       const doc={by:ME.nick,main:clone(S),events:bkEvents(LIVEV),handovers:clone(HANDOVERS.map(e=>({...e,ts:e.ts?.toMillis?.()||null})))};
       if(sz(doc)>LIM)doc.events=doc.events.map(({chg,...e})=>e);
       while(sz(doc)>LIM&&doc.events.length)doc.events=doc.events.slice(0,Math.floor(doc.events.length/2));
-      await db.doc('backups/'+id).set({t:FV.serverTimestamp(),...doc},{mergeFields:['t','by','main','events','handovers']}).catch(e=>{console.warn('백업 실패',e);if(isAdmin())toast('오늘 자동 백업 실패')});
-      if(isAdmin()){const old=ymd(new Date(Date.now()-60*864e5));const q=await db.collection('backups').where(firebase.firestore.FieldPath.documentId(),'<',old).get().catch(()=>null);q&&q.docs.forEach(x=>x.ref.delete().catch(()=>{}))}},
+      try{await db.doc('backups/'+id).set({t:FV.serverTimestamp(),...doc},{mergeFields:['t','by','main','events','handovers']})}
+      catch(e){console.warn('백업 실패',e);if(isAdmin())toast('오늘 자동 백업 실패');return}
+      await this.pruneBackups(id).catch(e=>console.warn('백업 정리 실패',e))},
+    /* 백업은 최근 BK_KEEP개만 (유진 12/21). 오늘 백업이 된 뒤에만 오래된 것부터 지움. 백업 문서가 커서 매번 다 안 받게 목록은 colony/report의 bk에 둠 (처음 한 번만 전체를 받아 만듦) */
+    async pruneBackups(id){const ref=db.doc('colony/report');
+      if(!isAdmin()){await ref.set({bk:FV.arrayUnion(id)},{merge:true});return}
+      const x=await ref.get(),rep=x.exists?x.data():{};let ids=rep.bkAll?rep.bk||[]:(await db.collection('backups').get()).docs.map(d=>d.id);
+      ids=[...new Set([...ids,id])].sort();const old=ids.slice(0,Math.max(0,ids.length-BK_KEEP)),gone=[];
+      for(const o of old)await db.doc('backups/'+o).delete().then(()=>gone.push(o)).catch(e=>console.warn('백업 지우기 실패',o,e));
+      await ref.set({bk:ids.filter(o=>!gone.includes(o)),bkAll:true},{merge:true})},
     listBackups:async()=>(await db.collection('backups').get()).docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>b.id.localeCompare(a.id)),
     getReport:async()=>{const x=await db.doc('colony/report').get();return x.exists?x.data():{}},
     saveReport:p=>db.doc('colony/report').set(p,{merge:true}),
@@ -1309,7 +1319,7 @@ function renderMembers(){
   const rows=[...MEMBERS].sort((a,b)=>(a.role==='pending'?0:1)-(b.role==='pending'?0:1));
   const names=[...(S?.roster||[]),'교수님','기타'];
   const CL=isAdmin()&&ME.name==='유진';
-  $('#view').innerHTML=`${CL?'<h4 class="adh">Claude</h4><div class="tools"><button class="btn" id="snB">Claude 현황 보내기</button><button class="btn" id="opB">Claude 작업 붙여넣기</button></div>':''}<h4 class="adh">백업</h4><div class="tools"><button class="btn" id="bkB">백업 · 되돌리기</button></div><div id="bkP"></div><h4 class="adh">멤버</h4><div class="ox"><table class="log"><tr><th>닉네임</th><th>당번표</th><th>권한</th></tr>${rows.map(m=>`<tr><td>${esc(m.nick)}</td><td><select data-nm="${m.uid}" aria-label="당번표 이름">${[...new Set([...names,m.name||''])].map(n=>`<option value="${esc(n)}" ${n===(m.name||'')?'selected':''}>${esc(n||'-')}</option>`).join('')}</select></td>
+  $('#view').innerHTML=`${CL?'<h4 class="adh">Claude</h4><div class="tools"><button class="btn" id="snB">Claude 현황 보내기</button><button class="btn" id="opB">Claude 작업 붙여넣기</button></div>':''}<h4 class="adh">백업</h4><div class="tools"><button class="btn" id="bkB">백업 · 되돌리기</button><span class="dim" style="align-self:center;font-size:13px">최근 ${BK_KEEP}개 보관</span></div><div id="bkP"></div><h4 class="adh">멤버</h4><div class="ox"><table class="log"><tr><th>닉네임</th><th>당번표</th><th>권한</th></tr>${rows.map(m=>`<tr><td>${esc(m.nick)}</td><td><select data-nm="${m.uid}" aria-label="당번표 이름">${[...new Set([...names,m.name||''])].map(n=>`<option value="${esc(n)}" ${n===(m.name||'')?'selected':''}>${esc(n||'-')}</option>`).join('')}</select></td>
     <td>${m.role==='admin'?'관리자':`<div class="acts">${opts.map(([r,t])=>`<button class="chip" aria-pressed="${m.role===r}" ${m.role===r?'disabled':''} data-u="${m.uid}" data-r="${r}">${t}</button>`).join('')}</div>`}</td></tr>`).join('')}</table></div>`;
   if($('#snB'))$('#snB').onclick=snapForm;if($('#opB'))$('#opB').onclick=opsForm;
   $('#bkB').onclick=async()=>{const P=$('#bkP');P.textContent='불러오는 중…';let L;try{L=await Store.listBackups()}catch(e){P.textContent='백업 목록 못 불러옴';return}
@@ -2628,7 +2638,7 @@ function drawPres(){
 }
 /* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
    새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
-const VER='20261221170836';let vIdle=Date.now();
+const VER='20261221171019';let vIdle=Date.now();
 ['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
 async function vCheck(){try{
   const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
