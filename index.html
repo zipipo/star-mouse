@@ -1164,7 +1164,7 @@ function drawBoard(){const Q=parseQ(BQ);let h='';
   /* 종료로 표시된 litter라도 살아 있는 cage가 있으면 보임 */
   else (filt==='전체'?LINESV():filt==='일반'?[]:[filt]).forEach(L=>{let g='';S.litters.filter(l=>l.line===L).forEach(l=>{
     const cs=S.cages.filter(c=>c.litter===l.key&&(total(c)>0||c.mate||c.wait));if(!cs.length)return;
-    g+=`<div class="litter"><h3>DOB ${fd(l.dob)}<span>${ageS(l.dob)}</span></h3><div class="cards">${cs.map(c=>cardH(c)).join('')}</div></div>`;
+    g+=`<div class="litter"><h3>${esc(l.key)} (${fd(l.dob)})<span>${ageS(l.dob)}</span></h3><div class="cards">${cs.map(c=>cardH(c)).join('')}</div></div>`;
   });if(g)h+=(h?'<hr class="lhr">':'')+g});
   if(!Q&&(filt==='전체'||filt==='일반')){const g=genHTML();if(g)h+=(h?'<hr class="lhr">':'')+g}
   $('#bl').innerHTML=h;
@@ -2650,7 +2650,7 @@ function drawPres(){
 }
 /* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
    새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
-const VER='20261221231455';let vIdle=Date.now();
+const VER='20261221233659';let vIdle=Date.now();
 ['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
 async function vCheck(){try{
   const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
