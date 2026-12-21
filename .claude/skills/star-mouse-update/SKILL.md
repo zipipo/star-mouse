@@ -7,8 +7,8 @@ description: 유진이 동물실에서 한 작업(물 교체, Mating 종료(수�
 
 사이트 데이터(Firestore)는 로그인해야 보이므로 클라우드 세션에서 직접 못 읽는다. 대신 사이트에 있는 두 버튼으로 주고받는다.
 
-- **케이지 탭 ⋯ 메뉴 → `Claude 현황 보내기`**: 지금 cage·litter·최근 기록 120개를 JSON으로 복사 (두 버튼 모두 유진 관리자 계정에만 보임)
-- **케이지 탭 ⋯ 메뉴 → `Claude 작업 붙여넣기`**: Claude가 만든 JSON을 붙여넣고 미리보기 → 저장 (당번·관리자). 한 줄이라도 ✗면 저장 안 됨. 저장된 기록에는 `via:"붙여넣기"`가 붙는다. note는 미리보기에만 보이고 기록에는 안 남는다 (기록 탭에서 다른 사람이 헷갈려서 뺌).
+- **관리 탭 → `Claude 현황 보내기`**: 지금 cage·litter·최근 기록 120개를 JSON으로 복사 (두 버튼 모두 유진 관리자 계정에만 보임)
+- **관리 탭 → `Claude 작업 붙여넣기`**: Claude가 만든 JSON을 붙여넣고 미리보기 → 저장 (당번·관리자). 한 줄이라도 ✗면 저장 안 됨. 저장된 기록에는 `via:"붙여넣기"`가 붙는다. note는 미리보기에만 보이고 기록에는 안 남는다 (기록 탭에서 다른 사람이 헷갈려서 뺌).
 - 크롬이 연결된 세션(데스크톱 앱 + Claude in Chrome)이면 사이트 콘솔에서 `starAgent.snapshot()`, `starAgent.preview(ops)`, `await starAgent.apply(ops, note)`를 바로 쓴다. 저장 전에 preview 결과를 유진에게 보여주고 확인받는다.
 - `apply` 결과의 `undo`가 되돌리기 id다. 잘못 넣었으면 `await starAgent.undo(id)`로 그 저장 직전 상태로 돌린다 (그 cage를 그 뒤 다른 저장이 바꿨으면 막힘 → op로 직접 고침). snapshot events의 기록 id를 넣어도 같은 저장 묶음을 찾아 되돌린다. delEvent·editEvent는 되돌리기 대상이 아님.
 
@@ -73,7 +73,10 @@ description: 유진이 동물실에서 한 작업(물 교체, Mating 종료(수�
 | `handoverEdit` | id, from?, to?, week?, text?, why? | 인수인계 한 건 고침 (id는 snapshot handovers). from·to는 `"유진 · 재혁"` 꼴, week는 보내는 당번 기간 시작일 |
 | `handoverToNote` | id | 인수인계를 당번 메모로 옮김 (원래 인수인계는 지우고 `인수인계 → 당번 메모` 기록) |
 
-ops는 위에서부터 차례로 적용된다. 출산을 잘못 넣었으면 `birthUndo` 한 줄로 되돌린다 (원래 `출산` 기록은 남고 `출산 취소` 기록이 추가됨, 원래 기록까지 지우려면 `delEvent`). 출산을 다른 cage로 옮길 때는 `delEvent`(잘못된 출산 기록) + 잘못 붙은 새끼 정리(`census` pups 0 또는 `litter` ended) + 맞는 cage에 `birth` 순서로 쓴다. `delEvent`는 기록만 지우고 cage 상태는 안 바꾸니까 상태는 따로 op로 고친다.
+한 cage는 어른(분리한 새끼 포함) 최대 5마리. `wean` · `move`가 5마리를 넘기면 ✗ → rows를 나눠 쓴다 (`census`는 센 수 그대로라 안 막음). date는 꼭 `YYYY-MM-DD`.
+NTBC · 체중 기록은 `delEvent`로 지우거나 `editEvent`로 date를 고치면 교체일 계산 · 체중 표도 같이 바뀐다 (12/21부터).
+
+ops는 위에서부터 차례로 적용된다. 출산을 잘못 넣었으면 `birthUndo` 한 줄로 되돌린다 (원래 `출산` 기록은 남고 `출산 취소` 기록이 추가됨, 원래 기록까지 지우려면 `delEvent`). 출산을 다른 cage로 옮길 때는 `delEvent`(잘못된 출산 기록) + 잘못 붙은 새끼 정리(`census` pups 0 또는 `litter` ended) + 맞는 cage에 `birth` 순서로 쓴다. `delEvent`는 (NTBC · 체중 · 케이지 교체 말고는) 기록만 지우고 cage 상태는 안 바꾸니까 상태는 따로 op로 고친다.
 
 ## 규칙
 
