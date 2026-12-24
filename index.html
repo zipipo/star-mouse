@@ -542,7 +542,7 @@ function stDelta(b,a){b=b||{};a=a||{};const o={cages:{},litters:{},keys:{}};let 
 /* 일반 cage 전후는 바뀐 cage만 남김 (예전에는 체중 한 번에 전체 목록이 두 벌씩 저장돼 백업이 1 MB를 넘었음). cage를 더하거나 뺀 저장은 전체 그대로 */
 function slimGen(v){const b=v&&v.b,a=v&&v.a;if(!v||v.part||!Array.isArray(b)||!Array.isArray(a)||b.length!==a.length)return v;
   const ix=b.map((_,i)=>i).filter(i=>!same(b[i],a[i]));return {part:1,b:ix.map(i=>b[i]),a:ix.map(i=>a[i])}}
-const KEYL={countCheck:'마릿수 체크',dutyNotes:'당번 메모',ntbcLog:'NTBC 기록',general:'일반 cage',genPast:'지난 일반 cage',swaps:'당번 교대',lines:'종류',reportDone:'월말 보고',xls:'엑셀 번호',countLog:'엑셀 마리수',roster:'당번 순서',dutyStart:'당번 시작일',snooze:'오늘 할 일 미룸',snoozeTo:'오늘 할 일 미룸'};
+const KEYL={countCheck:'마릿수 체크',dutyNotes:'당번 메모',ntbcLog:'NTBC 기록',general:'일반 cage',genPast:'지난 일반 cage',swaps:'당번 교대',lines:'종류',reportDone:'월말 보고',xls:'엑셀 번호',countLog:'엑셀 마리수',roster:'당번 순서',dutyStart:'당번 시작일',snooze:'오늘 할 일 미룸',snoozeTo:'오늘 할 일 미룸',ntSkip:'NTBC 4마리↑ 안 함'};
 const CFL={name:'이름',notes:'기록',note:'기록',indM:'개체 표시',indF:'개체 표시',purpose:'용도',dad:'아빠',litter:'litter',line:'종류'};
 const csS=c=>`♂${c.m||0}♀${c.f||0}${c.pups?' 새끼'+pupS(c.pups):''}${c.mate?` Mating(♂${c.mate.n} ${fd(c.mate.start)})`:''}${c.wait?' 출산 대기 '+fd(c.wait):''}`;
 function deltaText(x){if(!x)return '';if(x.big)return x.text||'';const t=[];
@@ -604,7 +604,7 @@ function sortEv(a){return a.sort((x,y)=>String(y.date||'').localeCompare(String(
 /* 쥐 관리와 무관한 기록(멤버·기록 삭제/수정/정리·작업 붙여넣기)은 기록 탭·당번 기록·엑셀에서 숨김 */
 /* 다운로드 기록은 이제 안 남기고, 예전에 남은 줄도 안 보이게 */
 const DL_T=['인수인계 엑셀','월간 현황조사표','cage별 표 엑셀'];
-const HIDE_T=['기록 수정','이력 수정','정보 수정','메모 수정','메모 지움','당번 메모 수정','당번 메모 지움','인수인계 수정'],isHid=e=>HIDE_T.includes(e.type)||DL_T.includes(e.type)||(e.type==='상태 변경'&&e.chg&&!e.chg.big&&!Object.keys(e.chg.cages||{}).length&&!Object.keys(e.chg.litters||{}).length&&Object.keys(e.chg.keys||{}).length&&Object.keys(e.chg.keys).every(k=>['xls','countLog','reportDone'].includes(k))),META_T=['기록 삭제','기록 수정','기록 정리','작업 붙여넣기','권한','당번표 이름','내 정보'],isMeta=e=>e.cage==='멤버'||META_T.includes(e.type);
+const HIDE_T=['기록 수정','이력 수정','정보 수정','메모 수정','메모 지움','당번 메모 수정','당번 메모 지움','인수인계 수정'],isHid=e=>HIDE_T.includes(e.type)||DL_T.includes(e.type)||(e.type==='상태 변경'&&e.chg&&!e.chg.big&&!Object.keys(e.chg.cages||{}).length&&!Object.keys(e.chg.litters||{}).length&&Object.keys(e.chg.keys||{}).length&&Object.keys(e.chg.keys).every(k=>['xls','countLog','reportDone','ntSkip'].includes(k))),META_T=['기록 삭제','기록 수정','기록 정리','작업 붙여넣기','권한','당번표 이름','내 정보'],isMeta=e=>e.cage==='멤버'||META_T.includes(e.type);
 const logEv=e=>ME&&canEdit()?Store.log({date:todayS(),by:ME.nick,...e}).catch(err=>console.warn('log',err)):null;
 const evS=e=>`${fd(e.date)} ${e.cage} ${e.type}${e.text?' '+e.text:''}`;
 async function editEv(id,patch,mut,log){
@@ -798,7 +798,8 @@ function taskList(){
     const pd=(x.k==='wean'||x.k==='recount')&&pupDone(x.c,T);if(pd){up.push({...x,due:pd,sz:1});return}x.late=x.redAfter<T;o.push(x)};
   const nb=ntbcNext(),N=ntbc();add({k:'ntbc',key:'ntbc:'+(nb?nb.next:''),cage:'전체',due:nb?nb.next:T,redAfter:nb?nb.next:T,t:'NTBC 전체',sub:`${N.all} cage · ${N.va} vial`,u:`전체 ${N.va} vial`});
   /* 규칙: 마리수 많은 cage · 출산 cage는 주 2회 → 전체 교체 다음 동물실 가는 날 4마리↑ 한 번 더 */
-  if(nb&&N.big&&!(S.ntbcLog||[]).some(x=>x.date>nb.last)){const due=nextVisit(nb.last);if(due<nb.next)add({k:'ntbc',scope:'4마리↑',key:'nb4:'+nb.last,cage:'4마리↑',due,redAfter:addD(due,1),t:'NTBC 4마리↑',sub:`${N.big} cage · ${N.vb} vial`})}
+  /* [안 함] (유진 12/24): 이번 주 4마리↑는 건너뜀. 교체 기록은 안 남기고 다음 전체 교체는 그대로 (ntSkip = 마지막 전체 교체일) */
+  if(nb&&N.big&&S.ntSkip!==nb.last&&!(S.ntbcLog||[]).some(x=>x.date>nb.last)){const due=nextVisit(nb.last);if(due<nb.next)add({k:'ntbc',scope:'4마리↑',key:'nb4:'+nb.last,cage:'4마리↑',due,redAfter:addD(due,1),t:'NTBC 4마리↑',sub:`${N.big} cage · ${N.vb} vial`})}
   /* 그 뒤 4주치도 다가오는 일에: 전체(매주) + 다음 동물실 가는 날 4마리↑. 밀려 있어도 원래 요일로 계산 (교체하면 그날 기준으로 다시). vial 수는 지금 cage 기준 */
   if(nb){let f=nb.next;for(const end=addD(T,28);f<=end;f=addD(f,NTBC_GAP)){
     if(f>T&&f!==nb.next)add({k:'ntbc',key:'ntE:'+f,cage:'전체',due:f,redAfter:f,t:'NTBC 전체',sub:'',u:`전체 ${N.va} vial`});
@@ -861,7 +862,7 @@ function renderToday(){
         <div class="row"><button class="big pri" data-do="birth" data-tk="${K}" ${n>0||u?'':'disabled'}>출산 ${u?(n?'약 '+n:'?'):n}마리</button><button class="big" data-do="snooze" data-tk="${K}">다음에 (${'일월화수목금토'[d(nextVisit()).getDay()]})</button>${tdv(x.key,'nbq',false)?`<button class="big no" data-do="noBirth" data-tk="${K}">출산 대기 끝내기${x.over?' · 합치기':''}</button>`:`<button class="big${x.over?' pri':''}" data-do="noBirthQ" data-tk="${K}">출산 없음${x.over?' · 합치기':''}</button>`}</div>`}}
     if(x.k==='recount'){const n=tdv(x.key,'n',x.c.pups.n);return {body:`<div class="row"><button class="big sq" data-do="minus" data-tk="${K}" aria-label="한 마리 빼기">−</button><input class="n" type="number" min="0" inputmode="numeric" data-tk="${K}" data-f="n" value="${n}" aria-label="새끼 수"><button class="big sq" data-do="plus" data-tk="${K}" aria-label="한 마리 더">+</button>${dateI(x)}<button class="big pri" data-do="recount" data-tk="${K}" ${x.c.pups.unk&&!(+n>0)?'disabled':''}>${n}마리</button>${x.c.pups.unk?`<button class="big" data-do="snooze" data-tk="${K}">다음에 (${'일월화수목금토'[d(nextVisit()).getDay()]})</button>`:''}</div>`}}
     if(x.k==='wean')return {top:bt('wean','분리')+bt('snooze','작음','')};
-    if(x.k==='ntbc')return {top:bt('ntbc','교체함'),body:`<div class="nd">${(ids=>ids.length?`<div class="ntl">${x.scope==='4마리↑'?'':'4마리↑: '}${ids.map(id=>{const c=S.cages.find(y=>y.id===id);return c&&c.pups?`<b>${esc(id)}</b><i> 🍼</i>`:`<b>${esc(id)}</b>`}).join(', ')}</div>`:'')(ntbc().bigIds)}<div class="row">${dateI(x)}<select data-tk="${K}" data-f="scope" aria-label="범위">${['전체','4마리↑'].map(v=>`<option ${tdv(x.key,'scope',x.scope||'전체')===v?'selected':''}>${v}</option>`).join('')}</select><input class="by" data-tk="${K}" data-f="by" value="${esc(tdv(x.key,'by',pairOn(tdv(x.key,'date',T))))}" placeholder="누가" aria-label="누가" style="flex:1;min-width:0"></div></div>`};
+    if(x.k==='ntbc')return {top:bt('ntbc','교체함')+(x.scope==='4마리↑'?bt('ntSkip','안 함',''):''),body:`<div class="nd">${(ids=>ids.length?`<div class="ntl">${x.scope==='4마리↑'?'':'4마리↑: '}${ids.map(id=>{const c=S.cages.find(y=>y.id===id);return c&&c.pups?`<b>${esc(id)}</b><i> 🍼</i>`:`<b>${esc(id)}</b>`}).join(', ')}</div>`:'')(ntbc().bigIds)}<div class="row">${dateI(x)}<select data-tk="${K}" data-f="scope" aria-label="범위">${['전체','4마리↑'].map(v=>`<option ${tdv(x.key,'scope',x.scope||'전체')===v?'selected':''}>${v}</option>`).join('')}</select><input class="by" data-tk="${K}" data-f="by" value="${esc(tdv(x.key,'by',pairOn(tdv(x.key,'date',T))))}" placeholder="누가" aria-label="누가" style="flex:1;min-width:0"></div></div>`};
     if(x.k==='ho')return {top:x.ho.to.includes(ME.name)||isAdmin()?bt('hoRead','확인'):'',body:`<div class="x" style="white-space:pre-wrap">${esc(x.ho.text)}</div>`};
     if(x.k==='ntCard')return {top:dateI(x)+bt('ntCard','걸었음')};
     if(x.k==='cageChg')return {top:dateI(x)+bt('cageChg','교체함')};
@@ -908,6 +909,7 @@ async function taskDo(x,a){if(!x)return;const T=todayS(),V=TD[x.key]||{},D=V.dat
   if(a==='hoW')return hoForm();
   if(a==='lmo')return done(await commit(()=>{},taskList().o.filter(y=>y.k==='lmo').map(y=>({cage:y.ev.cage,type:'LMO 작성',text:`${y.ev.date} 암수분리`}))));
   if(a==='ntbc')return done(await doOp({op:'ntbc',date:D,scope:V.scope||x.scope||'전체',by:(V.by??pairOn(D)).trim()||ME.nick}));
+  if(a==='ntSkip'){const nb=ntbcNext();return done(nb&&await commit(st=>{st.ntSkip=nb.last}))}
   if(a==='snooze'){const U=nextVisit(T);return done(await commit(st=>{const z={};Object.entries(st.snoozeTo||{}).forEach(([k,v])=>{if(v>T)z[k]=v});z[x.key]=U;st.snoozeTo=z;delete st.snooze},[{cage:id||x.cage,date:T,type:x.t,text:`${x.k==='birth'?'아직 출산 안 함':'아직 작음'} · ${md(U)}에 다시`}]))}
   if(a==='wean')return openCage(id,'wean');
   if(a==='open')return openCage(id);
@@ -2663,7 +2665,7 @@ function drawPres(){
 }
 /* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
    새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
-const VER='20261224050140';let vIdle=Date.now();
+const VER='20261224050233';let vIdle=Date.now();
 ['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
 async function vCheck(){try{
   const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
