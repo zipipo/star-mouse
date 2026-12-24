@@ -25,7 +25,7 @@
   --acc:#f1edff; --acc-2:#ddd5ff; --acc-ink:#4a3f96;
   /* 고른 것 바탕 (12/10): 배경 그라데이션(분홍 · 보라 · 하늘)을 뿌옇게 */
   --pick:linear-gradient(135deg,#ffe7f1 0%,#eee6ff 50%,#e1eeff 100%); --card:rgba(255,255,255,.74);
-  --male:#1f4fb8; --female:#c2185b; --pup:#f7b3cb;
+  --male:#1f4fb8; --female:#c2185b; --pup:#f7b3cb; --sat:#2b6fd6; --hol:#e5483d;
   --alert:#ffd0cc; --alert-ink:#c4161c; --new:#e6f7d4; --gen:#f0eedb; --dt:#efe4f7;
   --font:"LINE Seed KR","Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
 }
@@ -33,7 +33,7 @@
   --bg:#17181c; --fg:#f3f3f5; --sub:#cfd2d9; --line:rgba(255,255,255,.09); --soft:rgba(255,255,255,.06); --glass:rgba(23,24,28,.8);
   --g1:#3a2430; --g2:#1f2c40; --g3:#35321f; --g4:#1f3527; --g5:#2c2440; --gbase:#16171b; --w1:#1f1a1f; --w2:#191d24; --w3:#1b1922;
   --frg:#4b4520; --fah:#4d2a36; --blue:#22344f; --acc:#2a2748; --acc-2:#5a51b5; --acc-ink:#e9e6ff; --pick:linear-gradient(135deg,#46303f 0%,#373056 50%,#2a3a55 100%); --card:rgba(32,33,40,.72);
-  --male:#9cc2ff; --female:#ff9cc6; --pup:#b56d88; --alert:#5a2420; --alert-ink:#ffaaa2; --new:#2d4222; --gen:#3d3b2c; --dt:#3a2c44; color-scheme:dark}}
+  --male:#9cc2ff; --female:#ff9cc6; --pup:#b56d88; --sat:#8db8ff; --hol:#ff8a80; --alert:#5a2420; --alert-ink:#ffaaa2; --new:#2d4222; --gen:#3d3b2c; --dt:#3a2c44; color-scheme:dark}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0}
@@ -211,6 +211,7 @@ details>summary.more .c,details[open]>summary.more .o{display:none}details[open]
 .dc{position:relative;display:inline-flex;align-items:center;min-height:30px;font-size:13px;color:var(--sub);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;padding:0 3px;width:auto!important}.dc input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;min-height:0!important;padding:0}
 .ts .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 4px}.ts input.by,.ts select{min-height:30px;font-size:13px;padding:0 6px}.ts input.n{width:42px;min-height:30px;text-align:center;font-size:16px;font-weight:700;padding:0}.ts label.ck{width:auto;display:flex;align-items:center;gap:5px;min-height:30px;font-size:13px}.ts label.ck input{width:17px;height:17px}.ts .x{font-size:13.5px;line-height:1.5}
 .ud1{display:grid;grid-template-columns:62px 1fr;gap:6px;padding:7px 0;font-size:13.5px}.ud1+.ud1{border-top:1px solid var(--line)}.udt{white-space:nowrap;font-weight:400;font-variant-numeric:tabular-nums;line-height:1.75}.udt small{font-weight:400;color:var(--sub);font-size:12px}
+.sat{color:var(--sat)}.hol{color:var(--hol)}
 .ug{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 9px;line-height:1.75}.ug small{color:var(--sub);font-size:12.5px}.ud1 button{white-space:nowrap;border:0;background:none;padding:0;font:inherit;color:var(--sub);cursor:pointer;text-align:left}.ud1 button.ug{color:var(--fg);width:100%}
 .nd summary{cursor:pointer;font-size:12.5px;color:var(--sub);list-style:none;padding:2px 0}.nd summary::-webkit-details-marker{display:none}.nd summary .dim{text-decoration:underline;text-underline-offset:2px;margin-left:4px}
 .dm{background:var(--acc);color:var(--acc-ink);border-radius:12px;padding:8px 11px;margin:4px 0 10px;cursor:pointer;display:flex;flex-direction:column;gap:3px;font-size:14px}.dm>div{display:flex;gap:6px;align-items:baseline}.dm span{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}.dm small{font-size:12px;color:var(--sub);white-space:nowrap}.nu{display:inline-flex;align-items:center;gap:3px}
@@ -314,6 +315,12 @@ const todayS=()=>ymd(new Date());
 const d=s=>new Date(s+'T12:00:00'), days=s=>Math.round((d(todayS())-d(s))/864e5);
 const fd=s=>s.slice(2).replace(/-/g,'.');
 const md=s=>{const x=d(s);return (x.getMonth()+1)+'/'+x.getDate()};
+/* 공휴일 (우주항공청 월력요항, 2025~2027). 2028년 것은 발표되면 추가 */
+const HOL={"2025-01-01":"1월 1일","2025-01-27":"임시공휴일","2025-01-28":"설날 전날","2025-01-29":"설날","2025-01-30":"설날 다음 날","2025-03-01":"3·1절","2025-03-03":"대체공휴일(3·1절)","2025-05-05":"어린이날·부처님 오신 날","2025-05-06":"대체공휴일(부처님 오신 날)","2025-06-03":"임시공휴일(대통령선거)","2025-06-06":"현충일","2025-08-15":"광복절","2025-10-03":"개천절","2025-10-05":"추석 전날","2025-10-06":"추석","2025-10-07":"추석 다음 날","2025-10-08":"대체공휴일(추석)","2025-10-09":"한글날","2025-12-25":"기독탄신일","2026-01-01":"1월 1일","2026-02-16":"설날 전날","2026-02-17":"설날","2026-02-18":"설날 다음 날","2026-03-01":"3·1절","2026-03-02":"대체공휴일(3·1절)","2026-05-01":"노동절","2026-05-05":"어린이날","2026-05-24":"부처님 오신 날","2026-05-25":"대체공휴일(부처님 오신 날)","2026-06-03":"전국동시지방선거","2026-06-06":"현충일","2026-07-17":"제헌절","2026-08-15":"광복절","2026-08-17":"대체공휴일(광복절)","2026-09-24":"추석 전날","2026-09-25":"추석","2026-09-26":"추석 다음 날","2026-10-03":"개천절","2026-10-05":"대체공휴일(개천절)","2026-10-09":"한글날","2026-12-25":"기독탄신일","2027-01-01":"1월 1일","2027-02-06":"설날 전날","2027-02-07":"설날","2027-02-08":"설날 다음 날","2027-02-09":"대체공휴일(설날)","2027-03-01":"3·1절","2027-05-01":"노동절","2027-05-03":"대체공휴일(노동절)","2027-05-05":"어린이날","2027-05-13":"부처님 오신 날","2027-06-06":"현충일","2027-07-17":"제헌절","2027-07-19":"대체공휴일(제헌절)","2027-08-15":"광복절","2027-08-16":"대체공휴일(광복절)","2027-09-14":"추석 전날","2027-09-15":"추석","2027-09-16":"추석 다음 날","2027-10-03":"개천절","2027-10-04":"대체공휴일(개천절)","2027-10-09":"한글날","2027-10-11":"대체공휴일(한글날)","2027-12-25":"기독탄신일","2027-12-27":"대체공휴일(기독탄신일)"};
+/* 날짜 색: 토요일 파랑, 일요일·공휴일 빨강 */
+const dK=s=>{if(HOL[s])return 'hol';const w=d(s).getDay();return w===0?'hol':w===6?'sat':''};
+const dWrap=(s,t)=>{const k=dK(s);return k?`<span class="${k}"${HOL[s]?` title="${HOL[s]}"`:''}>${t}</span>`:t};
+const mdC=s=>dWrap(s,md(s));
 const addD=(s,n)=>{const x=d(s);x.setDate(x.getDate()+n);return ymd(x)};
 const clone=o=>JSON.parse(JSON.stringify(o));
 
@@ -638,7 +645,7 @@ const inds=(c,sx)=>{const n=sx==='m'?c.m:c.f,a=(c[sx==='m'?'indM':'indF']||[]).s
 /* 당번 일은 FRG · FAH만. 일반 cage는 각자 실험이라 당번 기록 · 카톡 요약에서 뺌 */
 const isGenE=e=>String(e.cage||'').startsWith('일반');
 const weekLog=evs=>{if(!evs.length)return '<div class="dim">기록 없음</div>';const g={};evs.forEach(e=>(g[e.date]=g[e.date]||[]).push(e));const W='일월화수목금토';
-  return Object.keys(g).sort().reverse().map(dt=>`<div class="wl-d">${md(dt)} (${W[d(dt).getDay()]})</div>${g[dt].map(e=>`<div class="wr1"><b>${esc(e.cage)}</b>${chipT(viewT(e))}<span>${esc(slim(viewX(e)))}</span></div>`).join('')}`).join('')};
+  return Object.keys(g).sort().reverse().map(dt=>`<div class="wl-d">${mdC(dt)} (${W[d(dt).getDay()]})</div>${g[dt].map(e=>`<div class="wr1"><b>${esc(e.cage)}</b>${chipT(viewT(e))}<span>${esc(slim(viewX(e)))}</span></div>`).join('')}`).join('')};
 const indS=c=>{const N='①②③④⑤⑥⑦⑧⑨⑩⑪⑫',f=(arr,n,sx)=>arr.map(o=>o.ear||o.memo?`${sx}${N[o.no-1]||o.no} ${[o.ear,o.memo].filter(Boolean).join(' ')}`:'').filter(Boolean);return [...f(inds(c,'m'),0,'♂'),...f(inds(c,'f'),0,'♀')].join(' · ')};
 /* 카드에는 2주 안에 쓴 메모만 (날짜 없는 예전 메모도 숨김). cage 창에는 전부 */
 const recentN=ns=>ns.filter(n=>n.t&&days(n.t.slice(0,10))<=14);
@@ -833,7 +840,7 @@ const tdv=(k,f,v)=>{TD[k]=TD[k]||{};return TD[k][f]??v};
 let TUP=false;
 function upH(up){const seen={},W='일월화수목금토',days_=[...new Set(up.map(x=>x.due))].sort();
   return `<div class="ul">${days_.map(D=>{const G=[];up.filter(x=>x.due===D).forEach(x=>{const g=x.c&&G.find(y=>y.t===x.t&&y.L[0].c);g?g.L.push(x):G.push({t:x.t,L:[x]})});
-    return `<div class="ud1"><span class="udt">${md(D)} <small>${W[d(D).getDay()]}</small></span><div>${G.map(g=>{const x=g.L[0],A=y=>`data-c="${esc(y.c?y.c.id:'')}" data-k="${y.k}"`;
+    return `<div class="ud1"><span class="udt">${mdC(D)} <small>${W[d(D).getDay()]}</small></span><div>${G.map(g=>{const x=g.L[0],A=y=>`data-c="${esc(y.c?y.c.id:'')}" data-k="${y.k}"`;
       return x.c?`<div class="ug"><span>${esc(g.t)}</span>${g.L.map(y=>`<button ${A(y)}>${esc(y.c.id)}</button>`).join('')}</div>`:`<button class="ug" ${A(x)}><span>${esc(g.t)}</span>${x.k==='ntbc'&&!seen[x.t]&&(seen[x.t]=1)?`<small>${esc(String(x.u||x.sub).split(' · ').pop().replace('전체 ',''))}</small>`:''}</button>`}).join('')}</div></div>`}).join('')}</div>`}
 /* 할 일 설명 글의 날짜(12/9, 11/21~11/23)는 굵게 */
 /* 긴 글(인수인계 등) 안 날짜: 2026.11.27 · 11/30 굵게 */
@@ -1223,7 +1230,7 @@ function logH(L){const W='일월화수목금토',Y=todayS().slice(0,4),G=new Map
   L.filter(e=>!(e.undoOf&&tg.has(e.undoOf))).forEach(e=>{const k=String(e.date||'');if(!G.has(k))G.set(k,[]);G.get(k).push(e)});
   if(!G.size)return '<div class="dim">아직 없음</div>';
   return [...G].map(([D,E])=>{const ok=/^\d{4}-\d{2}-\d{2}$/.test(D),ps=[...new Set(E.map(e=>whoN(e.by)))],one=ps.length===1,C=[...new Set(E.map(cageV))];
-    return `<section class="lgd"><h4>${ok?`${D.slice(0,4)===Y?md(D):D.slice(2).replace(/-/g,'.')} <small>${W[d(D).getDay()]}</small>`:esc(D||'-')}${one&&ps[0]?`<small class="who">${esc(ps[0])}</small>`:''}</h4><div class="ts">${C.map(c=>`<div class="lgc${LK==='일반'?' gl':''}"><span class="lgn">${esc(LK==='일반'?String(c).replace(/^일반 /,''):c)}</span><div>${E.filter(e=>cageV(e)===c).map(e=>{const ud=undoneOf(e),t=canEdit()&&e.id?'button':'div';
+    return `<section class="lgd"><h4>${ok?`${dWrap(D,D.slice(0,4)===Y?md(D):D.slice(2).replace(/-/g,'.'))} <small>${W[d(D).getDay()]}</small>`:esc(D||'-')}${one&&ps[0]?`<small class="who">${esc(ps[0])}</small>`:''}</h4><div class="ts">${C.map(c=>`<div class="lgc${LK==='일반'?' gl':''}"><span class="lgn">${esc(LK==='일반'?String(c).replace(/^일반 /,''):c)}</span><div>${E.filter(e=>cageV(e)===c).map(e=>{const ud=undoneOf(e),t=canEdit()&&e.id?'button':'div';
       let x=slim(viewX(e));const own=` × ♀1 ${e.cage}`;if(x.endsWith(own))x=x.slice(0,-own.length); // 암컷이 제자리면 수컷만
       return `<${t} class="lgr${ud?' undone':''}"${t==='button'?` data-ev="${esc(e.id)}"`:''}>${chipT(viewT(e))}<span class="lgx">${esc(x)}</span>${ud?`<small>되돌림</small>`:''}${!one&&e.by?`<small class="who">${esc(whoN(e.by))}</small>`:''}</${t}>`}).join('')}</div></div>`).join('')}</div></section>`}).join('')}
 function renderLog(){
@@ -1245,9 +1252,9 @@ function renderNtbc(){
   const whoH=(t,by)=>{const ns=t?t.split('·').map(x=>x.trim()).filter(Boolean):[],b=byN(by);
     if(!ns.length)return b?`<b>${esc(b)}</b>`:'-';const h=ns.map(n=>n===b?`<b>${esc(n)}</b>`:esc(n)).join('·');return b&&!ns.includes(b)?`${h} · <b>${esc(b)}</b>`:h};
   const row=e=>{const [sc,...r]=String(e.text||'').split(' · '),all=sc==='전체';
-    return `<tr class="${all?'':'sub'}${e.undone?' undone':''}"${ed&&e.id?` data-ev="${esc(e.id)}"`:''}><td><b>${md(e.date)}</b> <span class="dim">${W[d(e.date).getDay()]}</span></td><td><span class="nt-s${all?' all':''}">${esc(sc||'-')}</span></td><td>${whoH(r.join(' · '),e.by)}</td></tr>`};
+    return `<tr class="${all?'':'sub'}${e.undone?' undone':''}"${ed&&e.id?` data-ev="${esc(e.id)}"`:''}><td><b>${mdC(e.date)}</b> <span class="dim">${W[d(e.date).getDay()]}</span></td><td><span class="nt-s${all?' all':''}">${esc(sc||'-')}</span></td><td>${whoH(r.join(' · '),e.by)}</td></tr>`};
   $('#view').innerHTML=`<section class="nt-top">
-    <div class="nt-next"><span>다음 전체</span><b>${nb?`${md(nb.next)} (${W[d(nb.next).getDay()]})`:'-'}</b>${nb?`<small class="${dl<0?'late':''}">${dl>0?'D-'+dl:dl===0?'오늘':-dl+'일 지남'}</small>`:''}${ed?'<button class="btn pri" id="ntGo">교체 기록</button>':''}</div>
+    <div class="nt-next"><span>다음 전체</span><b>${nb?`${mdC(nb.next)} (${W[d(nb.next).getDay()]})`:'-'}</b>${nb?`<small class="${dl<0?'late':''}">${dl>0?'D-'+dl:dl===0?'오늘':-dl+'일 지남'}</small>`:''}${ed?'<button class="btn pri" id="ntGo">교체 기록</button>':''}</div>
     <div class="nt-v"><span>전체 <b>${N.va} vial</b> <small>${N.all} cage</small></span><span>4마리↑ · 출산 <b>${N.vb} vial</b> <small>${N.big} cage</small></span></div>
     ${/* cage는 알약 대신 글자로, FAH · FRG 한 줄씩 (유진 12/17: 부피 큼) */[...new Set(N.bigIds.map(id=>id.split(' ')[0]))].map(L=>`<div class="nt-cs"><b>${esc(L)}</b>${N.bigIds.filter(id=>id.split(' ')[0]===L).map(id=>{const c=S.cages.find(y=>y.id===id);return `<i>${esc(id.slice(L.length+1)||id)}${c&&c.pups?'🍼':''}</i>`}).join('')}</div>`).join('')}
 </section>
@@ -2656,7 +2663,7 @@ function drawPres(){
 }
 /* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
    새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
-const VER='20261224043459';let vIdle=Date.now();
+const VER='20261224050140';let vIdle=Date.now();
 ['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
 async function vCheck(){try{
   const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
