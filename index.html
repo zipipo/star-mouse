@@ -111,6 +111,9 @@ nav.tabs button.dot{position:relative}nav.tabs button.dot::after{content:"";posi
 .wtc{margin:4px 0 8px}.wtc>.row{display:flex;gap:6px}.wtc>svg{display:block;width:100%;height:auto;margin:6px 0 2px}.wtc text{font-size:9.5px;fill:var(--sub);font-family:var(--font)}.wtc text.s{font-size:8.5px}.wtc text.e{font-size:10.5px;fill:var(--fg)}.wtc text.b{font-size:8.5px;fill:var(--fg)}.wtc .gr{stroke:var(--line)}.wtc .z{stroke:var(--sub);stroke-width:1}
 .wtv{width:100%}.wtv td,.wtv th{padding:4px 3px}.wtv small{line-height:1.3}
 .wtc .wlg{justify-content:flex-start;display:flex;flex-wrap:wrap;gap:1px 12px;font-size:12px;color:var(--sub)}.wtc .wlg svg{vertical-align:-1px}
+.litter h3 .gbt{margin-left:auto;display:flex;gap:6px}.gbt .btn{font-size:12.5px;padding:3px 10px;color:var(--fg)}
+.wtb{background:var(--gen);border-radius:10px;padding:7px 10px}.wtb>div{display:grid;grid-template-columns:minmax(0,1fr) 78px 92px;gap:8px;align-items:center;margin-top:5px;font-size:13px}.wtb input{width:100%;min-height:38px;font-size:16px;text-align:center}.wtb small{color:var(--sub);font-size:11.5px;line-height:1.3}.wtb small b{font-weight:600}.wtb small b.up{color:#0b7a4f}.wtb small b.dn{color:#b85500}
+@media (prefers-color-scheme:dark){.wtb small b.up{color:#7fdcb2}.wtb small b.dn{color:#ffb877}}
 @media (prefers-color-scheme:dark){.wtt small.up{color:#7fdcb2}.wtt small.dn{color:#ffb877}}
 .wtf input{width:62px;min-height:38px;text-align:center;font-size:15px;padding:0 2px}
 .fq .r{display:block;width:100%;text-align:left;background:var(--soft);border:0;border-radius:10px;padding:8px 10px;margin-top:6px;font:inherit;color:inherit;cursor:pointer}
@@ -1009,10 +1012,10 @@ function mice(c){
 /* 기록 탭 따로, ⋯ 메뉴 없앰 (유진 12/21: 다 합쳐 두면 아무도 모름). 쓰는 곳에 이름 그대로 버튼으로:
    케이지 탭 = 마릿수 현황 · 체크 (한 화면, 유진 12/21. 보기 전용은 현황표만) · 실험용 찾기 / 기록 탭 = 인수인계 엑셀 · 월간 보고 / 관리 탭(관리자) = 멤버 · 백업 · Claude */
 const boardBar=()=>`<input type="search" class="bq" id="bq" value="${esc(BQ)}" placeholder="DOB 또는 cage 검색" aria-label="DOB 또는 cage 검색"><div class="tools">${canEdit()?(q=>`<button class="btn" id="ckGo">마릿수 현황 · 체크${q?` <b>${q.ok}/${q.n}</b>`:''}</button><button class="btn" id="fqGo">실험용 찾기</button>`)(ckProg()):`<button class="btn" id="stGo" aria-pressed="${STX}">마릿수 현황</button>`}</div>`;
-const logBar=()=>`<div class="lbar"><div class="seg">${[['d','날짜별 기록'],['x','Mouse Info Excel']].map(([k,t])=>`<button data-vs="${k}" aria-pressed="${(LV==='xl'?'x':'d')===k}">${t}</button>`).join('')}</div><div class="tools"><button class="btn" id="xlsL">인수인계 엑셀 다운로드</button><button class="btn" id="rpt">동물센터 월간 보고</button></div></div>`;
+const logBar=()=>`<div class="lbar"><div class="seg">${[['d','날짜별 기록'],['x','Mouse Info Excel']].map(([k,t])=>`<button data-vs="${k}" aria-pressed="${(LV==='xl'?'x':'d')===k}">${t}</button>`).join('')}</div><div class="tools"><button class="btn" id="xlsL">인수인계 엑셀 다운로드</button><button class="btn" id="rpt">동물센터 월간 보고</button><button class="btn" id="wtX">체중 엑셀 · 그래프</button></div></div>`;
 function barBind(){$$('[data-vs]').forEach(b=>b.onclick=()=>{LV=b.dataset.vs==='x'?'xl':'';go('log')});
   if($('#ckGo'))$('#ckGo').onclick=goCount;if($('#fqGo'))$('#fqGo').onclick=findForm;if($('#stGo'))$('#stGo').onclick=()=>{STX=!STX;render();if(STX)scrollTo(0,0)};
-  if($('#xlsL'))$('#xlsL').onclick=legacyForm;if($('#rpt'))$('#rpt').onclick=reportForm}
+  if($('#xlsL'))$('#xlsL').onclick=legacyForm;if($('#rpt'))$('#rpt').onclick=reportForm;if($('#wtX'))$('#wtX').onclick=()=>wtForm(null,'out')}
 /* ===== 지난 cage (유진 12/17): 마리 0이 된 cage, 남은 cage 없는 litter, 끝난 일반 cage. 데이터는 원래 자리에 그대로 있고 모아서 보여주기만 함 ===== */
 /* 계보는 케이지 탭 안으로 (유진 12/21) */
 const TREEF='계보';
@@ -1188,6 +1191,7 @@ function drawBoard(){const Q=parseQ(BQ);let h='';
   $('#bl').innerHTML=h;
   $$('[data-g]').forEach(b=>b.onclick=()=>openGen(+b.dataset.g));
   $$('[data-gbulk]').forEach(b=>b.onclick=()=>genBulk(b.dataset.gbulk));
+  $$('[data-gwt]').forEach(b=>b.onclick=()=>wtForm(b.dataset.gwt,canEdit()?'in':'out'));
   $$('.card[data-c]').forEach(b=>b.onclick=()=>openCage(b.dataset.c));
 }
 /* litter별 진짜 마릿수: Mating 중인 cage에 빌려 간 ♂은 원래 litter로 셈 (예: FAH 5-C 안의 ♂ FAH 6 → FAH 6) */
@@ -1814,19 +1818,27 @@ function wtTable(g){const s=wtStat(g);if(!s.W.length)return '';const o0=Math.max
      return `<td>${esc(String(v.w))}g${f?`<small class="${wtDC(f.dg)}">${sgn(f.dg)}g<br>${sgn(f.pct)}%</small>`:''}</td>`}).join('')}${tot?`<td>${s.o[k]?`<small>${sgn(s.o[k].dg)}g<br>${sgn(s.o[k].pct)}%</small>`:'-'}</td>`:''}</tr>`).join('')}</table></div>`}
 /* 체중 그래프 (cage 창): WTV 'w' 개체별 체중 선 / 'd' 바로 전 측정 대비 막대 */
 let WTV='w';
-const WTC=['#5B9BD5','#E58FA6','#4DB38A','#F0A35E','#9A86D0'];
+/* 색 순서는 색약에서도 옆 색끼리 구분되는 순서 (분홍 옆 초록이면 구분 안 됨). 화면 · 이미지 · 엑셀 그래프가 같은 색 */
+const WTC=['#4DB38A','#9A86D0','#F0A35E','#5B9BD5','#E58FA6'];
+/* 개체마다 {on 지금 있음, lab 개체 표시, out '12/14 실험'} */
+function wtWho(g){const o={};['m','f'].forEach(sx=>inds(gC(g),sx).forEach(x=>{o[sx+x.no]={on:1,lab:labI(x),out:''}}));
+  (g.gone||[]).forEach(x=>{const k=x.sx+x.no;if(!o[k]||!o[k].on)o[k]={on:0,lab:x.mark||'',out:`${md(x.date)} ${TN(x.type)}`}});return o}
+/* 그래프에 그리는 개체 순서 (지금 있는 개체 먼저, 번호 순). 색은 이 순서 */
+const wtKs=(s,who)=>s.keys.filter(k=>s.o[k]).sort((a,b)=>((who[b]||{}).on||0)-((who[a]||{}).on||0)||a.localeCompare(b,'en',{numeric:true}));
+const wtStep=r=>[.1,.2,.5,1,2,5,10,20,50].find(q=>r/q<=5)||100;
+/* 체중 축 {q 눈금,lo,hi}. 여러 cage를 넣으면 같은 축이 돼서 서로 비교됨 */
+function wtRange(L){const v=L.flatMap(g=>(g.wt||[]).flatMap(x=>Object.values(x.r||{}).map(y=>+y.w))).filter(Boolean),mn=Math.min(...v),mx=Math.max(...v),q=wtStep(Math.max(1,mx-mn)),lo=r1(Math.floor(mn/q)*q);return {q,lo,hi:r1(Math.max(lo+q,Math.ceil(mx/q)*q))}}
 const wtSym=(n,x,y,c)=>{const f=`fill="${c}"`;return n%3===1?`<path d="M${x} ${y-4.4}l4.4 7.6h-8.8z" ${f}/>`:n%3===2?`<rect x="${x-3.4}" y="${y-3.4}" width="6.8" height="6.8" ${f}/>`:`<circle cx="${x}" cy="${y}" r="3.7" ${f}/>`};
-function wtChart(g){const s=wtStat(g),W=s.W;if(W.length<2||!s.keys.some(k=>W.filter(x=>x.r[k]&&x.r[k].w).length>1))return '';
-  const c=gC(g),lab={},on={};['m','f'].forEach(sx=>inds(c,sx).forEach(o=>{lab[sx+o.no]=labI(o);on[sx+o.no]=1}));
-  (g.gone||[]).forEach(x=>{const k=x.sx+x.no;if(!on[k])lab[k]=[x.mark,`${md(x.date)} ${TN(x.type)}`].filter(Boolean).join(' · ')});
-  const K=s.keys.filter(k=>s.o[k]).sort((a,b)=>(on[b]||0)-(on[a]||0)||a.localeCompare(b,'en',{numeric:true})),col=k=>WTC[K.indexOf(k)%WTC.length],
+/* 그림 속만 만듦 (화면 wtChart · 이미지 wtSvg가 같이 씀). v 'w' · 'd', R0 = 정해 준 체중 축 */
+function wtPlot(g,v=WTV,R0){const s=wtStat(g),W=s.W;if(W.length<2||!s.keys.some(k=>W.filter(x=>x.r[k]&&x.r[k].w).length>1))return null;
+  const who=wtWho(g),on={},lab={};Object.keys(who).forEach(k=>{on[k]=who[k].on;lab[k]=[who[k].lab,who[k].out].filter(Boolean).join(' · ')});
+  const K=wtKs(s,who),col=k=>WTC[K.indexOf(k)%WTC.length],
     VW=360,VH=186,L=30,B=VH-30,T=12,ij=injDate(g),t=x=>Date.parse(x.date),dl=x=>ij&&injDays(ij,x.date)>=0?'D'+injDays(ij,x.date):'';
-  const step=r=>[.1,.2,.5,1,2,5,10,20,50].find(q=>r/q<=5)||100,
-    axis=(lo,hi,q,y,f)=>{let h='';for(let v=lo;v<=hi+q/1e3;v+=q)h+=`<line x1="${L}" x2="${VW-4}" y1="${y(v)}" y2="${y(v)}" class="${Math.abs(v)<1e-6?'z':'gr'}"/><text x="${L-5}" y="${y(v)+3}" text-anchor="end">${f(r1(v))}</text>`;return h},
+  const axis=(lo,hi,q,y,f)=>{let h='';for(let v=lo;v<=hi+q/1e3;v+=q)h+=`<line x1="${L}" x2="${VW-4}" y1="${y(v)}" y2="${y(v)}" class="${Math.abs(v)<1e-6?'z':'gr'}"/><text x="${L-5}" y="${y(v)+3}" text-anchor="end">${f(r1(v))}</text>`;return h},
     xl=(x,X)=>`<text x="${X}" y="${B+13}" text-anchor="middle">${md(x.date)}</text>${dl(x)?`<text x="${X}" y="${B+24}" text-anchor="middle" class="s">${dl(x)}</text>`:''}`;
   let h='';
-  if(WTV==='w'){
-    const R=VW-62,vs=K.flatMap(k=>W.map(x=>x.r[k]&&+x.r[k].w).filter(Boolean)),mn=Math.min(...vs),mx=Math.max(...vs),q=step(Math.max(1,mx-mn)),lo=Math.floor(mn/q)*q,hi=Math.max(lo+q,Math.ceil(mx/q)*q),
+  if(v==='w'){
+    const R=VW-62,{q,lo,hi}=R0||wtRange([g]),
       t0=t(W[0]),t1=t(W[W.length-1]),X=x=>r1(L+8+(R-L-8)*(t(x)-t0)/(t1-t0)),y=v=>r1(B-(B-T)*(v-lo)/(hi-lo));
     h=axis(lo,hi,q,y,v=>v);let nx=1e9;[...W].reverse().forEach(x=>{const p=X(x);if(nx-p>=30){h+=xl(x,p);nx=p}});
     const E=[];K.forEach((k,n)=>{const P=W.filter(x=>x.r[k]&&+x.r[k].w).map(x=>({x:X(x),y:y(+x.r[k].w),d:x,w:+x.r[k].w,f:wtDiff(W,k,W.indexOf(x))})),e=P[P.length-1];
@@ -1835,7 +1847,7 @@ function wtChart(g){const s=wtStat(g),W=s.W;if(W.length<2||!s.keys.some(k=>W.fil
     E.sort((a,b)=>a.y-b.y).forEach((e,i)=>{e.ty=i?Math.max(e.y,E[i-1].ty+11):e.y});for(let i=E.length-1,m=B;i>=0;i--){E[i].ty=Math.min(E[i].ty,m);m=E[i].ty-11}
     h+=E.map(e=>`<text x="${e.x+8}" y="${r1(e.ty+3)}" class="e">${wtKey(e.k)}${e.f?' '+sgn(e.f.dg)+'g':''}</text>`).join('');
   }else{
-    const I=W.map((x,i)=>i).filter(i=>K.some(k=>wtDiff(W,k,i))).slice(-5),vs=[0,...I.flatMap(i=>K.map(k=>(wtDiff(W,k,i)||{dg:0}).dg))],q=step(Math.max(1,Math.max(...vs)-Math.min(...vs))),lo=Math.floor((Math.min(...vs)-q*.3)/q)*q,hi=Math.ceil((Math.max(...vs)+q*.3)/q)*q,
+    const I=W.map((x,i)=>i).filter(i=>K.some(k=>wtDiff(W,k,i))).slice(-5),vs=[0,...I.flatMap(i=>K.map(k=>(wtDiff(W,k,i)||{dg:0}).dg))],q=wtStep(Math.max(1,Math.max(...vs)-Math.min(...vs))),lo=Math.floor((Math.min(...vs)-q*.3)/q)*q,hi=Math.ceil((Math.max(...vs)+q*.3)/q)*q,
       y=v=>r1(B-(B-T)*(v-lo)/(hi-lo)),gw=(VW-4-L)/I.length;
     h=axis(lo,hi,q,y,sgn);
     I.forEach((i,a)=>{const A=K.filter(k=>wtDiff(W,k,i)),bw=Math.min(22,(gw-10)/A.length),x0=L+gw*(a+.5)-bw*A.length/2;
@@ -1843,9 +1855,140 @@ function wtChart(g){const s=wtStat(g),W=s.W;if(W.length<2||!s.keys.some(k=>W.fil
         h+=`<g${on[k]?'':' opacity=".45"'}><rect x="${r1(x+1)}" y="${Y}" width="${r1(bw-2)}" height="${r1(H)}" rx="1.5" fill="${col(k)}"/>${bw>=15?`<text x="${r1(x+bw/2)}" y="${r1(f.dg<0?Y+H+9:Y-3)}" text-anchor="middle" class="b">${sgn(f.dg)}</text>`:''}<title>${wtKey(k)} ${md(W[i].date)} ${sgn(f.dg)}g (${sgn(f.pct)}%), ${f.prev} → ${W[i].r[k].w}g</title></g>`});
       h+=xl(W[i],r1(L+gw*(a+.5)))});
   }
+  return {h,K,on,lab,VW,VH,sym:(k,x,y)=>wtSym(v==='w'?K.indexOf(k):2,x,y,col(k))}}
+function wtChart(g){const p=wtPlot(g);if(!p)return '';const {h,K,on,lab,VW,VH}=p;
   return `<div class="wtc"><div class="row">${[['w','체중 (g)'],['d','이전 대비 (g)']].map(([v,n])=>`<button class="chip" data-wtv="${v}" aria-pressed="${WTV===v}">${n}</button>`).join('')}</div>
     <svg viewBox="0 0 ${VW} ${VH}" role="img" aria-label="${esc(g.no||'')} ${WTV==='w'?'체중':'이전 측정 대비 체중 변화'} 그래프">${h}</svg>
-    <div class="wlg">${K.map((k,n)=>`<span${on[k]?'':' style="opacity:.6"'}><svg viewBox="0 0 10 10" width="10" height="10">${wtSym(WTV==='w'?n:2,5,5,col(k))}</svg> <b class="${k[0]==='m'?'ma':'fe'}">${wtKey(k)}</b> ${esc(lab[k]||'')}</span>`).join('')}</div></div>`}
+    <div class="wlg">${K.map(k=>`<span${on[k]?'':' style="opacity:.6"'}><svg viewBox="0 0 10 10" width="10" height="10">${p.sym(k,5,5)}</svg> <b class="${k[0]==='m'?'ma':'fe'}">${wtKey(k)}</b> ${esc(lab[k]||'')}</span>`).join('')}</div></div>`}
+/* 체중 넣기 (cage 창 · 여러 cage 한번에 · op weight가 같이 씀). 같은 날짜가 있으면 그 줄에 덮어씀. r={m1:{w}} */
+function wtPut(x,D,r){const W=(x.wt||[]).map(y=>({...y,r:{...y.r}})),o=W.find(y=>y.date===D);
+  if(o){Object.keys(r).forEach(k=>o.r[k]={...(o.r[k]||{}),...r[k]});o.by=ME.nick}else W.push({date:D,by:ME.nick,r});
+  x.wt=W.sort((p,q)=>p.date.localeCompare(q.date))}
+/* ===== 연구자별 체중 창: 여러 cage 한번에 입력 + 엑셀 · 그래프 내려받기 (유진 12/29) ===== */
+/* 체중이 있는 일반 cage. 지금 있는 cage 먼저, 그 안에서 주입일 · 번호 순. end = 끝난 cage 표시 */
+function wtCages(owner){const W=g=>(g.wt||[]).length&&(owner==null||(g.owner||'기타')===owner);
+  return [...(S.general||[]).filter(g=>gAlive(g)&&W(g)).map(g=>({g,end:''})),...pastG().filter(x=>!x.g.lost&&W(x.g)).map(x=>({g:x.g,del:x.type==='삭제',end:[x.date&&md(x.date),TN(x.type)].filter(Boolean).join(' ')||'끝남'}))]
+    .sort((a,b)=>!!a.end-!!b.end||(injDate(a.g)||'9').localeCompare(injDate(b.g)||'9')||String(a.g.no||'').localeCompare(String(b.g.no||''),'ko',{numeric:true}))}
+let WTB={o:'',d:'',v:{}}; // 저장 안 한 입력값 (창을 닫았다 열어도 남음)
+function wtForm(owner,mode){
+  const O=[...new Set([...(canEdit()?(S.general||[]).filter(gAlive).map(g=>g.owner||'기타'):[]),...wtCages().map(x=>x.g.owner||'기타')])].sort((a,b)=>a.localeCompare(b,'ko'));
+  if(!O.length){toast('체중 기록 없음');return}
+  if(!O.includes(owner))owner=O.find(o=>o===ME?.name)||O.find(o=>ownerL(o).includes(ME?.name||'\n'))||O.find(o=>wtCages(o).length)||O[0];
+  if(!canEdit())mode='out';CUR={k:'wt'};
+  $('#dT').textContent='체중';
+  $('#dB').innerHTML=`<div class="row" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">${O.length>1?`<select id="wO" aria-label="연구자">${O.map(o=>`<option value="${esc(o)}" ${o===owner?'selected':''}>${esc(ownerL(o))}</option>`).join('')}</select>`:`<b>${esc(ownerL(owner))}</b>`}
+    ${canEdit()?`<div class="seg">${[['in','입력'],['out','내려받기']].map(([k,t])=>`<button data-wm="${k}" aria-pressed="${mode===k}">${t}</button>`).join('')}</div>`:''}</div><div id="wB"></div>`;
+  if($('#wO'))$('#wO').onchange=()=>wtForm($('#wO').value,mode);
+  $$('[data-wm]').forEach(b=>b.onclick=()=>wtForm(owner,b.dataset.wm));
+  (mode==='in'?wtIn:wtOut)(owner);
+  if(!$('#dlg').open)$('#dlg').showModal()}
+/* 입력: 그 연구자의 살아 있는 개체 전부를 한 화면에. 그날 이미 넣은 값은 채워져 있고, 바뀐 칸만 저장 */
+function wtIn(owner){
+  const D=WTB.o===owner&&WTB.d||todayS();if(WTB.o!==owner)WTB={o:owner,d:D,v:{}};
+  const G=(S.general||[]).map((g,i)=>({g,i})).filter(({g})=>(g.owner||'기타')===owner&&gAlive(g)).sort((a,b)=>(injDate(a.g)||'9').localeCompare(injDate(b.g)||'9')||String(a.g.no||'').localeCompare(String(b.g.no||''),'ko',{numeric:true}));
+  if(!G.length){$('#wB').innerHTML='<p class="dim">지금 있는 cage 없음</p>';return}
+  const id=(g,k)=>(g.no||'')+'|'+k,row={},
+    H=G.map(({g,i})=>{const W=wtStat(g).W,c=gC(g),ij=injDate(g);
+      return `<div class="wtb"><b>${esc(g.no||'번호 없음')}</b> <span class="dim">${ij?`주입 D${injDays(ij,D)<0?'':'+'}${injDays(ij,D)}`:''}</span>${['m','f'].flatMap(sx=>inds(c,sx).map(o=>{const k=sx+o.no,I=id(g,k),now=W.find(x=>x.date===D&&x.r[k]&&x.r[k].w),pr=[...W].reverse().find(x=>x.date<D&&x.r[k]&&x.r[k].w);
+        row[I]={i,no:g.no||'',k,sv:now?+now.r[k].w:null,pr:pr?+pr.r[k].w:null,pd:pr&&pr.date};
+        return `<div><span><b class="${sx==='m'?'ma':'fe'}">${nmI(sx,o.no)}</b> ${esc(labI(o))}</span><input class="wbv" data-w="${esc(I)}" type="number" step="0.1" min="0" inputmode="decimal" enterkeyhint="next" aria-label="${esc((g.no||'')+' '+wtKey(k))} 체중 g" value="${esc(WTB.v[I]??(now?now.r[k].w:''))}"><small></small></div>`})).join('')}</div>`}).join('');
+  $('#wB').innerHTML=`<div class="frm"><div class="row">${dateIn(D)}</div>${H}<div class="row"><button class="btn pri" id="fOk">저장</button><span class="dim" id="bSum"></span></div></div>`;
+  const E=[...$$('.wbv')],val=e=>{const v=parseFloat(e.value);return v>0?v:0},
+    show=e=>{const r=row[e.dataset.w],v=val(e),x=v&&r.pr?r1(v-r.pr):null;e.nextElementSibling.innerHTML=r.pr?`${md(r.pd)} ${r.pr}g${x==null?'':`<br><b class="${wtDC(x)}">${sgn(x)}g · ${sgn(r1(x/r.pr*100))}%</b>`}`:''},
+    sum=()=>{const n=E.filter(val).length;$('#bSum').textContent=`${n}/${E.length}마리`};
+  E.forEach((e,j)=>{show(e);e.oninput=()=>{WTB.v[e.dataset.w]=e.value;show(e);sum()};
+    e.onkeydown=v=>{if(v.key!=='Enter'||v.isComposing)return;v.preventDefault();(E[j+1]||$('#fOk')).focus()}});sum();
+  $('#fD').onchange=()=>{WTB.d=$('#fD').value;wtIn(owner)};
+  $('#fOk').onclick=async()=>{const D=pickD();if(!D)return;const R={};
+    E.forEach(e=>{const r=row[e.dataset.w],v=val(e);if(v&&v!==r.sv)(R[r.i]=R[r.i]||{no:r.no,r:{}}).r[r.k]={w:v}});
+    const I=Object.keys(R).map(Number);if(!I.length){toast('새로 넣은 체중 없음');return}
+    const ok=await commit(st=>I.forEach(i=>{const x=st.general[i];if(!x||(x.no||'')!==R[i].no)throw new Error('cage 목록이 바뀜, 다시 열어주세요');wtPut(x,D,R[i].r)}),
+      I.map(i=>({cage:gTag(S.general[i]),date:D,type:'체중',text:Object.keys(R[i].r).map(k=>`${wtKey(k)} ${R[i].r[k].w}g`).join(' · ')})));
+    if(ok){WTB={o:owner,d:D,v:{}};wtForm(owner,'out')}}}
+/* 내려받기: cage를 골라 엑셀 · 한 장 그림 · cage별 그림(zip) */
+function wtOut(owner){
+  const L=wtCages(owner);if(!L.length){$('#wB').innerHTML='<p class="dim">체중 기록 없음</p>';return}
+  const chip=(x,n)=>`<label class="chip" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" class="wck" value="${n}" ${x.del?'':'checked'}>${esc(x.g.no||'번호 없음')}${x.end?` <small class="dim">${esc(x.end)}</small>`:''}</label>`,
+    sec=(t,A)=>A.length?`<div class="dim">${t}</div><div class="row" style="gap:6px;flex-wrap:wrap">${A.join('')}</div>`:'';
+  $('#wB').innerHTML=`<div class="frm">${sec('지금 있는 cage',L.map((x,n)=>x.end?'':chip(x,n)).filter(Boolean))}${sec('끝난 cage',L.map((x,n)=>x.end?chip(x,n):'').filter(Boolean))}
+    <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn pri" id="wX">엑셀 (표 + 그래프)</button><button class="btn" id="wP">그래프 한 장 (PNG)</button><button class="btn" id="wZ">cage별 그래프 (ZIP)</button></div></div><div class="ox" id="wV"></div>`;
+  const pick=()=>[...$$('.wck')].filter(e=>e.checked).map(e=>L[+e.value]),
+    prev=()=>{const s=wtSheet(pick(),owner);$('#wV').innerHTML=s?s.svg.replace(/width="\d+" height="\d+"/,'style="width:100%;height:auto;border-radius:10px"'):'<p class="dim">두 번 이상 잰 cage가 없어 그래프 없음</p>'},
+    run=(b,f)=>b.onclick=async()=>{const P=pick();if(!P.length){toast('cage를 골라주세요');return}b.disabled=true;
+      try{await f(P,owner)}catch(e){console.error(e);toast(e.message&&e.message.length<60?e.message:'내려받기 실패, 다시 시도')}finally{b.disabled=false}};
+  $$('.wck').forEach(e=>e.onchange=prev);prev();
+  run($('#wX'),wtXlsx);run($('#wP'),wtPng);run($('#wZ'),wtZip)}
+function saveBlob(b,name){const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name.replace(/[\\/:*?"<>|#]/g,'_');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+const wtFile=o=>`체중 ${ownerL(o).replace(/ & /g,' ')} ${todayS()}`;
+/* 이미지용 그래프: 화면 그래프 + 제목 + 개체 이름표를 한 SVG로 (흰 바탕 고정, 화면 CSS를 못 쓰니 색을 여기 적음) */
+const WTS=`<style>.wx text{font-size:9.5px;fill:#3d414a;font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR","Noto Sans KR",sans-serif}.wx text.s{font-size:8.5px}.wx text.e{font-size:10.5px;fill:#17181c}.wx .gr{stroke:#e4e5ea}.wx .z{stroke:#3d414a}.wx text.t{font-size:14px;font-weight:700;fill:#17181c}.wx text.l{font-size:10.5px;fill:#17181c}</style>`;
+const svgT=s=>esc(String(s).replace(/[\u0000-\u001f]/g,' '));
+const cutT=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+/* cage 하나 {h,W,H}. ln = 이름표 줄 수 (한 장에 나란히 놓을 때 높이를 맞춤) */
+function wtSvg(x,R0,ln){const g=x.g,p=wtPlot(g,'w',R0);if(!p)return null;const ij=injDate(g),n=Math.max(ln||0,p.K.length);
+  return {n:p.K.length,W:384,H:240+n*14+8,h:`<text x="12" y="21" class="t">${svgT(g.no||'번호 없음')}</text><text x="372" y="21" text-anchor="end">${svgT(['체중 (g)',ij&&fd(ij)+' 주입'].filter(Boolean).join(' · '))}</text><svg x="12" y="34" width="${p.VW}" height="${p.VH}" viewBox="0 0 ${p.VW} ${p.VH}">${p.h}</svg>${p.K.map((k,i)=>`<g${p.on[k]?'':' opacity=".65"'}>${p.sym(k,47,240+i*14)}<text x="57" y="${243.5+i*14}" class="l">${svgT(cutT(`${wtKey(k)} ${p.lab[k]||''}`,46))}</text></g>`).join('')}`}}
+const svgWrap=(h,W,H0,H=H0+16)=>({W,H,svg:`<svg class="wx" xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${WTS}<rect width="${W}" height="${H}" fill="#fff"/>${h}<text x="${W-12}" y="${H-8}" text-anchor="end" class="s">선 끝 숫자: 바로 전 측정 대비</text></svg>`});
+/* 고른 cage 전부 한 장에. 세로축을 모두 같게 해서 cage끼리 비교됨 */
+function wtSheet(P,owner){const A=P.filter(x=>wtPlot(x.g,'w'));if(!A.length)return null;
+  const R0=wtRange(A.map(x=>x.g)),n=Math.max(...A.map(x=>wtSvg(x,R0).n)),c=A.length<2?1:A.length<5?2:3,T=34;let H=0;
+  const h=A.map((x,i)=>{const s=wtSvg(x,R0,n);H=s.H;return `<g transform="translate(${i%c*384} ${T+Math.floor(i/c)*s.H})">${s.h}</g>`}).join('');
+  return svgWrap(`<text x="12" y="24" class="t">${svgT(cutT(`${ownerL(owner)} 체중 ${dotD(todayS())}`,40))}</text>${h}`,384*c,T+Math.ceil(A.length/c)*H)}
+async function svgPng({svg,W,H}){const k=Math.min(4,Math.sqrt(16e6/(W*H))),im=new Image();
+  await new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(new Error('그래프 이미지 만들기 실패'));im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
+  const c=document.createElement('canvas');c.width=Math.floor(W*k);c.height=Math.floor(H*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('그래프 이미지 만들기 실패')),'image/png'))}
+async function wtPng(P,owner){const s=wtSheet(P,owner);if(!s){toast('두 번 이상 잰 cage가 없음');return}saveBlob(await svgPng(s),wtFile(owner)+'.png')}
+const needZip=async()=>{try{if(typeof JSZip==='undefined')await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js')}catch(e){throw new Error('압축 모듈 로딩 실패')}};
+async function wtZip(P,owner){const A=P.map(x=>({x,s:wtSvg(x)})).filter(y=>y.s);if(!A.length){toast('두 번 이상 잰 cage가 없음');return}
+  await needZip();const z=new JSZip(),used={};
+  for(const {x,s} of A){let n=String(x.g.no||'번호 없음').replace(/[\\/:*?"<>|#]/g,'').trim();used[n]=(used[n]||0)+1;if(used[n]>1)n+=` (${used[n]})`;z.file(`체중 ${n}.png`,await svgPng(svgWrap(s.h,s.W,s.H)))}
+  saveBlob(await z.generateAsync({type:'blob'}),wtFile(owner)+' 그래프.zip');if(A.length<P.length)toast(`${A.length}장 · 한 번만 잰 ${P.length-A.length} cage는 뺌`)}
+/* 엑셀: 체중(개체마다 한 줄, 날짜마다 한 칸) · 그래프(엑셀에서 고칠 수 있는 진짜 그래프) · 원자료(측정마다 한 줄, Prism · 피벗용) */
+async function wtXlsx(P,owner){
+  try{if(typeof ExcelJS==='undefined')await loadScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js')}catch(e){throw new Error('엑셀 모듈 로딩 실패')}
+  await needZip();
+  const wb=new ExcelJS.Workbook(),xd=s=>new Date(s+'T00:00:00Z'),DS=[...new Set(P.flatMap(x=>x.g.wt.map(w=>w.date)))].sort(),F0=6,Z=F0+DS.length,CN=n=>{let s='';for(;n>0;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s},
+    head=(ws,n)=>{const r=ws.getRow(1);r.height=20;for(let i=1;i<=n;i++){const c=r.getCell(i);c.font={bold:true};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFEDE7DF'}};c.alignment={vertical:'middle',horizontal:i>5?'center':'left'}}},DF='yy.mm.dd',SG='+0.0;-0.0;0.0',SP='+0.0%;-0.0%;0.0%';
+  const ws=wb.addWorksheet('체중',{views:[{state:'frozen',xSplit:3,ySplit:1}]});
+  ws.columns=[14,10,20,11,14,...DS.map(()=>10),14,14,44].map(width=>({width}));
+  ws.getRow(1).values=['Cage','개체','개체 표시','주입일','상태',...DS.map(xd),'처음 대비 g','처음 대비 %','cage 기록'];head(ws,Z+2);ws.getCell(1,Z+2).alignment={vertical:'middle'};DS.forEach((_,i)=>ws.getCell(1,F0+i).numFmt=DF);
+  const raw=wb.addWorksheet('그래프'),ld=wb.addWorksheet('원자료',{views:[{state:'frozen',ySplit:1}]});
+  ld.columns=[11,11,14,10,20,10,14,14,9].map(width=>({width}));ld.getRow(1).values=['날짜','주입 D+','Cage','개체','개체 표시','체중 g','이전 대비 g','이전 대비 %','입력'];head(ld,9);
+  const CH=[];let R=1;
+  P.forEach(({g,end})=>{const s=wtStat(g),who=wtWho(g),ij=injDate(g),K=wtKs(s,who),memo=gNotes(g).map(n=>n.text).join(' / '),r0=R+1;
+    K.forEach((k,n)=>{const w=who[k]||{},r=ws.getRow(++R),M=s.W.filter(x=>x.r[k]&&+x.r[k].w),a=CN(F0+DS.indexOf(M[0].date))+R,b=CN(F0+DS.indexOf(M[M.length-1].date))+R,o=s.o[k];
+      r.getCell(1).value=g.no||'';r.getCell(2).value=wtKey(k);r.getCell(3).value=w.lab||'';if(ij){r.getCell(4).value=xd(ij);r.getCell(4).numFmt=DF;r.getCell(4).alignment={horizontal:'left'}}else if(g.injectionDate===null)r.getCell(4).value='무주입';
+      r.getCell(5).value=w.out||end||'';r.getCell(2).font={bold:true,color:{argb:k[0]==='m'?'FF1F3A93':'FFB0245E'}};
+      M.forEach(x=>{const c=r.getCell(F0+DS.indexOf(x.date));c.value=+x.r[k].w;c.numFmt='0.0';c.alignment={horizontal:'center'}});
+      if(M.length>1){[[Z,`${b}-${a}`,o.dg,SG],[Z+1,`(${b}-${a})/${a}`,(o.last-o.base)/o.base,SP]].forEach(([c,formula,result,f])=>{const y=r.getCell(c);y.value={formula,result};y.numFmt=f;y.alignment={horizontal:'center'}})}
+      if(!n){r.getCell(Z+2).value=memo;for(let i=1;i<=Z+2;i++)r.getCell(i).border={top:{style:'thin',color:{argb:'FFCFCBC2'}}}}});
+    s.W.forEach((x,i)=>K.forEach(k=>{if(!x.r[k]||!+x.r[k].w)return;const f=wtDiff(s.W,k,i),r=ld.addRow([xd(x.date),ij?injDays(ij,x.date):'',g.no||'',wtKey(k),(who[k]||{}).lab||'',+x.r[k].w,f?f.dg:'',f?(f.dg/f.prev):'',x.by||'']);
+      r.getCell(1).numFmt=DF;r.getCell(1).alignment={horizontal:'left'};r.getCell(6).numFmt='0.0';r.getCell(7).numFmt=SG;r.getCell(8).numFmt=SP;[2,6,7,8].forEach(c=>r.getCell(c).alignment={horizontal:'center'})}));
+    if(wtPlot(g,'w')){const d0=DS.indexOf(s.W[0].date),d1=DS.indexOf(s.W[s.W.length-1].date);
+      CH.push({t:[g.no||'번호 없음','체중 (g)',ij&&fd(ij)+' 주입'].filter(Boolean).join(' · '),c0:F0+d0,c1:F0+d1,D:DS.slice(d0,d1+1),S:K.map((k,n)=>({r:r0+n,nm:wtKey(k),lab:[(who[k]||{}).lab,(who[k]||{}).out].filter(Boolean).join(' · '),v:DS.slice(d0,d1+1).map(d=>{const x=s.W.find(y=>y.date===d);return x&&x.r[k]&&+x.r[k].w||null})}))})}});
+  ws.autoFilter={from:{row:1,column:1},to:{row:R,column:Z+2}};ld.autoFilter={from:{row:1,column:1},to:{row:ld.rowCount,column:9}};
+  [ws,raw,ld].forEach(x=>{x.pageSetup={paperSize:9,orientation:x===ld?'portrait':'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});
+  if(!CH.length)wb.removeWorksheet(raw.id);
+  let buf=await wb.xlsx.writeBuffer();if(CH.length)buf=await xlCharts(buf,CH,wtRange(P.filter(x=>wtPlot(x.g,'w')).map(x=>x.g)),CN);
+  saveBlob(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),wtFile(owner)+'.xlsx')}
+/* ExcelJS는 그래프를 못 만들어서 xlsx(zip) 안에 그래프 XML을 직접 넣음. 그래프는 '체중' 시트 칸을 참조하니 값을 고치면 같이 바뀜 */
+async function xlCharts(buf,CH,Y,CN){
+  const z=await JSZip.loadAsync(buf),NS='http://schemas.openxmlformats.org/',X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',REL=NS+'officeDocument/2006/relationships',serial=s=>Date.parse(s+'T00:00:00Z')/864e5+25569,Q="'체중'!",
+    fill=c=>`<a:solidFill><a:srgbClr val="${c}"/></a:solidFill>`,tx=(sz,b)=>`<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${sz}" b="${b?1:0}">${fill('3D414A')}</a:defRPr></a:pPr><a:endParaRPr lang="ko-KR"/></a:p></c:txPr>`,ln=c=>`<a:ln w="9525">${fill(c)}</a:ln>`;
+  const wbx=await z.file('xl/workbook.xml').async('string'),rid=(wbx.match(/<sheet [^>]*name="그래프"[^>]*>/)||[''])[0].match(/r:id="([^"]+)"/)[1],
+    rel=(await z.file('xl/_rels/workbook.xml.rels').async('string')).match(/<Relationship [^>]*>/g).find(x=>x.includes(`Id="${rid}"`)),sp='xl/'+rel.match(/Target="([^"]+)"/)[1].replace(/^\/?(xl\/)?/,''),sn=sp.split('/').pop();
+  z.file(sp,(await z.file(sp).async('string')).replace('</worksheet>',`<drawing xmlns:r="${REL}" r:id="rId1"/></worksheet>`));
+  z.file(`xl/worksheets/_rels/${sn}.rels`,`${X}<Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${REL}/drawing" Target="../drawings/drawing1.xml"/></Relationships>`);
+  const at=(c,r)=>`<xdr:col>${c}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${r}</xdr:row><xdr:rowOff>0</xdr:rowOff>`;
+  z.file('xl/drawings/drawing1.xml',`${X}<xdr:wsDr xmlns:xdr="${NS}drawingml/2006/spreadsheetDrawing" xmlns:a="${NS}drawingml/2006/main">${CH.map((c,i)=>{const x=i%2*8,y=Math.floor(i/2)*17;
+    return `<xdr:twoCellAnchor><xdr:from>${at(x,y)}</xdr:from><xdr:to>${at(x+7,y+16)}</xdr:to><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${i+2}" name="체중 ${i+1}" descr="${svgT(c.t)}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="${NS}drawingml/2006/chart"><c:chart xmlns:c="${NS}drawingml/2006/chart" xmlns:r="${REL}" r:id="rId${i+1}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>`}).join('')}</xdr:wsDr>`);
+  z.file('xl/drawings/_rels/drawing1.xml.rels',`${X}<Relationships xmlns="${NS}package/2006/relationships">${CH.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${REL}/chart" Target="../charts/chart${i+1}.xml"/>`).join('')}</Relationships>`);
+  CH.forEach((c,i)=>{const cat=`<c:cat><c:numRef><c:f>${Q}$${CN(c.c0)}$1:$${CN(c.c1)}$1</c:f><c:numCache><c:formatCode>yy.mm.dd</c:formatCode><c:ptCount val="${c.D.length}"/>${c.D.map((d,j)=>`<c:pt idx="${j}"><c:v>${serial(d)}</c:v></c:pt>`).join('')}</c:numCache></c:numRef></c:cat>`,
+    ser=c.S.map((s,n)=>{const C=WTC[n%WTC.length].slice(1);
+      return `<c:ser><c:idx val="${n}"/><c:order val="${n}"/><c:tx><c:strRef><c:f>${Q}$B$${s.r}:$C$${s.r}</c:f><c:strCache><c:ptCount val="2"/><c:pt idx="0"><c:v>${svgT(s.nm)}</c:v></c:pt><c:pt idx="1"><c:v>${svgT(s.lab)}</c:v></c:pt></c:strCache></c:strRef></c:tx><c:spPr><a:ln w="25400" cap="rnd">${fill(C)}<a:round/></a:ln></c:spPr><c:marker><c:symbol val="${['circle','triangle','square'][n%3]}"/><c:size val="7"/><c:spPr>${fill(C)}<a:ln w="9525">${fill('FFFFFF')}</a:ln></c:spPr></c:marker>${cat}<c:val><c:numRef><c:f>${Q}$${CN(c.c0)}$${s.r}:$${CN(c.c1)}$${s.r}</c:f><c:numCache><c:formatCode>0.0</c:formatCode><c:ptCount val="${s.v.length}"/>${s.v.map((v,j)=>v?`<c:pt idx="${j}"><c:v>${v}</c:v></c:pt>`:'').join('')}</c:numCache></c:numRef></c:val><c:smooth val="0"/></c:ser>`}).join('');
+    z.file(`xl/charts/chart${i+1}.xml`,`${X}<c:chartSpace xmlns:c="${NS}drawingml/2006/chart" xmlns:a="${NS}drawingml/2006/main" xmlns:r="${REL}"><c:roundedCorners val="0"/><c:chart><c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1200" b="1"/></a:pPr><a:r><a:rPr lang="ko-KR" sz="1200" b="1">${fill('17181C')}</a:rPr><a:t>${svgT(c.t)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/><c:plotArea><c:layout/><c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${ser}<c:marker val="1"/><c:axId val="${1000+i*2}"/><c:axId val="${1001+i*2}"/></c:lineChart><c:dateAx><c:axId val="${1000+i*2}"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:numFmt formatCode="m/d" sourceLinked="0"/><c:majorTickMark val="out"/><c:minorTickMark val="none"/><c:tickLblPos val="low"/><c:spPr>${ln('8A8D96')}</c:spPr>${tx(900)}<c:crossAx val="${1001+i*2}"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblOffset val="100"/><c:baseTimeUnit val="days"/><c:majorUnit val="${Math.max(1,Math.ceil((serial(c.D[c.D.length-1])-serial(c.D[0]))/7))}"/><c:majorTimeUnit val="days"/></c:dateAx><c:valAx><c:axId val="${1001+i*2}"/><c:scaling><c:orientation val="minMax"/><c:max val="${Y.hi}"/><c:min val="${Y.lo}"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:majorGridlines><c:spPr>${ln('E4E5EA')}</c:spPr></c:majorGridlines><c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:spPr><a:ln><a:noFill/></a:ln></c:spPr>${tx(900)}<c:crossAx val="${1000+i*2}"/><c:crosses val="min"/><c:crossBetween val="midCat"/><c:majorUnit val="${Y.q}"/></c:valAx></c:plotArea><c:legend><c:legendPos val="b"/><c:overlay val="0"/>${tx(900)}</c:legend><c:plotVisOnly val="1"/><c:dispBlanksAs val="span"/></c:chart></c:chartSpace>`)});
+  z.file('[Content_Types].xml',(await z.file('[Content_Types].xml').async('string')).replace('</Types>',`<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>${CH.map((_,i)=>`<Override PartName="/xl/charts/chart${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`).join('')}</Types>`));
+  return z.generateAsync({type:'arraybuffer',compression:'DEFLATE'})}
 const gC=g=>({m:+g.m||0,f:+g.f||0,indM:g.indM,indF:g.indF});
 const gNotes=g=>notesOf({note:g.memo,notes:g.notes});
 const NUMC='①②③④⑤⑥⑦⑧⑨⑩⑪⑫',nmI=(sx,no)=>(sx==='m'?'♂':'♀')+(NUMC[no-1]||no),labI=o=>[o&&o.ear,o&&o.memo].filter(Boolean).join(' ');
@@ -1882,7 +2025,7 @@ async function gBack(tag,no,x,mut){
 function genHTML(){
   const G=(S.general||[]).map((g,i)=>({...g,i})).filter(gAlive),by={};G.forEach(g=>(by[g.owner||'기타']=by[g.owner||'기타']||[]).push(g));
   if(!G.length)return filt==='일반'?'<p class="dim">아직 없음</p>':'';
-  return `<div class="litter"><h3>일반<span>${G.reduce((a,g)=>a+(+g.m||0)+(+g.f||0),0)}마리 · ${G.length} cage</span></h3></div>`+Object.keys(by).sort((a,b)=>a.localeCompare(b,'ko')).map(o=>`<div class="litter"><h3 style="font-size:14px;display:flex;align-items:center;gap:6px">${esc(ownerL(o))}<span>${by[o].length} cage</span>${canEdit()&&by[o].some(g=>(+g.m||0)+(+g.f||0)>0)?`<button class="btn" data-gbulk="${esc(o)}" style="margin-left:auto;font-size:12.5px;padding:3px 10px">여러 cage 한번에 실험·폐사</button>`:''}</h3><div class="cards">${by[o].map(g=>{const ns=recentN(gNotes(g)),last=(g.gone||[]).slice(-1)[0],tg=indS(gC(g));
+  return `<div class="litter"><h3>일반<span>${G.reduce((a,g)=>a+(+g.m||0)+(+g.f||0),0)}마리 · ${G.length} cage</span></h3></div>`+Object.keys(by).sort((a,b)=>a.localeCompare(b,'ko')).map(o=>`<div class="litter"><h3 style="font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:6px">${esc(ownerL(o))}<span>${by[o].length} cage</span><div class="gbt">${canEdit()||by[o].some(g=>(g.wt||[]).length)?`<button class="btn" data-gwt="${esc(o)}">체중</button>`:''}${canEdit()?`<button class="btn" data-gbulk="${esc(o)}">여러 cage 한번에 실험·폐사</button>`:''}</div></h3><div class="cards">${by[o].map(g=>{const ns=recentN(gNotes(g)),last=(g.gone||[]).slice(-1)[0],tg=indS(gC(g));
     const ij=injDate(g),nj=ij?injDays(ij):0,ms=miceS({m:+g.m||0,f:+g.f||0}),tagH=ij?`<span class="ctag inj2${nj>=35?' late':''}">주입 D${nj<0?'':'+'}${nj}</span>`:'';
     return `<button class="card" style="background:var(--gen)" data-g="${g.i}"><span class="ch gn"><b>${esc(g.no||'번호 없음')}</b></span>${g.dob?`<span class="cd2">${fd(g.dob)} <small>${Math.floor(days(g.dob)/7)}주령</small></span>`:''}<span class="cb">${ms}${tagH}</span>${g.strain&&g.strain!=='C57BL/6'||tg||last||ns.length?`<span class="cf">${g.strain&&g.strain!=='C57BL/6'?`<span>${esc(g.strain)}</span>`:''}${tg?`<span class="memo">🏷 ${esc(tg)}</span>`:''}${last?`<span class="memo">✂ ${esc(goneS(last))}${g.gone.length>1?` (+${g.gone.length-1})`:''}</span>`:''}${ns.length?`<span class="memo">${esc(ns[0].text)}${ns.length>1?` (+${ns.length-1})`:''}</span>`:''}</span>`:''}</button>`}).join('')}</div></div>`).join('')}
 /* 화면에 보이는 연구자 이름 (저장값 owner는 그대로) */
@@ -1971,9 +2114,7 @@ function genAct(i,a){
       $$('.wv').forEach(e=>{const v=parseFloat(e.value);if(!(v>0))return;(r[e.dataset.k]=r[e.dataset.k]||{})[e.dataset.f]=v});
       if(!Object.keys(r).length){toast('체중을 넣어주세요');return}
       const txt=Object.keys(r).map(k=>`${wtKey(k)} ${r[k].w}g`).join(' · ');
-      const okd=await commit(st=>{const x=G(st),W=(x.wt||[]).map(y=>({...y,r:{...y.r}})),o=W.find(y=>y.date===D);
-        if(o){Object.keys(r).forEach(k=>o.r[k]={...(o.r[k]||{}),...r[k]});o.by=ME.nick}else W.push({date:D,by:ME.nick,r});
-        x.wt=W.sort((p,q)=>p.date.localeCompare(q.date))},[{cage:tag,date:D,type:'체중',text:txt}]);if(okd)openGen(i,'wt')};
+      const okd=await commit(st=>wtPut(G(st),D,r),[{cage:tag,date:D,type:'체중',text:txt}]);if(okd)openGen(i,'wt')};
   }
   if(a==='info'){generalForm(i);return}
   F.innerHTML=`<div class="frm">${h}${['exp','death','sex','wt'].includes(a)?dateIn():''}<div class="row"><button class="btn pri" id="fOk">저장</button></div></div>`;
@@ -2331,9 +2472,7 @@ const OPS={
     else if(o.w&&typeof o.w==='object')Object.keys(o.w).forEach(k=>put(find(k),o.w[k]));
     else throw new Error('w 필요 (객체 또는 배열)');
     if(!Object.keys(r).length)throw new Error('넣을 체중 없음');
-    const W=(g.wt||[]).map(y=>({...y,r:{...y.r}})),ex=W.find(y=>y.date===o.date);
-    if(ex){Object.keys(r).forEach(k=>ex.r[k]={...(ex.r[k]||{}),...r[k]});ex.by=ME.nick}else W.push({date:o.date,by:ME.nick,r});
-    g.wt=W.sort((p,q)=>p.date.localeCompare(q.date));
+    wtPut(g,o.date,r);
     return {cage:gTag(g),type:'체중',text:rows.filter(x=>r[x.key]).map(x=>`${x.nm} ${r[x.key].w}g`).join(' · ')}},
   /* 일반 cage 개체 빼기 (실험·사망·안락사). who는 ["♂①","♂②"] 또는 개체 표시 글자 일부, 비우면 cage 전체.
      cage 마리수가 0이 되면 목록에서 내려감 (화면 '실험' 버튼과 같은 결과) */
@@ -2668,7 +2807,7 @@ function drawPres(){
 }
 /* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
    새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
-const VER='20261224060725';let vIdle=Date.now();
+const VER='20261229063747';let vIdle=Date.now();
 ['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
 async function vCheck(){try{
   const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
