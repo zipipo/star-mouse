@@ -225,7 +225,7 @@ button.big{min-height:38px;border:0;border-radius:10px;padding:0 12px;font-size:
 .big.no{color:var(--alert-ink);box-shadow:inset 0 0 0 1.5px var(--alert-ink)}
 .big:disabled{opacity:.45}
 .lgd{max-width:760px;margin-top:14px}.lgd h4{display:flex;align-items:baseline;gap:5px;margin:0 2px 5px;font-size:14px}.lgd h4 small{font-weight:400;color:var(--sub);font-size:12px}.lgd .who{margin-left:auto;flex:none}
-.lgc{display:grid;grid-template-columns:62px 1fr;gap:8px;padding:7px 0;font-size:13.5px}.lgc.gl{grid-template-columns:1fr;gap:2px}.lgc+.lgc{border-top:1px solid var(--line)}.lgn{line-height:24px;overflow-wrap:anywhere}
+.lgc{display:grid;grid-template-columns:62px 1fr;gap:8px;padding:7px 0;font-size:13.5px}.lgc.gl{grid-template-columns:1fr;gap:2px}.lgc+.lgc{border-top:1px solid var(--line)}.lgn{line-height:24px;overflow-wrap:anywhere}.lgn small{display:block;color:var(--sub);font-size:11px;line-height:14px;margin-top:-2px;white-space:nowrap}.lgc.gl .lgn small{display:inline;margin-left:6px}
 .lgr{display:flex;align-items:flex-start;gap:7px;width:100%;border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;line-height:1.5}.lgr+.lgr{margin-top:5px}button.lgr{cursor:pointer}.lgr .tk{flex:none;font-size:12px;padding:1px 8px;line-height:20px;box-shadow:none;margin:1px 0}.lgx{min-width:0;flex:1;overflow-wrap:anywhere;word-break:keep-all;padding-top:1px}.lgr small{flex:none;color:var(--sub);font-size:12px;line-height:23px}.lgr.undone{opacity:.5}.lgr.undone .lgx{text-decoration:line-through}
 .tdup{margin-top:12px}.tdup summary{cursor:pointer;font-weight:400;padding:8px 2px}
 .card .lab{font-size:16px}.card .lp,.ck .lp{display:block;white-space:nowrap}.card .ls,.ck .ls{display:none}.t2 .lp{white-space:nowrap}
@@ -1235,11 +1235,14 @@ const tkC=t=>{t=String(t||'');return /사망|안락사|폐사/.test(t)?'t-d':/�
 const BC={mate:'t-mt',mateEnd:'t-mt',birth:'t-b',noBirth:'t-b',birthUndo:'t-b',wean:'t-wn',move:'t-c',death:'t-d',exp:'t-x',census:'t-n',sex:'t-n',ind:'t-n',wt:'t-w',memo:'t-m',edit:'t-i',rename:'t-i',relabel:'t-i',info:'t-i'};
 /* 날짜별 기록 (유진 12/17: 표 디자인 아쉬움): 날짜 제목 아래 흰 종이 한 장, cage마다 한 번만 이름. 그날 입력한 사람이 한 명이면 날짜 옆에 한 번.
    되돌린 기록은 줄 그은 한 줄로만 (되돌림 줄 따로 안 냄). 줄을 누르면 수정 */
-function logH(L){const W='일월화수목금토',Y=todayS().slice(0,4),G=new Map(),tg=new Set(EVENTS.map(ugrp));
+/* cage 이름 아래 작은 DOB (유진 12/30). 없어진 cage는 litter 번호로 찾음. 일반 cage는 같은 번호에 DOB가 둘 이상이면 안 씀 */
+function logDob(L){const G=new Map();if(L.some(e=>/^일반/.test(e.cage||'')))[...(S.general||[]),...pastG().map(x=>x.g)].forEach(g=>{if(!g.dob)return;const k='일반 '+(g.no||'');G.set(k,(G.get(k)||new Set()).add(g.dob))});
+  return c=>{c=String(c||'');if(/^일반/.test(c)){const x=G.get(c);return x&&x.size===1?[...x][0]:''}return (lit(litOf(c))||{}).dob||''}}
+function logH(L){const dobC=logDob(L),dobH=c=>{const x=dobC(c);return x?`<small title="DOB">${fd(x)}</small>`:''};const W='일월화수목금토',Y=todayS().slice(0,4),G=new Map(),tg=new Set(EVENTS.map(ugrp));
   L.filter(e=>!(e.undoOf&&tg.has(e.undoOf))).forEach(e=>{const k=String(e.date||'');if(!G.has(k))G.set(k,[]);G.get(k).push(e)});
   if(!G.size)return '<div class="dim">아직 없음</div>';
   return [...G].map(([D,E])=>{const ok=/^\d{4}-\d{2}-\d{2}$/.test(D),ps=[...new Set(E.map(e=>whoN(e.by)))],one=ps.length===1,C=[...new Set(E.map(cageV))];
-    return `<section class="lgd"><h4>${ok?`${dWrap(D,D.slice(0,4)===Y?md(D):D.slice(2).replace(/-/g,'.'))} <small>${W[d(D).getDay()]}</small>`:esc(D||'-')}${one&&ps[0]?`<small class="who">${esc(ps[0])}</small>`:''}</h4><div class="ts">${C.map(c=>`<div class="lgc${LK==='일반'?' gl':''}"><span class="lgn">${esc(LK==='일반'?String(c).replace(/^일반 /,''):c)}</span><div>${E.filter(e=>cageV(e)===c).map(e=>{const ud=undoneOf(e),t=canEdit()&&e.id?'button':'div';
+    return `<section class="lgd"><h4>${ok?`${dWrap(D,D.slice(0,4)===Y?md(D):D.slice(2).replace(/-/g,'.'))} <small>${W[d(D).getDay()]}</small>`:esc(D||'-')}${one&&ps[0]?`<small class="who">${esc(ps[0])}</small>`:''}</h4><div class="ts">${C.map(c=>`<div class="lgc${LK==='일반'?' gl':''}"><span class="lgn">${esc(LK==='일반'?String(c).replace(/^일반 /,''):c)}${dobH(c)}</span><div>${E.filter(e=>cageV(e)===c).map(e=>{const ud=undoneOf(e),t=canEdit()&&e.id?'button':'div';
       let x=slim(viewX(e));const own=` × ♀1 ${e.cage}`;if(x.endsWith(own))x=x.slice(0,-own.length); // 암컷이 제자리면 수컷만
       return `<${t} class="lgr${ud?' undone':''}"${t==='button'?` data-ev="${esc(e.id)}"`:''}>${chipT(viewT(e))}<span class="lgx">${esc(x)}</span>${ud?`<small>되돌림</small>`:''}${!one&&e.by?`<small class="who">${esc(whoN(e.by))}</small>`:''}</${t}>`}).join('')}</div></div>`).join('')}</div></section>`}).join('')}
 function renderLog(){
@@ -2807,7 +2810,7 @@ function drawPres(){
 }
 /* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
    새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
-const VER='20261229063747';let vIdle=Date.now();
+const VER='20261230122953';let vIdle=Date.now();
 ['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
 async function vCheck(){try{
   const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
