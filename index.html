@@ -2641,9 +2641,11 @@ const dotD=s=>s?s.replace(/-/g,'.'):'';
 const litOf=id=>{const c=S.cages.find(x=>x.id===id);if(c)return c.litter;let b='';S.litters.forEach(l=>{if((id===l.key||String(id).startsWith(l.key+'-'))&&l.key.length>b.length)b=l.key});return b};
 /* 메이팅 기록의 날짜 대신 cage의 지금 Mating 시작일(mate.start → wait → 출산 때 저장한 fromWait).
    정보 수정으로 시작일을 고쳐도 기록 날짜는 그대로라서. 그 cage의 마지막 메이팅 기록에만 적용 (지난 회차는 기록 날짜) */
-function mateDate(e){if(e.type!=='메이팅')return e.date;const c=S.cages.find(x=>x.id===e.cage);if(!c)return e.date;
-  const last=EVENTS.filter(x=>x.type==='메이팅'&&x.cage===e.cage&&!undoneOf(x)).map(x=>x.date).sort().pop();if(e.date!==last)return e.date;
-  const s=c.mate?c.mate.start:c.wait?c.wait:c.pups&&c.pups.fromWait&&c.pups.born>=e.date?c.pups.fromWait:null;return s||e.date}
+/* 대기 · 새끼가 끝나 cage에 시작일이 없으면 「Mating 시작 A → B」 정보 수정 기록을 따라감 (12/31 FAH 1 · 2: 10/28에 입력, 11/3에 10/19로 고쳤는데 출산 · 분리 뒤 10/28로 돌아가 보임) */
+const mateFix=e=>{let x=e.date;EVENTS.filter(y=>y.cage===e.cage&&y.type==='정보 수정'&&y.date>=e.date).reverse().forEach(y=>{const m=String(y.text||'').match(/Mating 시작 (\d\d\.\d\d\.\d\d) → (\d\d\.\d\d\.\d\d)/);if(m&&m[1]===fd(x))x='20'+m[2].replace(/\./g,'-')});return x};
+function mateDate(e){if(e.type!=='메이팅')return e.date;const c=S.cages.find(x=>x.id===e.cage);if(!c)return mateFix(e);
+  const last=EVENTS.filter(x=>x.type==='메이팅'&&x.cage===e.cage&&!undoneOf(x)).map(x=>x.date).sort().pop();if(e.date!==last)return mateFix(e);
+  const s=c.mate?c.mate.start:c.wait?c.wait:c.pups&&c.pups.fromWait&&c.pups.born>=e.date?c.pups.fromWait:null;return s||mateFix(e)}
 const LEG_INFO=['사망','안락사','실험','실사','성별 수정','반입'], LEG_PLAN=['메이팅','메이팅 취소','출산','출산 없음','출산 취소','출산 대기','새끼 암수 분리','합사','이동','새 cage'];
 const legTxt=t=>String(t||'').replace(/\s*\(DOB [^)]*\)/g,'').replace(/ from /g,' ').trim();
 function legRows(L){
@@ -2874,7 +2876,7 @@ function drawPres(){
 }
 /* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
    새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
-const VER='20261231133257';let vIdle=Date.now();
+const VER='20261231135052';let vIdle=Date.now();
 ['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
 async function vCheck(){try{
   const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
