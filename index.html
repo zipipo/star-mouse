@@ -744,18 +744,18 @@ function mateLab(c){if(!c.m&&!c.f)return null;const n=Math.max(c.f?mateDays(c.id
   if(n)return {k:'y',t:`Mating ${n}회`,n};if(((lit(c.litter)||{}).hist||[]).some(h=>/메이팅|mating/i.test(h.text||'')))return {k:'q',t:'이력 확인'};
   const a=ageD(c);return a!=null&&a<MATE_AGE.min?null:{k:'n',t:'Mating 전'}}
 const mateChip=c=>{const x=mateLab(c);return x?`<span class="mx mx-${x.k}${c.f&&x.n>=MATE_MAX?' late':''}">${x.k==='y'?'♥ ':''}${x.t}</span>`:''};
-/* Mating 취소 (유진 12/31): 잘못 합사한 것을 없던 일로. ♂는 원래 cage로, 이때 새 cage로 나눈 ♀도 원래 cage로. 출산 대기는 안 켬.
+/* Mating 취소 (유진 12/31): 잠깐 합사했다가 뺀 것. 「잠깐 합사했다가 분리」 한 줄은 남김 (인수인계 엑셀에도). ♂는 원래 cage로, 이때 새 cage로 나눈 ♀도 원래 cage로. 출산 대기는 안 켬.
    원래 cage도 같이 취소할 수 있게 ♂부터 다 빼고 ♀를 옮김. 메이팅 기록은 '취소된 메이팅'으로 바꿔(marks) 횟수 · 이력 · 엑셀에서 빠짐 */
 const mateEvOf=c=>c.mate&&EVENTS.find(e=>e.type==='메이팅'&&e.cage===c.id&&!undoneOf(e)&&mateDate(e)===c.mate.start)||null;
 function undoMates(st,ids,why=''){const L=ids.map(id=>{const c=C(st,id);if(!c.mate)throw new Error(id+' Mating 중 아님');if(c.pups)throw new Error(id+' 새끼 있음 · 출산 취소부터');
-    const e=mateEvOf(S.cages.find(x=>x.id===id)||c);return {c,e,p:e?mateTx(e.text):{},start:c.mate.start}});
+    const e=mateEvOf(S.cages.find(x=>x.id===id)||c);const p=e?mateTx(e.text):{};return {c,e,p,start:c.mate.start,who:`♂${p.mn||c.mate.n} ${p.mc||c.mate.from} × ♀${p.fn||c.f} ${p.fc||c.id}`,t:''}});
   L.forEach(x=>{const {c}=x,s=C(st,c.mate.from),n=Math.min(c.mate.n,c.m);if(s.f&&s.mate)throw new Error(`${s.id}가 Mating 중`);capE(s.id,s.m+s.f+n);
-    c.m-=n;s.m+=n;x.t=`♂${n} → ${s.id}`;c.mate=null;c.wait=null;c.dad=null});
+    c.m-=n;s.m+=n;c.mate=null;c.wait=null;c.dad=null});
   L.forEach(x=>{const {c,p}=x,o=p.fc&&p.fc!==c.id&&st.cages.find(y=>y.id===p.fc);if(!o||!c.f)return;const n=Math.min(p.fn,c.f);
-    if(o.mate||o.wait||o.pups||o.m||o.litter!==c.litter||o.f+n>CAP){x.t+=` · ♀${c.f}는 ${c.id}에 그대로`;return}
-    c.f-=n;o.f+=n;x.t+=` · ♀${n} → ${o.id}`;
+    if(o.mate||o.wait||o.pups||o.m||o.litter!==c.litter||o.f+n>CAP){x.t=` · ♀${c.f}는 ${c.id}에 그대로`;return}
+    c.f-=n;o.f+=n;
     if(!c.f&&!c.m&&!c.name&&!c.note&&!(c.notes||[]).length&&!st.cages.some(y=>y.mate&&y.mate.from===c.id))st.cages=st.cages.filter(y=>y!==c)});
-  return L.map(x=>({cage:x.c.id,type:'메이팅 취소',text:`${fd(x.start)} 시작 · ${x.t}${why?' · '+why:''}`,mid:x.e&&x.e.id}))}
+  return L.map(x=>({cage:x.c.id,type:'메이팅 취소',text:`${fd(x.start)} ${x.who} 잠깐 합사했다가 분리${x.t}${why?' · '+why:''}`,mid:x.e&&x.e.id}))}
 const OFF_T='취소된 메이팅',mateOffM=R=>R.filter(r=>r.mid).map(r=>({id:r.mid,patch:{type:OFF_T}})),noMid=({mid,...r})=>r;
 const lastEv=(cid,types)=>EVENTS.filter(e=>e.cage===cid&&types.includes(e.type)).map(e=>e.date).sort().pop();
 function mateWarn(fc,f,mc,n,date=todayS()){
@@ -1694,7 +1694,7 @@ function actForm(c,a){
   if(a==='mateUndo'){
     /* 같은 날 시작해 같은 cage에서 온 쌍은 한 번에 고를 수 있게 */
     const src=x=>{const e=mateEvOf(x),p=e?mateTx(e.text):{};return [x.mate.from,p.fc||x.id]},A=src(c),sib=S.cages.filter(x=>x.id!==id&&x.mate&&!x.pups&&x.mate.start===c.mate.start&&src(x).some(y=>A.includes(y)));
-    h=`<div>잘못 합사한 Mating을 없던 일로 · 횟수에 안 들어감, 출산 대기도 안 켜짐</div><div id="muP" class="dim"></div>
+    h=`<div>쥐를 원래 cage로 돌리고 「잠깐 합사했다가 분리」 기록을 남김 · Mating 횟수에는 안 들어감</div><div id="muP" class="dim"></div>
       ${sib.length?`<div class="row"><span>같이 취소</span>${sib.map(x=>`<label class="chip"><input type="checkbox" class="muS" value="${esc(x.id)}"> ${esc(x.id)}</label>`).join('')}</div>`:''}<input id="fMemo" placeholder="사유 (선택)">`;
     const ids=()=>[id,...[...$$('.muS')].filter(x=>x.checked).map(x=>x.value)],pv=()=>{try{$('#muP').innerHTML=undoMates(clone(S),ids()).map(r=>`${esc(r.cage)} · ${esc(r.text)}`).join('<br>')}catch(e){$('#muP').textContent=e.message}};
     setTimeout(()=>{if(!$('#muP'))return;pv();$$('.muS').forEach(e=>e.onchange=pv)});
@@ -2635,7 +2635,7 @@ const litOf=id=>{const c=S.cages.find(x=>x.id===id);if(c)return c.litter;let b='
 function mateDate(e){if(e.type!=='메이팅')return e.date;const c=S.cages.find(x=>x.id===e.cage);if(!c)return e.date;
   const last=EVENTS.filter(x=>x.type==='메이팅'&&x.cage===e.cage&&!undoneOf(x)).map(x=>x.date).sort().pop();if(e.date!==last)return e.date;
   const s=c.mate?c.mate.start:c.wait?c.wait:c.pups&&c.pups.fromWait&&c.pups.born>=e.date?c.pups.fromWait:null;return s||e.date}
-const LEG_INFO=['사망','안락사','실험','실사','성별 수정','반입'], LEG_PLAN=['메이팅','출산','출산 없음','출산 취소','출산 대기','새끼 암수 분리','합사','이동','새 cage'];
+const LEG_INFO=['사망','안락사','실험','실사','성별 수정','반입'], LEG_PLAN=['메이팅','메이팅 취소','출산','출산 없음','출산 취소','출산 대기','새끼 암수 분리','합사','이동','새 cage'];
 const legTxt=t=>String(t||'').replace(/\s*\(DOB [^)]*\)/g,'').replace(/ from /g,' ').trim();
 function legRows(L){
   return S.litters.filter(l=>l.line===L).sort((a,b)=>(parseFloat(a.no)||0)-(parseFloat(b.no)||0)||String(a.no).localeCompare(String(b.no))).map(l=>{
@@ -2865,7 +2865,7 @@ function drawPres(){
 }
 /* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
    새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
-const VER='20261231123943';let vIdle=Date.now();
+const VER='20261231124256';let vIdle=Date.now();
 ['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
 async function vCheck(){try{
   const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
