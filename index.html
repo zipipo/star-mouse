@@ -725,8 +725,14 @@ const ageD=x=>{const l=x&&lit(x.litter);return l?days(l.dob):null};
 /* cage마다 Mating에 쓴 날짜 (유진 12/31: 같은 날 여러 쌍으로 나눠도 1회, Mating에 안 쓰고 남은 쥐는 안 셈).
    기록을 옛날부터 훑어 따라감: 합사 = ♀는 그 cage에, ♂는 원래 cage에. 새 cage로 나가거나 이동하면 이력도 따라감. 취소한 Mating은 안 셈 */
 let MIX=null;
+/* 사이트 전 엑셀(Mouse data information) Mating 이력 (유진 12/31). XL_SURE: 그 cage 쥐가 다 Mating한 것이 엑셀에서 확인되는 날 → 횟수에 셈.
+   XL_MAY: litter에는 있는데 어느 쥐였는지 안 적힌 것 → 「1~3회」의 위쪽 수.
+   FAH 2 ♀3 모두 5/26 (3 cage), FAH 5 ♂2 × ♀3 8/11 (남은 ♀2 = 출산모 · Mating 실패 ♀), FRG 3 ♀3 9/2 (9/24 · 25에 모두 출산) */
+const XL_SURE={f:{'FAH 2-A':['2026-05-26'],'FAH 2-B':['2026-05-26'],'FAH 5-B':['2026-08-11'],'FRG 3-B':['2026-09-02']},m:{'FAH 5-A':['2026-08-11']}};
+const XL_MAY={'FAH 1':{f:['2026-03-09','2026-04-13'],m:['2026-03-09','2026-04-13','2026-07-17']},'FAH 2':{f:['2026-07-17']},'FAH 4':{f:['2026-08-05 출산']},'FRG 2':{f:['2026-03-20','2026-05-26']},'FRG 3':{f:['2026-03-20','2026-05-26'],m:['2026-03-20','2026-05-26','2026-09-02']}};
+const mateMay=(c,sx)=>((XL_MAY[c.litter]||{})[sx]||[]).filter(x=>!mateDays(c.id,sx).includes(x));
 function mateIx(){if(MIX&&MIX.E===EVENTS&&MIX.S===S)return MIX;
-  const f={},m={},add=(o,k,v)=>{o[k]=new Set([...(o[k]||[]),...v])},T=EVENTS.filter(e=>['메이팅','이동','새 cage','cage 번호','새끼 암수 분리'].includes(e.type)&&!undoneOf(e)).reverse();
+  const sd=o=>Object.fromEntries(Object.entries(DEMO?{}:o).map(([k,v])=>[k,new Set(v)])),f=sd(XL_SURE.f),m=sd(XL_SURE.m),add=(o,k,v)=>{o[k]=new Set([...(o[k]||[]),...v])},T=EVENTS.filter(e=>['메이팅','이동','새 cage','cage 번호','새끼 암수 분리'].includes(e.type)&&!undoneOf(e)).reverse();
   T.forEach((e,i)=>{const t=String(e.text||'');let x;
     if(e.type==='메이팅'){const P=mateTx(t),D=mateDate(e);if(P.fc&&P.fc!==e.cage)f[e.cage]=new Set(f[P.fc]||[]);add(f,e.cage,[D]);if(P.mc)add(m,P.mc,[D]);
       /* 이동 기록 없이 원래 cage로 합친 예전 것: 그 cage에 ♀가 없고 나간 기록도 없으면 원래 cage로 봄 */
@@ -740,9 +746,12 @@ const mateTx=t=>{const g=sx=>String(t||'').match(new RegExp(sx+'(\\d+) from (.+?
 const mateDays=(id,sx='f')=>[...(mateIx()[sx][id]||[])].sort();
 const mateCount=fid=>mateDays(fid).length;
 /* 카드 · Mating 창 표시: n = 이 cage 쥐를 Mating에 쓴 횟수. 사이트 전 litter 이력만 있으면 어느 쥐인지 몰라 '이력 확인', 6주령 전이면 표시 안 함 */
-function mateLab(c){if(!c.m&&!c.f)return null;const n=Math.max(c.f?mateDays(c.id).length:0,c.m?mateDays(c.id,'m').length:0);
-  if(n)return {k:'y',t:`Mating ${n}회`,n};if(((lit(c.litter)||{}).hist||[]).some(h=>/메이팅|mating/i.test(h.text||'')))return {k:'q',t:'이력 확인'};
+function mateLab(c){if(!c.m&&!c.f)return null;const F=c.f?mateDays(c.id).length:0,M=c.m?mateDays(c.id,'m').length:0,n=Math.max(F,M),sx=c.f&&F>=M?'f':'m',x=mateMay(c,sx).length;
+  if(n||x)return {k:'y',t:`Mating ${n}${x?'~'+(n+x):''}회`,n,x,sx};if(((lit(c.litter)||{}).hist||[]).some(h=>/메이팅|mating/i.test(h.text||'')))return {k:'q',t:'이력 확인'};
   const a=ageD(c);return a!=null&&a<MATE_AGE.min?null:{k:'n',t:'Mating 전'}}
+/* cage 창: 센 날짜와 어느 쥐인지 안 적힌 엑셀 이력 */
+const mateNote=c=>{const x=mateLab(c);if(!x||x.k!=='y')return '';const f=a=>a.map(y=>fd(y.slice(0,10))+y.slice(10)).join(' · '),D=mateDays(c.id,x.sx),Y=mateMay(c,x.sx);
+  return `<div class="dim">Mating ${D.length?f(D):''}${Y.length?`${D.length?' / ':''}엑셀 ${f(Y)} (어느 ${x.sx==='f'?'♀':'♂'}인지 안 적힘)`:''}</div>`};
 const mateChip=c=>{const x=mateLab(c);return x?`<span class="mx mx-${x.k}${c.f&&x.n>=MATE_MAX?' late':''}">${x.k==='y'?'♥ ':''}${x.t}</span>`:''};
 /* Mating 취소 (유진 12/31): 잠깐 합사했다가 뺀 것. 「잠깐 합사했다가 분리」 한 줄은 남김 (인수인계 엑셀에도). ♂는 원래 cage로, 이때 새 cage로 나눈 ♀도 원래 cage로. 출산 대기는 안 켬.
    원래 cage도 같이 취소할 수 있게 ♂부터 다 빼고 ♀를 옮김. 메이팅 기록은 '취소된 메이팅'으로 바꿔(marks) 횟수 · 이력 · 엑셀에서 빠짐 */
@@ -1598,7 +1607,7 @@ function openCage(id,act){
   const src=c.mate&&S.cages.find(x=>x.id===c.mate.from),evA=x=>canEdit()&&x.id?` class="tap" data-ev="${esc(x.id)}"`:canEdit()&&x.hi!=null?` class="tap" data-hi="${x.hi}"`:'';
   $('#dB').innerHTML=`<div class="dim">${l.dob.slice(2).replace(/-/g,'.')} · ${ageS(l.dob)} · Dam ${esc(l.mom)}${l.dad?' · Sire '+esc(l.dad):''}${c.mate?` · ♂ ${c.mate.from}${src?` (${dobS(src)})`:''}`:''}</div>${old32h(c.litter)?`<div class="dim">${esc(c.litter)} litter: ${esc(old32h(c.litter))}</div>`:''}
    ${BR&&BR.flags.length?`<div style="margin-top:4px;font-size:13px;color:var(--alert-ink)">암컷 교체 시기 · ${esc(BR.flags.join(' · '))}</div>`:''}
-   <div style="margin:8px 0">${mice(c)}${mateChip(c)} ${s?`<span class="st${s.late?' late':''}" style="font-size:13px">${s.w||s.t}</span>`:''}</div>${PASTK===id&&!shown(c)?reviveH():''}
+   <div style="margin:8px 0">${mice(c)}${mateChip(c)} ${s?`<span class="st${s.late?' late':''}" style="font-size:13px">${s.w||s.t}</span>`:''}</div>${mateNote(c)}${PASTK===id&&!shown(c)?reviveH():''}
    ${canEdit()?(()=>{const IG=[['edit','날짜 · DOB'],['rename','이름'],['relabel','cage 번호'],['sex','성별']].filter(([k])=>can(c,k)),ik=IG.map(x=>x[0]);
      return qaBar(AB.filter(x=>MAIN_A.includes(x[0])),[...AB.filter(x=>!MAIN_A.includes(x[0])&&x[0]!=='birthUndo'&&!ik.includes(x[0])),...(IG.length?[[IG[0][0],'정보 수정',3]]:[])],act,'data-a',IG)})()+'<div id="form"></div>':''}
    ${(()=>{const EV=evs.filter(e=>e.type!=='메모'),TL=[...old32(c.litter,EV).map(o=>({d:o.d,o32:1,o})),...ns.map(n=>({d:n.t||'',memo:1,n})),...EV.map(e=>({d:e.date+' '+(e.ts?.toDate?.().toTimeString().slice(0,5)||''),e})),...hist.map(h=>({d:h.date+' '+(h.ts?.toDate?.().toTimeString().slice(0,5)||''),h}))].sort((a,b)=>(b.d||'0').localeCompare(a.d||'0'));
@@ -2865,7 +2874,7 @@ function drawPres(){
 }
 /* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
    새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
-const VER='20261231124256';let vIdle=Date.now();
+const VER='20261231133257';let vIdle=Date.now();
 ['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
 async function vCheck(){try{
   const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
