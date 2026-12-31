@@ -47,6 +47,8 @@ description: 유진이 동물실에서 한 작업(물 교체, Mating 종료(수�
 |---|---|---|
 | `mateEnd` | cage, date | Mating 종료: 수컷을 원래 cage(mate.from)로 돌려보내고 출산 대기로. 화면·기록·엑셀·카톡에는 'Mating 종료'로 보이고, 저장 타입은 예전대로 '수컷 빼기' |
 | `birth` | cage, date, n?, unk?, join?, text? | 새끼 n. 같은 날·같은 엄마 litter·같은 아빠 litter가 이미 있으면 그 번호로 묶음 (랩 라벨 10-A, 10-B, 10-C처럼). 따로 번호를 주려면 `"join":false`, 특정 litter로 묶으려면 `"join":"FAH 10"`. 작아서 못 셌으면 `"unk":true` |
+| `mate` | cage(♀ cage), f, male(♂ cage), m, date, id? | Mating 합사. ♀ 일부만이면 새 cage로 나눔 (`id`를 주면 그 번호) |
+| `mateUndo` | cage 또는 cages:[…], date, text? | 잘못 합사한 Mating 취소: ♂ · 나눈 ♀를 원래 cage로, 출산 대기 안 켬, 메이팅 기록은 횟수 · 이력 · 엑셀에서 빠짐. ♀가 온 cage도 취소할 쌍이면 `cages`에 같이 넣음 |
 | `birthUndo` | cage, date, wait?, text? | 출산 취소: 새끼(c.pups) 지우고 그 litter 삭제(분리된 cage 있으면 종료), 출산 대기로 되돌림. 대기 기준일은 출산 때 저장한 `fromWait`, 예전 기록(fromWait 없음)이면 `wait`(Mating 시작일) 필수 |
 | `noBirth` | cage, date | 출산 대기 해제 |
 | `ntCard` | cage, date | 출산 cage 라벨에 '케이지 교체 금지' 카드 걸었음 (`pups.card`) |

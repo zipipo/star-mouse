@@ -231,6 +231,7 @@ button.big{min-height:38px;border:0;border-radius:10px;padding:0 12px;font-size:
 .card .lab{font-size:16px}.card .lp,.ck .lp{display:block;white-space:nowrap}.card .ls,.ck .ls{display:none}.t2 .lp{white-space:nowrap}
 .card{gap:3px;padding:8px 10px;border-radius:12px;justify-content:flex-start}.cards{gap:6px;align-items:stretch}.card .cb{flex-wrap:nowrap;height:22px}.card[data-g] .cb{flex-wrap:wrap;height:auto;min-height:22px}.card .cb .memo{min-width:0;flex:1}.cm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;line-height:1.4;color:var(--sub);overflow-wrap:anywhere}.card .cb .mg{flex:none;margin-left:auto}.card .cb .mg img{height:26px;width:auto;display:block}.litter{margin-bottom:10px}.litter h3{margin-bottom:4px}
 .ch,.cb{display:flex;align-items:center;justify-content:space-between;gap:3px 6px;min-width:0}.ch{min-height:22px;flex-wrap:wrap}.ch>b{font-size:14px;font-weight:400;white-space:nowrap;flex:none;max-width:100%}.ch>.ms,.ch>.ctag{margin-left:auto}.ch.gn>b{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.3;flex:1}.cb .ctag{align-self:center;font-size:11px;padding:1px 7px}.lhr{border:0;border-top:1px solid color-mix(in srgb,var(--fg) 16%,transparent);margin:14px 0 12px}.cb{min-height:20px;flex-wrap:wrap}
+.mx{flex:none;font-size:11px;line-height:1.4;padding:0 7px;border-radius:99px;white-space:nowrap}.mx-y{background:#ece6ff;color:#6a3fd6}.mx-n,.mx-q{color:var(--sub);box-shadow:inset 0 0 0 1px var(--line)}.mx-q{border-radius:5px}.mx.late{color:var(--alert-ink);box-shadow:inset 0 0 0 1px var(--alert-ink)}@media (prefers-color-scheme:dark){.mx-y{background:rgba(150,120,255,.22);color:#c3b0ff}}
 .ch .ctag{align-self:center;flex:none;font-size:11px;padding:1px 7px}.ctag.cmt{background:#fff;color:#b8326e;box-shadow:inset 0 0 0 1px #f3bcd3}.ctag.cmt.late,.ctag.inj2.late{color:var(--alert-ink);box-shadow:inset 0 0 0 1px var(--alert-ink)}.ctag.inj2{background:var(--bg);color:var(--acc-ink);box-shadow:inset 0 0 0 1px var(--line)}
 .ms{display:inline-flex;align-items:center;gap:7px;flex:none;font-size:12px;line-height:1.2;white-space:nowrap;color:var(--fg)}.ms b{font-size:13.5px;margin-right:2px}.ms i{display:inline-block;width:15px;height:15px;background:url(baby.png) center/contain no-repeat;vertical-align:-3px;margin-right:2px}
 .do{font-size:12px;font-weight:400;color:var(--sub);white-space:nowrap;margin-left:auto}.do.late{color:var(--alert-ink)}.cd2{font-size:13px;font-weight:400}.cd2 small{font-weight:400;color:var(--sub);font-size:12px}.cd2 .lp{display:inline!important;margin-right:8px}
@@ -592,7 +593,9 @@ async function undoSave(id){
   if((u&&u.done)||(h&&undoneOf(h))){toast('이미 되돌림');return false}
   const ids=[...new Set([...(u?u.ids:[]),...evs.map(x=>x.id)])];
   /* 되돌린 저장은 기록째 지움. 되돌림 기록은 어떤 경우에도 안 남김 (유진 12/21) */
-  const r=await revertDel(st=>revertChg(st,chg),ids,[]);
+  /* Mating 취소를 되돌리면 숨긴 메이팅 기록도 다시 살림 */
+  const off=evs.filter(x=>x.type==='메이팅 취소'),back=off.map(x=>EVENTS.find(y=>y.type===OFF_T&&y.cage===x.cage&&String(x.text).startsWith(fd(y.date)+' '))).filter(Boolean).map(y=>({id:y.id,patch:{type:'메이팅'}}));
+  const r=await revertDel(st=>revertChg(st,chg),ids,back);
   if(r&&u)u.done=1;return r}
 async function revertDel(mut,ids,patches){
   if(SAVING){toast('저장 중이에요');return false}SAVING=true;
@@ -607,7 +610,7 @@ function sortEv(a){return a.sort((x,y)=>String(y.date||'').localeCompare(String(
 /* 쥐 관리와 무관한 기록(멤버·기록 삭제/수정/정리·작업 붙여넣기)은 기록 탭·당번 기록·엑셀에서 숨김 */
 /* 다운로드 기록은 이제 안 남기고, 예전에 남은 줄도 안 보이게 */
 const DL_T=['인수인계 엑셀','월간 현황조사표','cage별 표 엑셀'];
-const HIDE_T=['기록 수정','이력 수정','정보 수정','메모 수정','메모 지움','당번 메모 수정','당번 메모 지움','인수인계 수정'],isHid=e=>HIDE_T.includes(e.type)||DL_T.includes(e.type)||(e.type==='상태 변경'&&e.chg&&!e.chg.big&&!Object.keys(e.chg.cages||{}).length&&!Object.keys(e.chg.litters||{}).length&&Object.keys(e.chg.keys||{}).length&&Object.keys(e.chg.keys).every(k=>['xls','countLog','reportDone','ntSkip','snoozeTo','snooze'].includes(k))),META_T=['기록 삭제','기록 수정','기록 정리','작업 붙여넣기','권한','당번표 이름','내 정보'],isMeta=e=>e.cage==='멤버'||META_T.includes(e.type);
+const HIDE_T=['취소된 메이팅','기록 수정','이력 수정','정보 수정','메모 수정','메모 지움','당번 메모 수정','당번 메모 지움','인수인계 수정'],isHid=e=>HIDE_T.includes(e.type)||DL_T.includes(e.type)||(e.type==='상태 변경'&&e.chg&&!e.chg.big&&!Object.keys(e.chg.cages||{}).length&&!Object.keys(e.chg.litters||{}).length&&Object.keys(e.chg.keys||{}).length&&Object.keys(e.chg.keys).every(k=>['xls','countLog','reportDone','ntSkip','snoozeTo','snooze'].includes(k))),META_T=['기록 삭제','기록 수정','기록 정리','작업 붙여넣기','권한','당번표 이름','내 정보'],isMeta=e=>e.cage==='멤버'||META_T.includes(e.type);
 const logEv=e=>ME&&canEdit()?Store.log({date:todayS(),by:ME.nick,...e}).catch(err=>console.warn('log',err)):null;
 const evS=e=>`${fd(e.date)} ${e.cage} ${e.type}${e.text?' '+e.text:''}`;
 async function editEv(id,patch,mut,log){
@@ -719,7 +722,41 @@ const ntbcNext=()=>{const L=(S.ntbcLog||[]).filter(x=>x.scope==='전체').map(x=
 /* 프로토콜 경고: Mating 주령, 비율, 출산·분리 후 회복, 암컷 Mating 횟수 */
 const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\-]/g,'\\$&');
 const ageD=x=>{const l=x&&lit(x.litter);return l?days(l.dob):null};
-const mateCount=fid=>{const re=new RegExp('♀\\d+ from '+reEsc(fid)+'(?![-A-Z0-9])');return EVENTS.filter(e=>e.type==='메이팅'&&(e.cage===fid||re.test(e.text||''))).length};
+/* cage마다 Mating에 쓴 날짜 (유진 12/31: 같은 날 여러 쌍으로 나눠도 1회, Mating에 안 쓰고 남은 쥐는 안 셈).
+   기록을 옛날부터 훑어 따라감: 합사 = ♀는 그 cage에, ♂는 원래 cage에. 새 cage로 나가거나 이동하면 이력도 따라감. 취소한 Mating은 안 셈 */
+let MIX=null;
+function mateIx(){if(MIX&&MIX.E===EVENTS&&MIX.S===S)return MIX;
+  const f={},m={},add=(o,k,v)=>{o[k]=new Set([...(o[k]||[]),...v])},T=EVENTS.filter(e=>['메이팅','이동','새 cage','cage 번호','새끼 암수 분리'].includes(e.type)&&!undoneOf(e)).reverse();
+  T.forEach((e,i)=>{const t=String(e.text||'');let x;
+    if(e.type==='메이팅'){const P=mateTx(t),D=mateDate(e);if(P.fc&&P.fc!==e.cage)f[e.cage]=new Set(f[P.fc]||[]);add(f,e.cage,[D]);if(P.mc)add(m,P.mc,[D]);
+      /* 이동 기록 없이 원래 cage로 합친 예전 것: 그 cage에 ♀가 없고 나간 기록도 없으면 원래 cage로 봄 */
+      const c=S.cages.find(y=>y.id===e.cage);if(P.fc&&P.fc!==e.cage&&!(c&&c.f)&&!EVENTS.some(y=>y.cage===e.cage&&y.date>=e.date&&['이동','새 cage','사망','안락사','실험','cage 번호'].includes(y.type)))add(f,P.fc,[D])}
+    else if(e.type==='cage 번호'){if(x=t.match(/^(.+?) → (.+?)(?= · |$)/))[f,m].forEach(o=>{if(o[x[1]]){o[x[2]]=o[x[1]];delete o[x[1]]}})}
+    else if(e.type==='새끼 암수 분리')t.split(' / ').forEach(y=>{const k=(y.match(/^(.+?) [♂♀]\d/)||[])[1];if(k&&!y.includes('(합사)')){delete f[k];delete m[k]}});
+    else if(x=t.match(/^♂(\d+) ♀(\d+) → (.+?)(?= · |$)/)){const k=x[3];if(e.type==='새 cage'){delete f[k];delete m[k]}if(+x[1])add(m,k,m[e.cage]||[]);if(+x[2])add(f,k,f[e.cage]||[])}});
+  return MIX={E:EVENTS,S,f,m}}
+/* 메이팅 기록 글에서 ♂ · ♀가 온 cage */
+const mateTx=t=>{const g=sx=>String(t||'').match(new RegExp(sx+'(\\d+) from (.+?)(?= \\(DOB| ×|$)'))||[],a=g('♂'),b=g('♀');return {mn:+a[1]||0,mc:a[2]||'',fn:+b[1]||0,fc:b[2]||''}};
+const mateDays=(id,sx='f')=>[...(mateIx()[sx][id]||[])].sort();
+const mateCount=fid=>mateDays(fid).length;
+/* 카드 · Mating 창 표시: n = 이 cage 쥐를 Mating에 쓴 횟수. 사이트 전 litter 이력만 있으면 어느 쥐인지 몰라 '이력 확인', 6주령 전이면 표시 안 함 */
+function mateLab(c){if(!c.m&&!c.f)return null;const n=Math.max(c.f?mateDays(c.id).length:0,c.m?mateDays(c.id,'m').length:0);
+  if(n)return {k:'y',t:`Mating ${n}회`,n};if(((lit(c.litter)||{}).hist||[]).some(h=>/메이팅|mating/i.test(h.text||'')))return {k:'q',t:'이력 확인'};
+  const a=ageD(c);return a!=null&&a<MATE_AGE.min?null:{k:'n',t:'Mating 전'}}
+const mateChip=c=>{const x=mateLab(c);return x?`<span class="mx mx-${x.k}${c.f&&x.n>=MATE_MAX?' late':''}">${x.k==='y'?'♥ ':''}${x.t}</span>`:''};
+/* Mating 취소 (유진 12/31): 잘못 합사한 것을 없던 일로. ♂는 원래 cage로, 이때 새 cage로 나눈 ♀도 원래 cage로. 출산 대기는 안 켬.
+   원래 cage도 같이 취소할 수 있게 ♂부터 다 빼고 ♀를 옮김. 메이팅 기록은 '취소된 메이팅'으로 바꿔(marks) 횟수 · 이력 · 엑셀에서 빠짐 */
+const mateEvOf=c=>c.mate&&EVENTS.find(e=>e.type==='메이팅'&&e.cage===c.id&&!undoneOf(e)&&mateDate(e)===c.mate.start)||null;
+function undoMates(st,ids,why=''){const L=ids.map(id=>{const c=C(st,id);if(!c.mate)throw new Error(id+' Mating 중 아님');if(c.pups)throw new Error(id+' 새끼 있음 · 출산 취소부터');
+    const e=mateEvOf(S.cages.find(x=>x.id===id)||c);return {c,e,p:e?mateTx(e.text):{},start:c.mate.start}});
+  L.forEach(x=>{const {c}=x,s=C(st,c.mate.from),n=Math.min(c.mate.n,c.m);if(s.f&&s.mate)throw new Error(`${s.id}가 Mating 중`);capE(s.id,s.m+s.f+n);
+    c.m-=n;s.m+=n;x.t=`♂${n} → ${s.id}`;c.mate=null;c.wait=null;c.dad=null});
+  L.forEach(x=>{const {c,p}=x,o=p.fc&&p.fc!==c.id&&st.cages.find(y=>y.id===p.fc);if(!o||!c.f)return;const n=Math.min(p.fn,c.f);
+    if(o.mate||o.wait||o.pups||o.m||o.litter!==c.litter||o.f+n>CAP){x.t+=` · ♀${c.f}는 ${c.id}에 그대로`;return}
+    c.f-=n;o.f+=n;x.t+=` · ♀${n} → ${o.id}`;
+    if(!c.f&&!c.m&&!c.name&&!c.note&&!(c.notes||[]).length&&!st.cages.some(y=>y.mate&&y.mate.from===c.id))st.cages=st.cages.filter(y=>y!==c)});
+  return L.map(x=>({cage:x.c.id,type:'메이팅 취소',text:`${fd(x.start)} 시작 · ${x.t}${why?' · '+why:''}`,mid:x.e&&x.e.id}))}
+const OFF_T='취소된 메이팅',mateOffM=R=>R.filter(r=>r.mid).map(r=>({id:r.mid,patch:{type:OFF_T}})),noMid=({mid,...r})=>r;
 const lastEv=(cid,types)=>EVENTS.filter(e=>e.cage===cid&&types.includes(e.type)).map(e=>e.date).sort().pop();
 function mateWarn(fc,f,mc,n,date=todayS()){
   const w=[],ageW=(x,sx)=>{const a=ageD(x);if(a==null)return;const wk=Math.floor(a/7);
@@ -728,7 +765,7 @@ function mateWarn(fc,f,mc,n,date=todayS()){
   if(fc)ageW(fc,'♀');if(mc)ageW(mc,'♂');
   if(n>0&&f>2*n)w.push(`♂:♀ = ${n}:${f} · 1:1~1:2 권장`);
   if(fc){const lw=lastEv(fc.id,['새끼 암수 분리','출산']);if(lw&&days(lw)-days(date)<REST)w.push(`♀ ${fc.id} ${fd(lw)} 출산·분리 → 2~3주 회복 후 Mating 권장`);
-    const k=mateCount(fc.id);if(k>=MATE_MAX)w.push(`♀ ${fc.id} 이미 Mating ${k}회 · 2~3회 사용한 암컷은 안락사 권장`)}
+    const k=mateDays(fc.id).filter(x=>x!==date).length;if(k>=MATE_MAX)w.push(`♀ ${fc.id} 이미 Mating ${k}회 · 2~3회 사용한 암컷은 안락사 권장`)}
   return w}
 /* Breeder 상태: 암컷이 있는 cage의 Mating 횟수, 출산 횟수, 맨 뒤 연속 '출산 없음', 주령. 교체 고려 신호만 flags에 */
 function brd(c){if(!c.f)return null;const k=mateCount(c.id);if(!k)return null;
@@ -1170,11 +1207,11 @@ const cardTag=(c,s)=>c.mate?`<span class="ctag cmt${s&&s.late?' late':''}">Matin
 function cardDo(c){if(c.pups){const p=days(c.pups.born),[a]=WEANL(c.line);return p>=a?'분리 확인':p<NO_TOUCH&&!c.pups.chg?`교체 금지 ~${md(addD(c.pups.born,NO_TOUCH))}`:`분리 ${md(addD(c.pups.born,a))}~`}
   if(c.wait&&!c.mate){const o=mateOff(c);return o&&days(o)>OFF3?'합치기':days(c.wait)>GEST[1]?'예정일 지남':`${md(addD(c.wait,GEST[0]))}~${md(addD(c.wait,GEST[1]))}`}return ''}
 const mateDobs=c=>{const r=dobsOf(c);return r.mm?fd(r.mm):'?'};
-function cardH(c,at='data-c',dob=false){const s=status(c),out=outS(c),B=brd(c),N=recentN(notesOf(c)),tag=cardTag(c,s),todo=cardDo(c),mix=c.m>0&&c.f>0,inf=[c.name,...(B?B.flags:[]),c.purpose,out].filter(Boolean);
-  /* 카드 높이 통일 (유진 12/17): 기본 두 줄, 최근 메모가 있으면 그 아래 최대 두 줄. 같은 줄 카드는 높이가 같음(.cards stretch). 둘째 줄 = Mating이면 ♂ DOB, 새끼 · 대기면 마릿수와 할 일, 나머지는 Mating 횟수 · 빌려준 ♂ */
-  const two=inf.join(', '),cnt=c.mate&&B?(B.flags.join(' ').match(/\d+회/)||[''])[0]:'';
+function cardH(c,at='data-c',dob=false){const s=status(c),out=outS(c),B=brd(c),N=recentN(notesOf(c)),tag=cardTag(c,s),todo=cardDo(c),mix=c.m>0&&c.f>0,chip=c.mate||c.pups||c.wait||mix?'':mateChip(c),inf=[c.name,...(B?B.flags.filter(x=>!/^Mating/.test(x)):[]),c.purpose,out].filter(Boolean);
+  /* 카드 높이 통일 (유진 12/17): 기본 두 줄, 최근 메모가 있으면 그 아래 최대 두 줄. 같은 줄 카드는 높이가 같음(.cards stretch). 둘째 줄 = Mating이면 ♂ DOB, 새끼 · 대기면 마릿수와 할 일, 나머지는 Mating 해 봤는지(♥ n회 / Mating 전) · 빌려준 ♂ */
+  const two=inf.join(', '),cnt=c.mate&&B?`${B.k}회째`:'';
   const row2=c.mate?`<span class="cb"><span class="ms"><span><b class="${dob?'fe':'ma'}">${dob?'♀':'♂'}</b> ${dob?fd((lit(c.litter)||{}).dob||''):mateDobs(c)}</span>${dob?`<span class="nx"><b class="ma">♂</b> ${mateDobs(c)}</span>`:''}</span>${cnt?`<span class="do">${cnt}</span>`:''}${dob?'':mateImg(c)}</span>`
-    :tag||mix?`<span class="cb">${miceS(c)}${todo?`<span class="do${s&&s.late?' late':''}">${esc(todo)}</span>`:''}</span>`:two?`<span class="cb"><span class="memo">${esc(two)}</span></span>`:'';
+    :tag||mix?`<span class="cb">${miceS(c)}${todo?`<span class="do${s&&s.late?' late':''}">${esc(todo)}</span>`:''}</span>`:two||chip?`<span class="cb">${chip}${two?`<span class="memo">${esc(two)}</span>`:''}</span>`:'';
   return `<button class="card ${c.line}${c.pups||c.mate?' blue':c.wait?' wait':''}${c.mate?' mating':''}"${cst(c)} ${at}="${esc(c.id)}">${c.mate?[12,38,64,86].map((x,k)=>`<i class="hrt" style="left:${x}%;animation-delay:${k*0.9}s">♥</i>`).join(''):''}<span class="ch"><b>${esc(c.id)}</b>${tag||(mix?'':miceS(c))}</span>${dob&&!c.mate?`<span class="cd2">${labH(c)}</span>`:''}${row2}${N.length?`<span class="cm">${esc(N[0].text)}</span>`:''}</button>`}
 function drawBoard(){const Q=parseQ(BQ);let h='';
   if(filt===PASTF){$('#bl').innerHTML=pastH(Q);bindPast();return}
@@ -1212,7 +1249,7 @@ function renderTree(){
 /* 기록 탭에 보이는 이름: 당번 메모는 '당번 / 당번 메모 했음' 대신 '했음', '메모 수정' 등으로 짧게 (저장된 값은 그대로) */
 const isNoteT=t=>/^당번 메모/.test(t||'');
 const cageV=e=>isNoteT(e.type)&&e.cage==='당번'?'':e.cage;
-const TN=t=>t==='수컷 빼기'?'Mating 종료':t==='사망'?'폐사':t;
+const TN=t=>t==='수컷 빼기'?'Mating 종료':t==='메이팅 취소'?'Mating 취소':t==='사망'?'폐사':t;
 /* cage와 상관없는 기록(인수인계 · 엑셀 · 보고 · 당번 메모 · 멤버)은 기록 탭 · cage 창에서 뺌 */
 const isNonCage=e=>['인수인계','엑셀','보고','멤버','당번','백업'].includes(e.cage)||isNoteT(e.type)||/^인수인계/.test(e.type||'');
 /* 새끼 마릿수 확인 기록: 태그 '새끼 마릿수 확인' + 글 '새끼 9마리' (예전 '…새끼0 → …새끼9 D11 다시 세기'도) */
@@ -1232,7 +1269,7 @@ let LF='',LK='',LV='';
 /* 기록 종류 색: 사망·안락사 빨강 · 실험 주황 · 번식 분홍 · 체중 초록 · 메모류 회색 · 나머지(마릿수 등) 파랑 */
 const tkC=t=>{t=String(t||'');return /사망|안락사|폐사/.test(t)?'t-d':/실험/.test(t)?'t-x':/금지 카드/.test(t)?'t-b':/케이지 교체|이동|새 cage|합사|반입/.test(t)?'t-c':/메이팅|Mating|수컷|교배/.test(t)?'t-mt':/분리|이유/.test(t)?'t-wn':/출산|새끼/.test(t)?'t-b':/실사|성별|마릿수|개체/.test(t)?'t-n':/체중/.test(t)?'t-w':/메모|기록|당번|인수인계/.test(t)?'t-m':/수정|이름|DOB|라벨/.test(t)?'t-i':'t-m'};
 /* 버튼(액션 키) → 같은 기능 색 */
-const BC={mate:'t-mt',mateEnd:'t-mt',birth:'t-b',noBirth:'t-b',birthUndo:'t-b',wean:'t-wn',move:'t-c',death:'t-d',exp:'t-x',census:'t-n',sex:'t-n',ind:'t-n',wt:'t-w',memo:'t-m',edit:'t-i',rename:'t-i',relabel:'t-i',info:'t-i'};
+const BC={mate:'t-mt',mateEnd:'t-mt',mateUndo:'t-mt',birth:'t-b',noBirth:'t-b',birthUndo:'t-b',wean:'t-wn',move:'t-c',death:'t-d',exp:'t-x',census:'t-n',sex:'t-n',ind:'t-n',wt:'t-w',memo:'t-m',edit:'t-i',rename:'t-i',relabel:'t-i',info:'t-i'};
 /* 날짜별 기록 (유진 12/17: 표 디자인 아쉬움): 날짜 제목 아래 흰 종이 한 장, cage마다 한 번만 이름. 그날 입력한 사람이 한 명이면 날짜 옆에 한 번.
    되돌린 기록은 줄 그은 한 줄로만 (되돌림 줄 따로 안 냄). 줄을 누르면 수정 */
 /* cage 이름 아래 작은 DOB (유진 12/30). 없어진 cage는 litter 번호로 찾음. 일반 cage는 같은 번호에 DOB가 둘 이상이면 안 씀 */
@@ -1466,9 +1503,9 @@ function render(){
 }
 
 /* ===== cage 상세 + 입력 ===== */
-const can=(c,k)=>({ind:c.m+c.f>0,sex:c.m+c.f>0,mate:c.m+c.f>0&&!c.mate&&!c.wait&&!c.pups,mateEnd:!!c.mate,birth:!!(c.mate||c.wait)&&!c.pups,noBirth:!!c.wait,wean:!!c.pups,birthUndo:!!c.pups,move:c.m+c.f>0,exp:c.m+c.f>0,death:total(c)>0})[k]??true;
-const ACTG=[['번식',['mate','mateEnd','birth','noBirth','wean','birthUndo'],'g1'],['마리수',['move','death','exp','census','sex'],'g2'],['기록',['memo','ind','rename','relabel','edit'],'g3']];
-const DATED=['death','exp','mateEnd','noBirth','birth','birthUndo','move','census','sex'];
+const can=(c,k)=>({ind:c.m+c.f>0,sex:c.m+c.f>0,mate:c.m+c.f>0&&!c.mate&&!c.wait&&!c.pups,mateEnd:!!c.mate,mateUndo:!!c.mate&&!c.pups,birth:!!(c.mate||c.wait)&&!c.pups,noBirth:!!c.wait,wean:!!c.pups,birthUndo:!!c.pups,move:c.m+c.f>0,exp:c.m+c.f>0,death:total(c)>0})[k]??true;
+const ACTG=[['번식',['mate','mateEnd','mateUndo','birth','noBirth','wean','birthUndo'],'g1'],['마리수',['move','death','exp','census','sex'],'g2'],['기록',['memo','ind','rename','relabel','edit'],'g3']];
+const DATED=['death','exp','mateEnd','mateUndo','noBirth','birth','birthUndo','move','census','sex'];
 /* 성별 잘못 적은 개체 고치기: 고른 개체를 반대 성별로 옮기고 표시(귀 등)도 같이 옮김 */
 /* ♂→♀ / ♀→♂ 버튼을 누른 만큼 바뀜 (마지막 번호 개체부터) */
 const sexUI=c=>`<div class="row" style="gap:8px;align-items:center"><button type="button" class="btn" id="sxMF" style="font-size:16px;font-weight:700;padding:6px 14px;background:var(--bg,#fff);box-shadow:inset 0 0 0 1.5px currentColor"><span class="ma">♂</span> → <span class="fe">♀</span></button><button type="button" class="btn" id="sxFM" style="font-size:16px;font-weight:700;padding:6px 14px;background:var(--bg,#fff);box-shadow:inset 0 0 0 1.5px currentColor"><span class="fe">♀</span> → <span class="ma">♂</span></button><b id="sxV" style="font-size:15px"></b></div>`;
@@ -1481,7 +1518,7 @@ function flipSex(c,pk){
   ['m','f'].forEach(sx=>{const keep=A[sx].filter((_,k)=>!pk[sx].includes(k)),inn=A[op[sx]].filter((_,k)=>pk[op[sx]].includes(k));let n=Math.max(0,...keep.map(x=>x.no));
     o[sx]=[...keep.map(x=>({no:x.no,memo:labI(x)})),...inn.map(x=>{const y={no:++n,memo:labI(x)};txt.push(`${nmI(op[sx],x.no)}${y.memo?' '+y.memo:''} → ${nmI(sx,y.no)}`);return y})]});
   return {indM:o.m,indF:o.f,m:o.m.length,f:o.f.length,text:txt.join(', ')}}
-const ACTS=[['edit','날짜 · 정보 수정'],['death','폐사 · 안락사'],['exp','실험'],['mate','메이팅'],['mateEnd','Mating 종료'],['birth','출산'],['noBirth','출산 없음'],['wean','새끼 암수 분리'],['birthUndo','출산 취소'],['move','이동 · 새 cage'],['census','실사'],['sex','성별 수정'],['memo','기록'],['rename','이름'],['relabel','cage 번호']];
+const ACTS=[['edit','날짜 · 정보 수정'],['death','폐사 · 안락사'],['exp','실험'],['mate','메이팅'],['mateEnd','Mating 종료'],['mateUndo','Mating 취소'],['birth','출산'],['noBirth','출산 없음'],['wean','새끼 암수 분리'],['birthUndo','출산 취소'],['move','이동 · 새 cage'],['census','실사'],['sex','성별 수정'],['memo','기록'],['rename','이름'],['relabel','cage 번호']];
 const MATE_T=['메이팅','출산','수컷 빼기','출산 없음','출산 취소'];
 /* 'from X'는 그냥 X (♂1 FAH 1-A × ♀1 FAH 1-C) */
 const noRs=t=>String(t||'').replace(/· 사유 /g,'· ').replace(/ (D\d+) 다시 세기/g,' · $1').replace(/다시 세기/g,'새끼 마릿수 확인');
@@ -1530,7 +1567,7 @@ const listAll=(items,line)=>`<ul class="tl rec">${items.map(line).join('')}</ul>
 let CUR=null;
 /* cage 창: 자주 쓰는 버튼만 보이고 나머지는 ⋯ 더보기, 지난 메모·이력·기록은 접어서 아래 (찾을 때 펼침) */
 let MORE=false,HOPEN=false;
-const MAIN_A=['mate','mateEnd','birth','noBirth','wean','move','death','exp','memo'];
+const MAIN_A=['mate','mateEnd','mateUndo','birth','noBirth','wean','move','death','exp','memo'];
 const qaBtn=(k,t,g,act,attr='data-a')=>`<button ${attr}="${k}" class="${BC[k]||'t-m'}${act===k?' on':''}">${t}</button>`;
 /* grp: '정보 수정' 하나로 묶은 것들. 누르면 그 아래 작은 칩으로 고름 */
 function qaBar(main,rest,act,attr,grp=[]){const gk=grp.map(x=>x[0]),inG=gk.includes(act),open=MORE||inG||rest.some(x=>x[0]===act);
@@ -1561,7 +1598,7 @@ function openCage(id,act){
   const src=c.mate&&S.cages.find(x=>x.id===c.mate.from),evA=x=>canEdit()&&x.id?` class="tap" data-ev="${esc(x.id)}"`:canEdit()&&x.hi!=null?` class="tap" data-hi="${x.hi}"`:'';
   $('#dB').innerHTML=`<div class="dim">${l.dob.slice(2).replace(/-/g,'.')} · ${ageS(l.dob)} · Dam ${esc(l.mom)}${l.dad?' · Sire '+esc(l.dad):''}${c.mate?` · ♂ ${c.mate.from}${src?` (${dobS(src)})`:''}`:''}</div>${old32h(c.litter)?`<div class="dim">${esc(c.litter)} litter: ${esc(old32h(c.litter))}</div>`:''}
    ${BR&&BR.flags.length?`<div style="margin-top:4px;font-size:13px;color:var(--alert-ink)">암컷 교체 시기 · ${esc(BR.flags.join(' · '))}</div>`:''}
-   <div style="margin:8px 0">${mice(c)}${s?`<span class="st${s.late?' late':''}" style="font-size:13px">${s.w||s.t}</span>`:''}</div>${PASTK===id&&!shown(c)?reviveH():''}
+   <div style="margin:8px 0">${mice(c)}${mateChip(c)} ${s?`<span class="st${s.late?' late':''}" style="font-size:13px">${s.w||s.t}</span>`:''}</div>${PASTK===id&&!shown(c)?reviveH():''}
    ${canEdit()?(()=>{const IG=[['edit','날짜 · DOB'],['rename','이름'],['relabel','cage 번호'],['sex','성별']].filter(([k])=>can(c,k)),ik=IG.map(x=>x[0]);
      return qaBar(AB.filter(x=>MAIN_A.includes(x[0])),[...AB.filter(x=>!MAIN_A.includes(x[0])&&x[0]!=='birthUndo'&&!ik.includes(x[0])),...(IG.length?[[IG[0][0],'정보 수정',3]]:[])],act,'data-a',IG)})()+'<div id="form"></div>':''}
    ${(()=>{const EV=evs.filter(e=>e.type!=='메모'),TL=[...old32(c.litter,EV).map(o=>({d:o.d,o32:1,o})),...ns.map(n=>({d:n.t||'',memo:1,n})),...EV.map(e=>({d:e.date+' '+(e.ts?.toDate?.().toTimeString().slice(0,5)||''),e})),...hist.map(h=>({d:h.date+' '+(h.ts?.toDate?.().toTimeString().slice(0,5)||''),h}))].sort((a,b)=>(b.d||'0').localeCompare(a.d||'0'));
@@ -1612,7 +1649,7 @@ function actForm(c,a){
       Object.entries(by).forEach(([fid,idx])=>{const fc=C(st,fid),sum=idx.reduce((a,i)=>a+rows[i].f,0),ki=idx.find(i=>!rows[i].nw),keep=sum===fc.f&&ki!==undefined;
         const Ls=nextLetters(fc.litter,idx.length-(keep?1:0),st,taken).map(L=>`${fc.litter}-${L}`);taken.push(...Ls);
         let q=0;idx.forEach(i=>{ids[i]=keep&&i===ki?fid:Ls[q++]})});return ids};
-    const sel=(cls,i,list,v)=>`<select data-i="${i}" class="${cls}" aria-label="cage">${list.map(x=>`<option value="${x.id}" ${x.id===v?'selected':''}>${cl(x)}</option>`).join('')}</select>`;
+    const sel=(cls,i,list,v)=>`<select data-i="${i}" class="${cls}" aria-label="cage">${list.map(x=>`<option value="${x.id}" ${x.id===v?'selected':''}>${cl(x)}${(y=>y?' · '+y.t:'')(mateLab(x))}</option>`).join('')}</select>`;
     const chk=()=>{const ids=plan();$$('.mid').forEach((e,i)=>e.textContent=ids[i]);
       const by={};rows.forEach(r=>by[r.fsrc]=(by[r.fsrc]||0)+r.f);
       $('#msum').textContent=Object.entries(by).map(([fid,n])=>{const t=S.cages.find(x=>x.id===fid).f;return `${fid} ♀ ${n} / ${t}`+(n<t?` · ${t-n}마리 남음`:'')}).join(' / ');
@@ -1653,6 +1690,16 @@ function actForm(c,a){
       ${c.f>2?warnH([`♀${c.f}마리 같이 있음 · 과밀하면 폐사 원인 → '이동 · 새 cage'로 나누기`]):''}`;
     ok=async()=>{const D=pickD(c.mate.start,'Mating 시작일');if(!D)return;after(await commit(st=>{const c=C(st,id),s=C(st,c.mate.from),n=Math.min(c.mate.n,c.m);c.m-=n;s.m+=n;c.wait=waitAfter(c);c.dad=s.litter;c.mate=null},
       [{cage:id,date:D,type:'수컷 빼기',text:`♂${c.mate.n} → ${c.mate.from}`}]))};
+  }
+  if(a==='mateUndo'){
+    /* 같은 날 시작해 같은 cage에서 온 쌍은 한 번에 고를 수 있게 */
+    const src=x=>{const e=mateEvOf(x),p=e?mateTx(e.text):{};return [x.mate.from,p.fc||x.id]},A=src(c),sib=S.cages.filter(x=>x.id!==id&&x.mate&&!x.pups&&x.mate.start===c.mate.start&&src(x).some(y=>A.includes(y)));
+    h=`<div>잘못 합사한 Mating을 없던 일로 · 횟수에 안 들어감, 출산 대기도 안 켜짐</div><div id="muP" class="dim"></div>
+      ${sib.length?`<div class="row"><span>같이 취소</span>${sib.map(x=>`<label class="chip"><input type="checkbox" class="muS" value="${esc(x.id)}"> ${esc(x.id)}</label>`).join('')}</div>`:''}<input id="fMemo" placeholder="사유 (선택)">`;
+    const ids=()=>[id,...[...$$('.muS')].filter(x=>x.checked).map(x=>x.value)],pv=()=>{try{$('#muP').innerHTML=undoMates(clone(S),ids()).map(r=>`${esc(r.cage)} · ${esc(r.text)}`).join('<br>')}catch(e){$('#muP').textContent=e.message}};
+    setTimeout(()=>{if(!$('#muP'))return;pv();$$('.muS').forEach(e=>e.onchange=pv)});
+    ok=async()=>{const D=pickD(c.mate.start,'Mating 시작일');if(!D)return;const why=$('#fMemo').value.trim(),I=ids();let R;try{R=undoMates(clone(S),I,why)}catch(e){toast(e.message);return}
+      if(await commit(st=>{undoMates(st,I,why)},R.map(r=>({...noMid(r),date:D})),mateOffM(R))){if(S.cages.some(x=>x.id===id))openCage(id);else{$('#dlg').close();render()}}};
   }
   if(a==='noBirth'){h='<div>출산 대기 해제 · 임신 안 됐으면 다시 Mating</div>';ok=async()=>{const D=pickD(c.wait,'Mating 시작일');if(!D)return;after(await commit(st=>{C(st,id).wait=null},[{cage:id,date:D,type:'출산 없음',text:''}]))}}
   if(a==='birth'){
@@ -2403,7 +2450,7 @@ function snapshot(){
   const lastN=c=>notesOf(c).slice(0,3).map(n=>`${n.t?n.t.slice(0,10)+' ':''}${n.text}`);
   return {today:todayS(),by:ME?.nick||'',
     cages:S.cages.filter(c=>total(c)>0||c.mate||c.wait).map(c=>{const o={id:c.id,dob:(lit(c.litter)||{}).dob,m:c.m,f:c.f};
-      if(c.name)o.name=c.name;if(c.pups)o.pups=c.pups;if(c.mate)o.mate=c.mate;if(c.wait)o.wait=c.wait;if(c.dad)o.dad=c.dad;
+      const mx=mateLab(c);if(mx)o.mating=mx.t;if(c.name)o.name=c.name;if(c.pups)o.pups=c.pups;if(c.mate)o.mate=c.mate;if(c.wait)o.wait=c.wait;if(c.dad)o.dad=c.dad;
       const t=indS(c);if(t)o.ind=t;const ns=lastN(c);if(ns.length)o.notes=ns;return o}),
     litters:S.litters.map(l=>[l.key,l.dob,l.mom||'',l.dad||'',l.ended?'종료':'']),
     general:(S.general||[]).map(g=>{const o={no:g.no,owner:g.owner,strain:g.strain,dob:g.dob,m:+g.m||0,f:+g.f||0};
@@ -2415,6 +2462,13 @@ function snapshot(){
 }
 /* ops 하나씩 st에 적용하고 남길 기록을 돌려줌. 틀린 op는 Error */
 const OPS={
+  /* 합사: cage = ♀ cage, f = ♀ 수, male = ♂ cage, m = ♂ 수. ♀ 일부만이면 새 cage (id를 주면 그 번호) */
+  mate:(st,o)=>{const c=C(st,o.cage),s=C(st,o.male),f=o.f??1,m=o.m??1;if(c===s)throw new Error('♂ cage와 같음');if(![f,m].every(x=>Number.isInteger(x)&&x>0))throw new Error('f · m 확인');
+    if(c.line!==s.line)throw new Error('다른 종류');if(c.mate||c.wait||c.pups)throw new Error(c.id+' Mating · 출산 cage');if(s.mate)throw new Error(s.id+' Mating 중');if(c.m)throw new Error(c.id+'에 ♂ 있음');if(c.f<f)throw new Error('암컷 수 부족');if(s.m<m)throw new Error('수컷 수 부족');capE(c.id,f+m);
+    let t=c;if(f<c.f||(o.id&&o.id!==c.id)){const id=o.id||`${c.litter}-${nextLetters(c.litter,1,st)[0]}`;if(st.cages.some(x=>x.id===id))throw new Error(id+' 이미 있음');t={id,line:c.line,litter:c.litter,m:0,f:0,pups:null,mate:null,wait:null,dad:null,note:''};st.cages.push(t);c.f-=f}
+    s.m-=m;t.f=f;t.m=m;t.mate={from:s.id,n:m,start:o.date};t.dad=s.litter;return {cage:t.id,type:'메이팅',text:`♂${m} from ${s.id} (DOB ${dobS(s,st)}) × ♀${f} from ${c.id} (DOB ${dobS(c,st)})`}},
+  /* Mating 취소: cages로 여러 개 한 번에 (♀가 온 cage도 Mating 중이면 같이 넣어야 ♀가 돌아감) */
+  mateUndo:(st,o)=>undoMates(st,o.cages||[o.cage],o.text||''),
   mateEnd:(st,o)=>{const c=C(st,o.cage);if(!c.mate)throw new Error('Mating 중 아님');const s=C(st,c.mate.from),n=Math.min(c.mate.n,c.m);
     c.m-=n;s.m+=n;c.wait=waitAfter(c);c.dad=s.litter;const t=`♂${n} → ${s.id}`;c.mate=null;return {type:'수컷 빼기',text:t}},
   birth:(st,o)=>{const c=C(st,o.cage);if(!(o.n>0)&&!o.unk)throw new Error('n 또는 unk:true 필요');if(c.pups)throw new Error('이미 새끼 있음');
@@ -2519,14 +2573,15 @@ function planOps(ops){
       rows.push({i,o,ok:1,line:`${o.op==='delEvent'?'기록 삭제':'기록 수정'} · ${evS(e)}${o.op==='editEvent'?' → '+['date','cage','type','text'].filter(k=>o[k]!==undefined).map(k=>`${k}:${o[k]}`).join(' '):''}`});return}
     const f=OPS[o.op];if(!f||o.op[0]==='_')throw new Error('모르는 op: '+o.op);
     const date=o.date||todayS();if(!/^\d{4}-\d\d-\d\d$/.test(date)||ymd(d(date))!==date)throw new Error('date는 YYYY-MM-DD');if(date>todayS())throw new Error('미래 날짜');
-    const r=f(st,{...o,date});const ev={cage:r.cage||o.cage||'전체',date,...r};delete ev.cage_;rows.push({i,o,ok:1,ev,line:`${fd(date)} ${ev.cage} ${ev.type} ${ev.text}`})
+    const q=f(st,{...o,date});if(Array.isArray(q)){q.forEach(x=>rows.push({i,o,ok:1,mid:x.mid,ev:{...noMid(x),date},line:`${fd(date)} ${x.cage} ${TN(x.type)} ${x.text}`}));return}
+    const r=q;const ev={cage:r.cage||o.cage||'전체',date,...r};delete ev.cage_;rows.push({i,o,ok:1,ev,line:`${fd(date)} ${ev.cage} ${ev.type} ${ev.text}`})
   }catch(e){rows.push({i,o,ok:0,line:`${o.op||'?'} ${o.cage||o.id||''} · ${e.message}`})}});
   return {st,rows,bad:rows.filter(r=>!r.ok).length};
 }
 async function applyOps(ops,note){
   const P=planOps(ops);if(P.bad)return {ok:false,rows:P.rows};
   const stOps=ops.filter(o=>!OP_EV.includes(o.op)),evs=P.rows.filter(r=>r.ev).map(r=>({...r.ev,via:'붙여넣기'}));
-  let undo=null;if(stOps.length){const ok=await commit(st=>{stOps.forEach(o=>OPS[o.op](st,{...o,date:o.date||todayS()}))},evs);if(!ok)return {ok:false,rows:P.rows};undo=typeof ok==='string'?ok:null}
+  let undo=null;if(stOps.length){const ok=await commit(st=>{stOps.forEach(o=>OPS[o.op](st,{...o,date:o.date||todayS()}))},evs,mateOffM(P.rows));if(!ok)return {ok:false,rows:P.rows};undo=typeof ok==='string'?ok:null}
   for(const o of ops.filter(o=>o.op==='handoverToNote'))await Store.deleteHandover(o.id).catch(e=>console.warn(e));
   for(const o of ops.filter(o=>o.op==='handoverEdit')){const h=HANDOVERS.find(x=>x.id===o.id);if(!h)continue;const p={},ch=[];
     HO_F.forEach(k=>{if(o[k]!==undefined&&o[k]!==(h[k]||'')){p[k]=o[k];ch.push(k==='text'?`내용 ${String(h.text||'').slice(0,40)} → ${String(o.text).slice(0,40)}`:`${k} ${h[k]||'-'} → ${o[k]}`)}});
@@ -2810,7 +2865,7 @@ function drawPres(){
 }
 /* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
    새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
-const VER='20261230122953';let vIdle=Date.now();
+const VER='20261231123943';let vIdle=Date.now();
 ['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
 async function vCheck(){try{
   const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
