@@ -231,7 +231,7 @@ button.big{min-height:38px;border:0;border-radius:10px;padding:0 12px;font-size:
 .card .lab{font-size:16px}.card .lp,.ck .lp{display:block;white-space:nowrap}.card .ls,.ck .ls{display:none}.t2 .lp{white-space:nowrap}
 .card{gap:3px;padding:8px 10px;border-radius:12px;justify-content:flex-start}.cards{gap:6px;align-items:stretch}.card .cb{flex-wrap:nowrap;height:22px}.card[data-g] .cb{flex-wrap:wrap;height:auto;min-height:22px}.card .cb .memo{min-width:0;flex:1}.cm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;line-height:1.4;color:var(--sub);overflow-wrap:anywhere}.card .cb .mg{flex:none;margin-left:auto}.card .cb .mg img{height:26px;width:auto;display:block}.litter{margin-bottom:10px}.litter h3{margin-bottom:4px}
 .ch,.cb{display:flex;align-items:center;justify-content:space-between;gap:3px 6px;min-width:0}.ch{min-height:22px;flex-wrap:wrap}.ch>b{font-size:14px;font-weight:400;white-space:nowrap;flex:none;max-width:100%}.ch>.ms,.ch>.ctag{margin-left:auto}.ch.gn>b{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.3;flex:1}.cb .ctag{align-self:center;font-size:11px;padding:1px 7px}.lhr{border:0;border-top:1px solid color-mix(in srgb,var(--fg) 16%,transparent);margin:14px 0 12px}.cb{min-height:20px;flex-wrap:wrap}
-.mx{flex:none;font-size:11px;line-height:1.4;padding:0 7px;border-radius:99px;white-space:nowrap}.mx-y{background:#ece6ff;color:#6a3fd6}.mx-n,.mx-q{color:var(--sub);box-shadow:inset 0 0 0 1px var(--line)}.mx-q{border-radius:5px}.mx.late{color:var(--alert-ink);box-shadow:inset 0 0 0 1px var(--alert-ink)}@media (prefers-color-scheme:dark){.mx-y{background:rgba(150,120,255,.22);color:#c3b0ff}}
+.mx{flex:none;font-size:12px;line-height:1.4;color:var(--sub);white-space:nowrap}.card .cb.mr{height:18px;margin-top:auto}.card .cb.mr .memo{text-align:right}
 .ch .ctag{align-self:center;flex:none;font-size:11px;padding:1px 7px}.ctag.cmt{background:#fff;color:#b8326e;box-shadow:inset 0 0 0 1px #f3bcd3}.ctag.cmt.late,.ctag.inj2.late{color:var(--alert-ink);box-shadow:inset 0 0 0 1px var(--alert-ink)}.ctag.inj2{background:var(--bg);color:var(--acc-ink);box-shadow:inset 0 0 0 1px var(--line)}
 .ms{display:inline-flex;align-items:center;gap:7px;flex:none;font-size:12px;line-height:1.2;white-space:nowrap;color:var(--fg)}.ms b{font-size:13.5px;margin-right:2px}.ms i{display:inline-block;width:15px;height:15px;background:url(baby.png) center/contain no-repeat;vertical-align:-3px;margin-right:2px}
 .do{font-size:12px;font-weight:400;color:var(--sub);white-space:nowrap;margin-left:auto}.do.late{color:var(--alert-ink)}.cd2{font-size:13px;font-weight:400}.cd2 small{font-weight:400;color:var(--sub);font-size:12px}.cd2 .lp{display:inline!important;margin-right:8px}
@@ -745,14 +745,14 @@ function mateIx(){if(MIX&&MIX.E===EVENTS&&MIX.S===S)return MIX;
 const mateTx=t=>{const g=sx=>String(t||'').match(new RegExp(sx+'(\\d+) from (.+?)(?= \\(DOB| ×|$)'))||[],a=g('♂'),b=g('♀');return {mn:+a[1]||0,mc:a[2]||'',fn:+b[1]||0,fc:b[2]||''}};
 const mateDays=(id,sx='f')=>[...(mateIx()[sx][id]||[])].sort();
 const mateCount=fid=>mateDays(fid).length;
-/* 카드 · Mating 창 표시: n = 이 cage 쥐를 Mating에 쓴 횟수. 사이트 전 litter 이력만 있으면 어느 쥐인지 몰라 '이력 확인', 6주령 전이면 표시 안 함 */
+/* 카드 · Mating 창 표시: n = 이 cage 쥐를 Mating에 쓴 횟수. 사이트 전 litter 이력만 있으면 어느 쥐인지 몰라 '?회', 6주령 전이면 표시 안 함 */
 function mateLab(c){if(!c.m&&!c.f)return null;const F=c.f?mateDays(c.id).length:0,M=c.m?mateDays(c.id,'m').length:0,n=Math.max(F,M),sx=c.f&&F>=M?'f':'m',x=mateMay(c,sx).length;
-  if(n||x)return {k:'y',t:`Mating ${n}${x?'~'+(n+x):''}회`,n,x,sx};if(((lit(c.litter)||{}).hist||[]).some(h=>/메이팅|mating/i.test(h.text||'')))return {k:'q',t:'이력 확인'};
-  const a=ageD(c);return a!=null&&a<MATE_AGE.min?null:{k:'n',t:'Mating 전'}}
+  if(n||x)return {k:'y',t:`Mating ${n}${x?'~'+(n+x):''}회`,n,x,sx};if(((lit(c.litter)||{}).hist||[]).some(h=>/메이팅|mating/i.test(h.text||'')))return {k:'q',t:'Mating ?회'};
+  const a=ageD(c);return a!=null&&a<MATE_AGE.min?null:{k:'n',t:'Mating 0회'}}
 /* cage 창: 센 날짜와 어느 쥐인지 안 적힌 엑셀 이력 */
 const mateNote=c=>{const x=mateLab(c);if(!x||x.k!=='y')return '';const f=a=>a.map(y=>fd(y.slice(0,10))+y.slice(10)).join(' · '),D=mateDays(c.id,x.sx),Y=mateMay(c,x.sx);
   return `<div class="dim">Mating ${D.length?f(D):''}${Y.length?`${D.length?' / ':''}엑셀 ${f(Y)} (어느 ${x.sx==='f'?'♀':'♂'}인지 안 적힘)`:''}</div>`};
-const mateChip=c=>{const x=mateLab(c);return x?`<span class="mx mx-${x.k}${c.f&&x.n>=MATE_MAX?' late':''}">${x.k==='y'?'♥ ':''}${x.t}</span>`:''};
+const mateChip=c=>{const x=mateLab(c);return x?`<span class="mx">${x.t}</span>`:''};
 /* Mating 취소 (유진 12/31): 잠깐 합사했다가 뺀 것. 「잠깐 합사했다가 분리」 한 줄은 남김 (인수인계 엑셀에도). ♂는 원래 cage로, 이때 새 cage로 나눈 ♀도 원래 cage로. 출산 대기는 안 켬.
    원래 cage도 같이 취소할 수 있게 ♂부터 다 빼고 ♀를 옮김. 메이팅 기록은 '취소된 메이팅'으로 바꿔(marks) 횟수 · 이력 · 엑셀에서 빠짐 */
 const mateEvOf=c=>c.mate&&EVENTS.find(e=>e.type==='메이팅'&&e.cage===c.id&&!undoneOf(e)&&mateDate(e)===c.mate.start)||null;
@@ -1216,12 +1216,13 @@ const cardTag=(c,s)=>c.mate?`<span class="ctag cmt${s&&s.late?' late':''}">Matin
 function cardDo(c){if(c.pups){const p=days(c.pups.born),[a]=WEANL(c.line);return p>=a?'분리 확인':p<NO_TOUCH&&!c.pups.chg?`교체 금지 ~${md(addD(c.pups.born,NO_TOUCH))}`:`분리 ${md(addD(c.pups.born,a))}~`}
   if(c.wait&&!c.mate){const o=mateOff(c);return o&&days(o)>OFF3?'합치기':days(c.wait)>GEST[1]?'예정일 지남':`${md(addD(c.wait,GEST[0]))}~${md(addD(c.wait,GEST[1]))}`}return ''}
 const mateDobs=c=>{const r=dobsOf(c);return r.mm?fd(r.mm):'?'};
-function cardH(c,at='data-c',dob=false){const s=status(c),out=outS(c),B=brd(c),N=recentN(notesOf(c)),tag=cardTag(c,s),todo=cardDo(c),mix=c.m>0&&c.f>0,chip=c.mate||c.pups||c.wait||mix?'':mateChip(c),inf=[c.name,...(B?B.flags.filter(x=>!/^Mating/.test(x)):[]),c.purpose,out].filter(Boolean);
-  /* 카드 높이 통일 (유진 12/17): 기본 두 줄, 최근 메모가 있으면 그 아래 최대 두 줄. 같은 줄 카드는 높이가 같음(.cards stretch). 둘째 줄 = Mating이면 ♂ DOB, 새끼 · 대기면 마릿수와 할 일, 나머지는 Mating 해 봤는지(♥ n회 / Mating 전) · 빌려준 ♂ */
-  const two=inf.join(', '),cnt=c.mate&&B?`${B.k}회째`:'';
-  const row2=c.mate?`<span class="cb"><span class="ms"><span><b class="${dob?'fe':'ma'}">${dob?'♀':'♂'}</b> ${dob?fd((lit(c.litter)||{}).dob||''):mateDobs(c)}</span>${dob?`<span class="nx"><b class="ma">♂</b> ${mateDobs(c)}</span>`:''}</span>${cnt?`<span class="do">${cnt}</span>`:''}${dob?'':mateImg(c)}</span>`
-    :tag||mix?`<span class="cb">${miceS(c)}${todo?`<span class="do${s&&s.late?' late':''}">${esc(todo)}</span>`:''}</span>`:two||chip?`<span class="cb">${chip}${two?`<span class="memo">${esc(two)}</span>`:''}</span>`:'';
-  return `<button class="card ${c.line}${c.pups||c.mate?' blue':c.wait?' wait':''}${c.mate?' mating':''}"${cst(c)} ${at}="${esc(c.id)}">${c.mate?[12,38,64,86].map((x,k)=>`<i class="hrt" style="left:${x}%;animation-delay:${k*0.9}s">♥</i>`).join(''):''}<span class="ch"><b>${esc(c.id)}</b>${tag||(mix?'':miceS(c))}</span>${dob&&!c.mate?`<span class="cd2">${labH(c)}</span>`:''}${row2}${N.length?`<span class="cm">${esc(N[0].text)}</span>`:''}</button>`}
+function cardH(c,at='data-c',dob=false){const s=status(c),out=outS(c),B=brd(c),N=recentN(notesOf(c)),tag=cardTag(c,s),todo=cardDo(c),mix=c.m>0&&c.f>0,chip=mateChip(c),inf=[c.name,...(B?B.flags.filter(x=>!/^Mating/.test(x)):[]),c.purpose,out].filter(Boolean);
+  /* 카드 높이 통일 (유진 12/17): 최근 메모가 있으면 최대 두 줄. 같은 줄 카드는 높이가 같음(.cards stretch). 둘째 줄 = Mating이면 ♂ DOB, 새끼 · 대기면 마릿수와 할 일.
+     Mating 횟수 (유진 1/1): 어느 카드든 맨 아래 왼쪽, 같은 회색 글씨 「Mating n회」. 그 오른쪽에 주령 · 빌려준 ♂ */
+  const two=inf.join(', '),last=chip||two&&!tag&&!mix?`<span class="cb mr">${chip}${two&&!tag&&!mix?`<span class="memo">${esc(two)}</span>`:''}</span>`:'';
+  const row2=c.mate?`<span class="cb"><span class="ms"><span><b class="${dob?'fe':'ma'}">${dob?'♀':'♂'}</b> ${dob?fd((lit(c.litter)||{}).dob||''):mateDobs(c)}</span>${dob?`<span class="nx"><b class="ma">♂</b> ${mateDobs(c)}</span>`:''}</span>${dob?'':mateImg(c)}</span>`
+    :tag||mix?`<span class="cb">${miceS(c)}${todo?`<span class="do${s&&s.late?' late':''}">${esc(todo)}</span>`:''}</span>`:'';
+  return `<button class="card ${c.line}${c.pups||c.mate?' blue':c.wait?' wait':''}${c.mate?' mating':''}"${cst(c)} ${at}="${esc(c.id)}">${c.mate?[12,38,64,86].map((x,k)=>`<i class="hrt" style="left:${x}%;animation-delay:${k*0.9}s">♥</i>`).join(''):''}<span class="ch"><b>${esc(c.id)}</b>${tag||(mix?'':miceS(c))}</span>${dob&&!c.mate?`<span class="cd2">${labH(c)}</span>`:''}${row2}${N.length?`<span class="cm">${esc(N[0].text)}</span>`:''}${last}</button>`}
 function drawBoard(){const Q=parseQ(BQ);let h='';
   if(filt===PASTF){$('#bl').innerHTML=pastH(Q);bindPast();return}
   if(filt===TREEF&&!Q){renderTree();return}
@@ -2876,7 +2877,7 @@ function drawPres(){
 }
 /* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
    새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
-const VER='20261231135052';let vIdle=Date.now();
+const VER='20270101115353';let vIdle=Date.now();
 ['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
 async function vCheck(){try{
   const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
