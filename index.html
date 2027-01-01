@@ -1216,9 +1216,9 @@ const cardTag=(c,s)=>c.mate?`<span class="ctag cmt${s&&s.late?' late':''}">Matin
 function cardDo(c){if(c.pups){const p=days(c.pups.born),[a]=WEANL(c.line);return p>=a?'분리 확인':p<NO_TOUCH&&!c.pups.chg?`교체 금지 ~${md(addD(c.pups.born,NO_TOUCH))}`:`분리 ${md(addD(c.pups.born,a))}~`}
   if(c.wait&&!c.mate){const o=mateOff(c);return o&&days(o)>OFF3?'합치기':days(c.wait)>GEST[1]?'예정일 지남':`${md(addD(c.wait,GEST[0]))}~${md(addD(c.wait,GEST[1]))}`}return ''}
 const mateDobs=c=>{const r=dobsOf(c);return r.mm?fd(r.mm):'?'};
-function cardH(c,at='data-c',dob=false){const s=status(c),out=outS(c),B=brd(c),N=recentN(notesOf(c)),tag=cardTag(c,s),todo=cardDo(c),mix=c.m>0&&c.f>0,chip=mateChip(c),inf=[c.name,...(B?B.flags.filter(x=>!/^Mating/.test(x)):[]),c.purpose,out].filter(Boolean);
+function cardH(c,at='data-c',dob=false){const s=status(c),out=outS(c),B=brd(c),N=recentN(notesOf(c)),tag=cardTag(c,s),todo=cardDo(c),mix=c.m>0&&c.f>0,chip=mateChip(c),inf=[c.name,...(B?B.flags.filter(x=>!/^Mating|주령$/.test(x)):[]),c.purpose,out].filter(Boolean);
   /* 카드 높이 통일 (유진 12/17): 최근 메모가 있으면 최대 두 줄. 같은 줄 카드는 높이가 같음(.cards stretch). 둘째 줄 = Mating이면 ♂ DOB, 새끼 · 대기면 마릿수와 할 일.
-     Mating 횟수 (유진 1/1): 어느 카드든 맨 아래 왼쪽, 같은 회색 글씨 「Mating n회」. 그 오른쪽에 주령 · 빌려준 ♂ */
+     Mating 횟수 (유진 1/1): 어느 카드든 맨 아래 왼쪽, 같은 회색 글씨 「Mating n회」. 그 오른쪽에 빌려준 ♂. 주령은 litter 제목에 있어 카드에는 안 씀 (1년 넘은 ♀ 교체 안내는 cage 창에) */
   const two=inf.join(', '),last=chip||two&&!tag&&!mix?`<span class="cb mr">${chip}${two&&!tag&&!mix?`<span class="memo">${esc(two)}</span>`:''}</span>`:'';
   const row2=c.mate?`<span class="cb"><span class="ms"><span><b class="${dob?'fe':'ma'}">${dob?'♀':'♂'}</b> ${dob?fd((lit(c.litter)||{}).dob||''):mateDobs(c)}</span>${dob?`<span class="nx"><b class="ma">♂</b> ${mateDobs(c)}</span>`:''}</span>${dob?'':mateImg(c)}</span>`
     :tag||mix?`<span class="cb">${miceS(c)}${todo?`<span class="do${s&&s.late?' late':''}">${esc(todo)}</span>`:''}</span>`:'';
@@ -2877,7 +2877,7 @@ function drawPres(){
 }
 /* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
    새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
-const VER='20270101115843';let vIdle=Date.now();
+const VER='20270101120330';let vIdle=Date.now();
 ['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
 async function vCheck(){try{
   const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
