@@ -874,7 +874,7 @@ function taskList(){
       const due=addD(c.pups.born,a),end=addD(c.pups.born,b);add({k:'wean',key:'wn:'+c.id+':'+c.pups.born,c,due,redAfter:end,t:'케이지 분리 확인',sub:`새끼 ${pupS(c.pups)}`});
       if(EVOK&&!hasBirthRec(c))add({k:'norec',key:'nr:'+c.id+':'+c.pups.litter,c,due:T,redAfter:addD(T,-1),t:'출산 기록 없음',sub:`${c.pups.litter} 새끼 ${pupS(c.pups)}`})}
   });
-  const hx=ME.name&&hoTo([ME.name]).find(x=>!x.read);if(hx)add({k:'ho',key:'ho:'+hx.id,cage:'인수인계',due:T,redAfter:T,t:'인수인계 확인',sub:`${hx.from} → ${hx.to}`,ho:hx});
+  const hx=ME.name&&hoTo([ME.name]).find(x=>!hoOk(x));if(hx)add({k:'ho',key:'ho:'+hx.id,cage:'인수인계',due:T,redAfter:T,t:'인수인계 확인',sub:`${hx.from} → ${hx.to}`,ho:hx});
   /* 월말 현황조사: 그 달 마지막 목요일에 오늘 할 일로 (유진 12/17), 그 전에는 다가오는 일, 지나면 빨강 */
   {const R=repTask(T);add({k:'report',key:'rp:'+R.mk,cage:'보고',due:R.due,redAfter:R.due,t:'월말 현황조사',sub:`${+R.mk.slice(5)}월 일반 mouse 마리수 · cage 세기`+(S.countCheck&&S.countCheck.date>=addD(R.due,-6)?` · ${md(S.countCheck.date)} ${S.countCheck.n} cage 체크함`:'')})}
   /* 인수인계 쓰기는 맨 아래: 오늘 할 일은 칸 맨 끝, 다가오는 일은 같은 날 중 맨 끝 (유진 12/17) */
@@ -978,6 +978,8 @@ async function doOp(o,min,minLab){if(min&&o.date<min){toast(`${minLab} ${fd(min)
 const curW=()=>sched(2)[0], nextW=()=>sched(2)[1];
 const pairJ=p=>p.join(' · ');
 const HOS=()=>HANDOVERS.filter(x=>!x.moved);
+/* 받는 당번 순서까지 끝났으면 확인을 안 눌러도 지난 것으로 봄 (유진 1/1). week = 보내는 당번 시작일 */
+const hoPast=x=>{const w=x.week||(x.ts?.toDate?ymd(x.ts.toDate()):'');return !!w&&days(w)>=2*DUTY},hoOk=x=>!!x.read||hoPast(x);
 /* 이 당번(pair)이 받은 인수인계: to에 둘 중 한 명이라도 들어간 것, 최근 것부터 */
 const hoTo=pair=>HOS().filter(x=>pair.some(n=>n&&String(x.to||'').includes(n)));
 const NOTES=(st=S)=>st.dutyNotes||[];
@@ -1016,7 +1018,7 @@ function renderTop(){
     else{$('#duty .acts').insertAdjacentHTML('beforeend','<button class="duty-fold" id="dFold" aria-label="접기">▴ 접기</button>');$('#dFold').onclick=()=>{TOPX=false;render()}}
   }
   /* 안 읽은 인수인계: 띠 대신 인수인계 탭에 빨간 점 (유진 12/17, 같은 글이 여러 곳에 보이지 않게). 받는 사람은 오늘 할 일에 '인수인계 확인'이 뜸 */
-  const tb=$('#tabs [data-tab="handover"]');if(tb)tb.classList.toggle('dot',HOS().some(x=>!x.read));
+  const tb=$('#tabs [data-tab="handover"]');if(tb)tb.classList.toggle('dot',HOS().some(x=>!hoOk(x)));
   const sum=(cs,f)=>cs.reduce((a,c)=>a+f(c),0);
   const st=LINESV().map(L=>{const cs=S.cages.filter(c=>c.line===L&&total(c)>0);return `<tr><td><b>${L}</b></td><td>${sum(cs,total)}</td><td>${sum(cs,c=>c.m)}</td><td>${sum(cs,c=>c.f)}</td><td>${sum(cs,c=>c.pups?c.pups.n:0)}</td><td>${cs.length}</td><td>${cs.filter(c=>total(c)>=4||c.pups).length}</td></tr>`}).join('');
   const G=(S.general||[]).filter(g=>(+g.m||0)+(+g.f||0)>0),gs=f=>G.reduce((x,g)=>x+(+g[f]||0),0);
@@ -1331,8 +1333,8 @@ function renderHandover(){
     ${ed?`<button class="btn" data-nedit="${x.id}">수정</button>`:''}</div>`;
   const cageOpts=v=>`<option value="">cage 없음</option>${S.cages.filter(shown).map(c=>`<option value="${esc(c.id)}" ${c.id===v?'selected':''}>${esc(c.id)} · ${esc(labS(c))}</option>`).join('')}`;
   /* 두 칸 구별 (유진 12/17): ✎ 당번 메모 = 이번 당번 동안 올려두는 메모 / 📮 인수인계 = 다음 당번에게 넘기는 글 */
-  const hoc=x=>`<div class="hoc"><div class="hoh"><b>${x.ts?.toDate?md(ymd(x.ts.toDate()))+' ':''}${esc(x.from===pairJ(w.pair)?x.to+'에게':x.from)}</b>${x.read?'':'<small><b style="color:var(--alert-ink)">미확인</b></small>'}${ed?`<button class="evx" data-hoed="${x.id}">수정</button>`:''}</div><div style="white-space:pre-wrap">${bDT(x.text)}</div>${!x.read&&ME.name&&String(x.to).includes(ME.name)?`<button class="btn pri" data-read="${x.id}">확인</button>`:''}</div>`,
-    HL=HOS(),top=HL.filter((x,k)=>k===0||!x.read),rest=HL.filter(x=>!top.includes(x));
+  const hoc=x=>`<div class="hoc"><div class="hoh"><b>${x.ts?.toDate?md(ymd(x.ts.toDate()))+' ':''}${esc(x.from===pairJ(w.pair)?x.to+'에게':x.from)}</b>${hoOk(x)?'':'<small><b style="color:var(--alert-ink)">미확인</b></small>'}${ed?`<button class="evx" data-hoed="${x.id}">수정</button>`:''}</div><div style="white-space:pre-wrap">${bDT(x.text)}</div>${!hoOk(x)&&ME.name&&String(x.to).includes(ME.name)?`<button class="btn pri" data-read="${x.id}">확인</button>`:''}</div>`,
+    HL=HOS(),top=HL.filter((x,k)=>k===0&&!hoPast(x)||!hoOk(x)),rest=HL.filter(x=>!top.includes(x));
   $('#view').innerHTML=`<section class="hs hsd"><div class="hsh"><b><i class="pen" aria-hidden="true">✎</i> 당번 메모</b>${ed?`<button class="btn" id="nTog" aria-expanded="${NADD}">${NADD?'닫기':'+ 추가'}</button>`:''}</div>
     ${ed&&NADD?`<div class="nf"><input id="nT" placeholder="메모 (예: 남은 NTBC 18 vial)"><div class="row"><label class="nu"><input type="date" id="nDue" aria-label="언제까지 보일지" min="${todayS()}" value="${noteEnd(w.week)}">까지</label><select id="nC" aria-label="cage">${cageOpts('')}</select><button class="btn pri" id="nAdd">저장</button></div></div>`:''}
     ${mine.map(nRow).join('')||(NADD?'':'<div class="dim">없음</div>')}</section>
@@ -1375,7 +1377,7 @@ function hoForm(){
 /* 인수인계 한 건 고치기 (from · to · week · 내용), 당번 메모로 옮기기 */
 function hoEditForm(id){
   const x=HANDOVERS.find(y=>y.id===id);if(!x||!canEdit())return;CUR=null;$('#dT').textContent='인수인계 수정';
-  $('#dB').innerHTML=`<div class="frm"><div class="dim">작성 ${esc(whoN(x.by||''))} · ${x.read?'확인 '+esc(whoN(x.readBy||'')):'미확인'}</div>
+  $('#dB').innerHTML=`<div class="frm"><div class="dim">작성 ${esc(whoN(x.by||''))} · ${x.read?'확인 '+esc(whoN(x.readBy||'')):hoPast(x)?'지남':'미확인'}</div>
    <label>보내는 당번 <input id="heF" value="${esc(x.from||'')}" style="flex:1;min-width:0"></label>
    <label>받는 당번 <input id="heT" value="${esc(x.to||'')}" style="flex:1;min-width:0"></label>
    <label>당번 기간 시작 <input type="date" id="heW" value="${esc(x.week||'')}"></label>
@@ -2478,7 +2480,7 @@ function snapshot(){
     litters:S.litters.map(l=>[l.key,l.dob,l.mom||'',l.dad||'',l.ended?'종료':'']),
     general:(S.general||[]).map(g=>{const o={no:g.no,owner:g.owner,strain:g.strain,dob:g.dob,m:+g.m||0,f:+g.f||0};
       const t=indS(gC(g));if(t)o.ind=t;const W=g.wt||[];if(W.length)o.wt=W[W.length-1].date;return o}),
-    handovers:HOS().map(x=>({id:x.id,week:x.week||'',from:x.from||'',to:x.to||'',by:x.by||'',read:!!x.read,text:String(x.text||'').slice(0,80)})),
+    handovers:HOS().map(x=>({id:x.id,week:x.week||'',from:x.from||'',to:x.to||'',by:x.by||'',read:hoOk(x),text:String(x.text||'').slice(0,80)})),
     dutyNotes:NOTES().filter(noteLive).map(x=>({id:x.id,text:x.text,until:noteUntil(x),cage:x.cage||'',by:x.by||'',week:x.week})),
     duty:{now:curW(),next:nextW()},
     events:EVENTS.slice(0,120).map(e=>[e.id,e.date,e.cage,e.type,e.text||'',e.by||'',undoneOf(e)?'되돌림됨':''])};
@@ -2890,7 +2892,7 @@ function drawPres(){
 }
 /* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
    새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
-const VER='20270101120744';let vIdle=Date.now();
+const VER='20270101121018';let vIdle=Date.now();
 ['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
 async function vCheck(){try{
   const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
