@@ -273,10 +273,9 @@ ul.rec>li>.tk{justify-self:start}ul.rec .tx{min-width:0;word-break:keep-all;over
 .qa button.on{background:var(--pick)!important;color:var(--acc-ink);box-shadow:inset 0 0 0 1px rgba(150,130,220,.35)}
 .seg button[aria-pressed=true],.chip[aria-pressed="true"],.btn.pri,.nt-s.all{box-shadow:0 1px 4px rgba(120,100,200,.16),inset 0 0 0 1px rgba(255,255,255,.75)}
 @media (prefers-color-scheme:dark){.seg button[aria-pressed=true],.chip[aria-pressed="true"],.btn.pri,.nt-s.all{box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}}
-/* UX (유진 1/1): 휴대폰 버튼 44px · 탭 한 줄 · 진한 글자색 · 오늘 할 일과 규칙은 PC에서 두 칸 */
+/* UX (유진 1/1): 휴대폰 버튼 크기는 원래대로 (44px는 너무 높음) · 탭 한 줄 · 진한 글자색 · 오늘 할 일과 규칙은 PC에서 두 칸 */
 nav.tabs .pcw{font-style:normal}.mx .late{color:var(--alert-ink)}
-@media (max-width:640px){.ts .big,.btn,.qa button,.qa.qs button,.chip,.tools .btn,.duty .acts .btn,.evx,nav.tabs button,.ts select,.ts input.n,.ts input.by,.ts label.ck,.dc,.ud1 button{min-height:44px}
-  header.top #meBtn{min-height:44px;min-width:44px;justify-content:center}.ts .big.sq{width:44px}.filters .add{width:44px;height:44px;min-height:44px}.ud1 .udt{line-height:44px}.ud1 .ug{align-items:center}.ud1 .ug span,.ud1 button{display:inline-flex;align-items:center}.ud1 button{min-width:44px}.ud1{padding:2px 0}.th{flex-wrap:wrap}.th>b,.td .lt{white-space:nowrap}.more{min-height:44px;display:flex;align-items:center}.tdup summary{padding:12px 2px}
+@media (max-width:640px){.th{flex-wrap:wrap}.th>b,.td .lt{white-space:nowrap}
   #dB .qa{gap:4px}#dB .qa.q1 button{padding:6px 7px!important;font-size:12.5px}#dB .qa.qs button{padding:6px 8px!important}
   nav.tabs{justify-content:space-between}nav.tabs .pcw{display:none}}
 @media (max-width:480px){nav.tabs button{padding:8px 4px;font-size:13px}}@media (max-width:379px){#dB .qa.q1{gap:3px}#dB .qa.q1 button{padding:6px 4px!important;font-size:12px}}
@@ -2902,7 +2901,7 @@ function drawPres(){
 }
 /* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
    새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
-const VER='20270101124145';let vIdle=Date.now();
+const VER='20270101124521';let vIdle=Date.now();
 ['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
 async function vCheck(){try{
   const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
