@@ -1854,7 +1854,7 @@ function actForm(c,a){
     ok=async()=>{const m=v('fM'),f=v('fF'),p=v('fP'),memo=$('#fMemo').value;const D=pickD();if(!D)return;
       after(await commit(st=>{const c=C(st,id);c.m=m;c.f=f;if(c.pups){c.pups.n=p;delete c.pups.unk;c.pups.cnt=D;if(!p)c.pups=null}fixMate(c)},[{cage:id,date:D,type:'실사',text:`♂${c.m}♀${c.f}${c.pups?' 새끼'+pupS(c.pups):''} → ♂${m}♀${f}${c.pups?' 새끼'+p:''} ${memo}`.trim()}]))};
   }
-  F.innerHTML=`<div class="frm">${h}${DATED.includes(a)?dateIn():''}<div class="row"><button class="btn pri" id="fOk">${{birth:'출산',mateEnd:'Mating 종료',mateUndo:'Mating 취소',noBirth:'출산 없음'}[a]||'저장'}</button>${a==='birth'&&c.wait?'<button class="btn" id="fNo">출산 없음</button>':a==='mateEnd'&&can(c,'mateUndo')?'<button class="btn" id="fUn">Mating 취소 (잠깐 합사)</button>':''}</div>${a==='memo'?chgUI(c.pups):''}</div>`;
+  F.innerHTML=`<div class="frm">${h}${DATED.includes(a)?dateIn():''}<div class="row"><button class="btn pri" id="fOk">${{birth:'출산',mateEnd:'Mating 종료',mateUndo:'Mating 취소',noBirth:'출산 없음'}[a]||'저장'}</button>${a==='birth'&&c.wait?'<button class="btn" id="fNo">출산 없음</button>':a==='mateEnd'&&can(c,'mateUndo')?'<button class="btn" id="fUn">Mating 취소</button>':''}</div>${a==='memo'?chgUI(c.pups):''}</div>`;
   if($('#fNo'))$('#fNo').onclick=()=>noBirthGo();if($('#fUn'))$('#fUn').onclick=()=>openCage(id,'mateUndo');
   if($('#fChg'))$('#fChg').onclick=async()=>{const D=pickD();if(!D)return;const p=c.pups&&D>=c.pups.born?c.pups:null,memo=$('#fNote').value.trim();
     after(await commit(st=>{const x=C(st,id);if(p&&x.pups)x.pups.chg=D},[{cage:id,date:D,type:'케이지 교체',text:[p&&`출산 D${Math.round((d(D)-d(p.born))/864e5)}`,memo].filter(Boolean).join(' · ')}]))};
@@ -2892,7 +2892,7 @@ function drawPres(){
 }
 /* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
    새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
-const VER='20270101121018';let vIdle=Date.now();
+const VER='20270101121104';let vIdle=Date.now();
 ['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
 async function vCheck(){try{
   const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
