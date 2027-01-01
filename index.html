@@ -745,9 +745,9 @@ function mateIx(){if(MIX&&MIX.E===EVENTS&&MIX.S===S)return MIX;
 const mateTx=t=>{const g=sx=>String(t||'').match(new RegExp(sx+'(\\d+) from (.+?)(?= \\(DOB| ×|$)'))||[],a=g('♂'),b=g('♀');return {mn:+a[1]||0,mc:a[2]||'',fn:+b[1]||0,fc:b[2]||''}};
 const mateDays=(id,sx='f')=>[...(mateIx()[sx][id]||[])].sort();
 const mateCount=fid=>mateDays(fid).length;
-/* 카드 · Mating 창 표시: n = 이 cage 쥐를 Mating에 쓴 횟수. 사이트 전 litter 이력만 있으면 어느 쥐인지 몰라 '횟수 모름'. 엑셀에 날짜만 있고 어느 쥐인지 안 적힌 게 있으면 다 이 쥐였다고 친 '최대 n회' (유진 1/1), 6주령 전이면 표시 안 함 */
+/* 카드 · Mating 창 표시: n = 이 cage 쥐를 Mating에 쓴 횟수. 사이트 전 litter 이력만 있으면 어느 쥐인지 몰라 '?회'. 엑셀에 날짜만 있고 어느 쥐인지 안 적힌 게 있으면 '확실한 횟수~다 이 쥐였을 때 횟수' (예: 1~3회, 유진 1/1), 6주령 전이면 표시 안 함 */
 function mateLab(c){if(!c.m&&!c.f)return null;const F=c.f?mateDays(c.id).length:0,M=c.m?mateDays(c.id,'m').length:0,n=Math.max(F,M),sx=c.f&&F>=M?'f':'m',x=mateMay(c,sx).length;
-  if(n||x)return {k:'y',t:`Mating ${x?'최대 ':''}${n+x}회`,n,x,sx};if(((lit(c.litter)||{}).hist||[]).some(h=>/메이팅|mating/i.test(h.text||'')))return {k:'q',t:'Mating 횟수 모름'};
+  if(n||x)return {k:'y',t:`Mating ${n}${x?'~'+(n+x):''}회`,n,x,sx};if(((lit(c.litter)||{}).hist||[]).some(h=>/메이팅|mating/i.test(h.text||'')))return {k:'q',t:'Mating ?회'};
   const a=ageD(c);return a!=null&&a<MATE_AGE.min?null:{k:'n',t:'Mating 0회'}}
 /* cage 창: 센 날짜와 어느 쥐인지 안 적힌 엑셀 이력 */
 const mateNote=c=>{const x=mateLab(c);if(!x||x.k!=='y')return '';const f=a=>a.map(y=>fd(y.slice(0,10))+y.slice(10)).join(' · '),D=mateDays(c.id,x.sx),Y=mateMay(c,x.sx);
@@ -2877,7 +2877,7 @@ function drawPres(){
 }
 /* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
    새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
-const VER='20270101115714';let vIdle=Date.now();
+const VER='20270101115843';let vIdle=Date.now();
 ['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
 async function vCheck(){try{
   const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
