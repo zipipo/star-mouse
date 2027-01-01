@@ -273,14 +273,14 @@ ul.rec>li>.tk{justify-self:start}ul.rec .tx{min-width:0;word-break:keep-all;over
 .qa button.on{background:var(--pick)!important;color:var(--acc-ink);box-shadow:inset 0 0 0 1px rgba(150,130,220,.35)}
 .seg button[aria-pressed=true],.chip[aria-pressed="true"],.btn.pri,.nt-s.all{box-shadow:0 1px 4px rgba(120,100,200,.16),inset 0 0 0 1px rgba(255,255,255,.75)}
 @media (prefers-color-scheme:dark){.seg button[aria-pressed=true],.chip[aria-pressed="true"],.btn.pri,.nt-s.all{box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}}
-/* UX (유진 1/1): 휴대폰 버튼 44px · 탭 한 줄 · 진한 글자색 · PC는 두 칸 */
+/* UX (유진 1/1): 휴대폰 버튼 44px · 탭 한 줄 · 진한 글자색 · 오늘 할 일과 규칙은 PC에서 두 칸 */
 nav.tabs .pcw{font-style:normal}.mx .late{color:var(--alert-ink)}
 @media (max-width:640px){.ts .big,.btn,.qa button,.qa.qs button,.chip,.tools .btn,.duty .acts .btn,.evx,nav.tabs button,.ts select,.ts input.n,.ts input.by,.ts label.ck,.dc,.ud1 button{min-height:44px}
   header.top #meBtn{min-height:44px;min-width:44px;justify-content:center}.ts .big.sq{width:44px}.filters .add{width:44px;height:44px;min-height:44px}.ud1 .udt{line-height:44px}.ud1 .ug{align-items:center}.ud1 .ug span,.ud1 button{display:inline-flex;align-items:center}.ud1 button{min-width:44px}.ud1{padding:2px 0}.th{flex-wrap:wrap}.th>b,.td .lt{white-space:nowrap}.more{min-height:44px;display:flex;align-items:center}.tdup summary{padding:12px 2px}
+  #dB .qa{gap:4px}#dB .qa.q1 button{padding:6px 7px!important;font-size:12.5px}#dB .qa.qs button{padding:6px 8px!important}
   nav.tabs{justify-content:space-between}nav.tabs .pcw{display:none}}
-@media (max-width:480px){nav.tabs button{padding:8px 4px;font-size:13px}}
+@media (max-width:480px){nav.tabs button{padding:8px 4px;font-size:13px}}@media (max-width:379px){#dB .qa.q1{gap:3px}#dB .qa.q1 button{padding:6px 4px!important;font-size:12px}}
 @media (min-width:1000px){.td.two{max-width:none;display:grid;grid-template-columns:1fr 1fr;gap:0 24px;align-items:start}.td.two .tdup{margin-top:0}.td.two .tdup summary{padding:6px 2px 0;font-size:14px;color:var(--sub);list-style-position:inside}
-  #bl.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;align-items:start}#bl.g2>:not(.litter){grid-column:1/-1}#bl.g2>hr{width:100%}
   .rules{columns:2;column-gap:32px}.rules>.dim{column-span:all}.rules h4{break-after:avoid}.rules ul,.rules li{break-inside:avoid}}
 </style>
 </head>
@@ -1248,7 +1248,7 @@ function drawBoard(){const Q=parseQ(BQ);let h='';
     g+=`<div class="litter"><h3>${esc(l.key)} (${fd(l.dob)})<span>${ageS(l.dob)}</span></h3><div class="cards">${cs.map(c=>cardH(c)).join('')}</div></div>`;
   });if(g)h+=(h?'<hr class="lhr">':'')+g});
   if(!Q&&(filt==='전체'||filt==='일반')){const g=genHTML();if(g)h+=(h?'<hr class="lhr">':'')+g}
-  $('#bl').innerHTML=h;$('#bl').classList.toggle('g2',!Q);
+  $('#bl').innerHTML=h;
   $$('[data-g]').forEach(b=>b.onclick=()=>openGen(+b.dataset.g));
   $$('[data-gbulk]').forEach(b=>b.onclick=()=>genBulk(b.dataset.gbulk));
   $$('[data-gwt]').forEach(b=>b.onclick=()=>wtForm(b.dataset.gwt,canEdit()?'in':'out'));
@@ -1588,14 +1588,14 @@ const whoN=b=>{if(!b)return '';const m=(typeof MEMBERS!=='undefined'?MEMBERS:[])
 const byS=b=>b?` <small class="by">(${esc(whoN(b))})</small>`:'';
 const listAll=(items,line)=>`<ul class="tl rec">${items.map(line).join('')}</ul>`;
 let CUR=null;
-/* cage 창 버튼 (유진 1/1): 새 기능이 생겨도 버튼을 늘리지 않고 있는 버튼 안에 넣음. 더보기 없이 다 보임. 「Mating 관리」 = 시작 · 종료 · 취소, 「출산 관리」 = 출산 · 출산 없음 · 암수 분리 (지금 상태에 맞는 창이 바로 열림), 케이지 교체 = 기록 안, 성별 · 이름 · cage 번호 = 정보 수정 안.
+/* cage 창 버튼 (유진 1/1): 새 기능이 생겨도 버튼을 늘리지 않고 있는 버튼 안에 넣음. 더보기 없이 다 보임. 「Mating 관리」 = 시작 · 종료 · 취소, 「출산 관리」 = 출산 · 출산 없음 · 암수 분리 (지금 상태에 맞는 창이 바로 열림), 「마리수 관리」 = 이동 · 폐사 · 실험 · 실사, 케이지 교체 = 기록 안, 성별 · 이름 · cage 번호 = 정보 안. 많아도 5개, 휴대폰에서도 한 줄.
    지난 메모·이력·기록은 접어서 아래 (찾을 때 펼침) */
 let HOPEN=false;
 const SUB_A={noBirth:'birth',mateUndo:'mateEnd'},MNG={mate:'Mating 관리',mateEnd:'Mating 관리',birth:'출산 관리',wean:'출산 관리'};
 const qaBtn=(k,t,g,act,attr='data-a')=>`<button ${attr}="${k}" class="${BC[k]||'t-m'}${act===k?' on':''}">${t}</button>`;
-/* grp: '정보 수정' 하나로 묶은 것들. 누르면 그 아래 작은 칩으로 고름 */
-function qaBar(A,act,attr,grp=[]){const gk=grp.map(x=>x[0]),inG=gk.includes(act),on=SUB_A[act]||act;
-  return `<div class="qa">${A.map(([k,t,g])=>qaBtn(k,t,g,inG&&k===gk[0]?k:on,attr)).join('')}</div>${inG&&grp.length>1?`<div class="qa qs">${grp.map(([k,t])=>`<button ${attr}="${k}" class="${act===k?'on':''}">${t}</button>`).join('')}</div>`:''}`}
+/* 묶음 [이름, [[창, 이름]…]]: 누르면 첫 창이 열리고 그 아래 작은 칩으로 고름. 낱개는 [창, 이름] */
+const qaBar=(A,act,attr)=>{const L=A.filter(x=>!Array.isArray(x[1])||x[1].length),G=L.find(x=>Array.isArray(x[1])&&x[1].some(y=>y[0]===act)),on=SUB_A[act]||act;
+  return `<div class="qa q1">${L.map(x=>Array.isArray(x[1])?qaBtn(x[1][0][0],x[0],0,x===G?x[1][0][0]:'',attr):qaBtn(x[0],x[1],0,on,attr)).join('')}</div>${G&&G[1].length>1?`<div class="qa qs">${G[1].map(([k,t])=>`<button ${attr}="${k}" class="${act===k?'on':''}">${t}</button>`).join('')}</div>`:''}`};
 const noteCard=n=>`<div style="background:var(--soft);border-radius:8px;padding:6px 10px;font-size:13.5px"><div class="dim">${n.t?`<span class="dt">${fd(n.t.slice(0,10))}</span> `+n.t.slice(11):'이전 기록'}${byS(n.by)}${n.ed?` · 수정 ${fd(n.ed.slice(0,10))} ${n.ed.slice(11)}${n.edBy&&n.edBy!==n.by?' '+esc(n.edBy):''}`:''}</div><div style="white-space:pre-wrap">${esc(n.text)}</div></div>`;
 /* 메모 내역: 지금 메모 + 지난 메모를 한 칸에 (최신이 위) */
 const notesH=ns=>`<div style="display:flex;flex-direction:column;gap:6px">${ns.map(noteCard).join('')}</div>`;
@@ -1623,8 +1623,7 @@ function openCage(id,act){
   $('#dB').innerHTML=`<div class="dim">${l.dob.slice(2).replace(/-/g,'.')} · ${ageS(l.dob)} · Dam ${esc(l.mom)}${l.dad?' · Sire '+esc(l.dad):''}${c.mate?` · ♂ ${c.mate.from}${src?` (${dobS(src)})`:''}`:''}</div>${old32h(c.litter)?`<div class="dim">${esc(c.litter)} litter: ${esc(old32h(c.litter))}</div>`:''}
    ${BR&&BR.flags.length?`<div style="margin-top:4px;font-size:13px;color:var(--alert-ink)">${esc(['암컷 교체 시기',...BR.flags.filter(x=>!/^Mating/.test(x))].join(' · '))}</div>`:''}
    <div style="margin:8px 0">${mice(c)}${mateChip(c)}${s&&!c.mate?`${mateChip(c)?' · ':''}<span class="st${s.late&&!putOff(c)?' late':''}">${putOff(c)?(c.pups?`D${days(c.pups.born)} `:'')+cardDo(c):s.w||s.t}</span>`:''}</div>${PASTK===id&&!shown(c)?reviveH():''}
-   ${canEdit()?(()=>{const IG=[['edit','날짜 · DOB'],['rename','이름'],['relabel','cage 번호'],['sex','성별']].filter(([k])=>can(c,k)),ik=IG.map(x=>x[0]);
-     return qaBar([...AB.filter(x=>x[0]!=='birthUndo'&&!SUB_A[x[0]]&&!ik.includes(x[0])).map(x=>[x[0],MNG[x[0]]||x[1],x[2]]),...(IG.length?[[IG[0][0],'정보 수정',3]]:[])],act,'data-a',IG)})()+'<div id="form"></div>':''}
+   ${canEdit()?qaBar([...AB.filter(x=>MNG[x[0]]).map(x=>[x[0],MNG[x[0]]]),['마리수 관리',AB.filter(x=>['move','death','exp','census'].includes(x[0]))],['memo','기록'],['정보',[['edit','날짜 · DOB'],['rename','이름'],['relabel','cage 번호'],['sex','성별']].filter(([k])=>can(c,k))]],act,'data-a')+'<div id="form"></div>':''}
    ${(()=>{const EV=evs.filter(e=>e.type!=='메모'),TL=[...old32(c.litter,EV).map(o=>({d:o.d,o32:1,o})),...ns.map(n=>({d:n.t||'',memo:1,n})),...EV.map(e=>({d:e.date+' '+(e.ts?.toDate?.().toTimeString().slice(0,5)||''),e})),...hist.map(h=>({d:h.date+' '+(h.ts?.toDate?.().toTimeString().slice(0,5)||''),h}))].sort((a,b)=>(b.d||'0').localeCompare(a.d||'0'));
      return TL.length?`<h4 style="margin:12px 0 4px;font-size:13.5px">📝 기록</h4>${listAll(TL,(x,k)=>x.h?`<li${evA(x.h)}><span class="dt">${fd(x.h.date)}</span>${chipT(x.h.kind)}<span class="tx">${esc(x.h.tx)}${byS(x.h.by)}</span></li>`:x.o32?`<li><span class="dt">${fd(x.o.d)}</span>${chipT(shT(x.o.t))}<span class="tx">${esc(x.o.text)}</span></li>`:x.memo?`<li><span class="dt">${x.n.t?fd(x.n.t.slice(0,10)):''}</span>${chipT('메모')}<span class="tx">${esc(x.n.text)}${byS(x.n.by)}</span></li>`:`<li${evA(x.e)}${k===0&&x.e.date===todayS()?' style="background:var(--new);border-radius:6px;padding:2px 6px"':''}><span class="dt">${fd(x.e.date)}</span>${chipT(viewT(x.e))}<span class="tx">${esc(slim(viewX(x.e)))}${byS(x.e.by)}</span></li>`)}`:''})()}
    ${(()=>{const B=[...hist].sort((a,b)=>b.date.localeCompare(a.date)),HL=B.filter(h=>h.kind!=='메이팅'),HM=B.filter(h=>h.kind==='메이팅'),li=h=>`<li${evA(h)}><span class="dt">${fd(h.date)}</span>${chipT(h.kind)}<span class="tx">${esc(h.tx)}${byS(h.by)}</span></li>`,
@@ -2129,10 +2128,10 @@ function openGen(i,act){
   CUR={k:'gen',i};
   $('#dT').textContent=g.no?`${g.no} · 일반`:'일반 cage';
   const c=gC(g),ns=gNotes(g),gone=(g.gone||[]).map((x,k)=>({...x,k})).reverse(),tag=gTag(g),tags=gTags(g),evs=g.no?EVENTS.filter(e=>tags.includes(e.cage)&&!isHid(e)).slice(0,60):[];
-  const alive=c.m+c.f>0,GM=[...(alive?[['exp','실험',2],['death','폐사 · 안락사',2],['census','실사',2]]:[]),['memo','기록',3],...(alive?[['wt','체중',3]]:[])],GG=[['info','라벨 · 마리수'],...(alive?[['sex','성별'],['ind','개체 표시']]:[])],GR=[['info','정보 수정',3]],marked=['m','f'].some(sx=>inds(c,sx).some(o=>labI(o)));
+  const alive=c.m+c.f>0,GA=[['마리수 관리',alive?[['exp','실험'],['death','폐사 · 안락사'],['census','실사']]:[]],['memo','기록'],...(alive?[['wt','체중']]:[]),['정보',[['info','라벨 · 마리수'],...(alive?[['sex','성별'],['ind','개체 표시']]:[])]]],marked=['m','f'].some(sx=>inds(c,sx).some(o=>labI(o)));
   $('#dB').innerHTML=`<div class="dim">${[g.strain,g.dob&&`DOB ${fd(g.dob)} · ${ageS(g.dob)}`,g.owner&&ownerL(g.owner)].filter(Boolean).map(esc).join(' · ')}</div>
    <div style="margin:8px 0">${mice(c)}</div>${PASTK==='g'+i&&!alive?reviveH():''}
-   ${canEdit()?qaBar([...GM,...GR],act,'data-ga',GG)+'<div id="form"></div>':''}
+   ${canEdit()?qaBar(GA,act,'data-ga')+'<div id="form"></div>':''}
    ${/* 체중 버튼을 눌렀을 때만. 버튼이 없는 화면(보기 전용 · 빈 cage)은 늘 */act==='wt'||!canEdit()||!alive?wtTable(g):''}
    ${alive&&marked?`<h4 style="margin:10px 0 4px;font-size:13.5px">🏷 남은 개체</h4><div style="background:var(--soft);border-radius:8px;padding:8px 10px;font-size:13.5px">${['m','f'].flatMap(sx=>inds(c,sx).map(o=>`<b class="${sx==='m'?'ma':'fe'}">${nmI(sx,o.no)}</b> ${esc(labI(o))||'<span class="dim">표시 없음</span>'}`)).join('<br>')}</div>`:''}
    ${(lab=>{/* 일반 cage: 기록 · 체중 · 개체 표시 · 나간 개체를 한 목록으로 (날짜 · 칩 · 내용 · (이름)), 최근 것 위 */
@@ -2903,7 +2902,7 @@ function drawPres(){
 }
 /* 새 버전: 브라우저가 예전 화면을 10분쯤 기억해서 새로고침해도 안 바뀔 때가 있음 → 켤 때 · 돌아올 때 · 1분 넘게 안 만질 때 확인하고,
    새 버전이면 주소에 ?v=버전을 붙여 새로 받음. 창이 열려 있거나 입력 중이면 건드리지 않음 */
-const VER='20270101121723';let vIdle=Date.now();
+const VER='20270101124145';let vIdle=Date.now();
 ['pointerdown','keydown','scroll'].forEach(e=>addEventListener(e,()=>vIdle=Date.now(),{passive:true,capture:true}));
 async function vCheck(){try{
   const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d{14}$/.test(v)||v<=VER)return;
